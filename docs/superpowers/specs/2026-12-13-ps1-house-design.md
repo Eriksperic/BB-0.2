@@ -114,5 +114,6 @@ player can keep returning to it. A deeper layer can be added later.
 - **Quiet rooms:** the hall, the stairs and the night upstairs have no hum of their own, and lamps are silent. (The first version had a tone everywhere.)
 - **Hums are not waveforms.** They are rows of slightly uneven knocks ringing a body (`machine()` in `dsp.js`), because a repeated waveform sounds like a synth.
 - **No room tone.** The faint air in every room was heard as white noise, so it is gone; rooms only echo.
+- **Sounds fade in a straight line** from one metre to their reach. The natural curve made things vanish as soon as you stepped back.
 - **A few sounds are recordings** after all: see `2026-12-26-recorded-sounds-design.md`.
 - **When everything that hums is off,** something is still humming.

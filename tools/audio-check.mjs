@@ -195,7 +195,7 @@ if (!only) {
     const row = [];
     for (const d of [0.5, 1, 2, 3, 4, 5, 6, 8]) row.push(level(cut((await render({ seconds: 4, script: ONE.replace('[0, 1.5, -1]', `[0, 1.5, -${d}]`), args: { kind, on: true, reach } })).audio[0], 1.5, 4)));
     console.log(kind.padEnd(13) + row.map((v) => (v < -140 ? '     -' : f1(v))).join(''));
-    for (let i = 1; i < row.length; i++) check(row[i] < row[i - 1] - 2 || row[i] < -140, `${kind}: not clearly quieter further away`);
+    for (let i = 1; i < row.length; i++) check(row[i] < row[i - 1] - 0.4 || row[i] < -140, `${kind}: not quieter further away`);
   }
 
   console.log('\nEARS (left / right RMS, dBFS): the TV due east (+X) of the listener');

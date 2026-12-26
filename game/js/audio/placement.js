@@ -10,10 +10,10 @@ const PROP_SOUND = {
   ceiling_fan: { kind: 'ceiling_fan', volume: 0.5, reach: 4.5, rise: -0.2 },
   stand_fan: { kind: 'stand_fan', volume: 1, reach: 6.5, rise: 1.1 },
   exhaust_fan: { kind: 'exhaust_fan', volume: 0.9, reach: 5, rise: 0 },
-  old_fridge: { kind: 'fridge', volume: 0.7, reach: 3.6, rise: 0.5 },
-  home_short_fridge: { kind: 'small_fridge', volume: 0.35, reach: 2.4, rise: 0.4 }, // you have to stand next to it
+  old_fridge: { kind: 'fridge', volume: 0.7, reach: 7, rise: 0.5 },
+  home_short_fridge: { kind: 'small_fridge', volume: 0.5, reach: 10, rise: 0.4 }, // heard all through the living room too
   home_meter: { kind: 'fluorescent', volume: 0.4, reach: 2.6, rise: 0 }, // the one thing awake down there
-  old_clock: { kind: 'clock', volume: 0.8, reach: 3, rise: 0 },
+  old_clock: { kind: 'clock', volume: 0.8, reach: 5, rise: 0 },
   home_door_clock: { kind: 'quartz_clock', volume: 0.8, reach: 3, rise: 0 },
   faucet: { kind: 'faucet', volume: 1, reach: 8, rise: 0 },
   fluorescent_light: { kind: 'fluorescent', volume: 0.7, reach: 3.5, rise: 0 },

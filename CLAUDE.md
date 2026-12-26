@@ -30,6 +30,7 @@ A second, private game set in the same house is made elsewhere. Its material doe
 ## Decided by the owner
 
 - No background noise: a room where nothing is running is silent. Hiss in a hum makes it sound like a radio.
+- Sounds fade evenly with distance, not steeply as in reality. The small fridge in the dining room is meant to be heard all through the living room.
 - No music, only things that hum. Hums must not sound like synth tones, and not every room should hum.
 - The game never explains who you are.
 - You start in the living room. Only the newer house is part of the game; the first one is kept behind `?house=first`.

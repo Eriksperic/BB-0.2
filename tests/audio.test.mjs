@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LAYOUT } from '../game/js/house/layout.js';
-import { distanceGain, panFor, behindness, airCutoff, panGains, Doorways } from '../game/js/audio/acoustics.js';
+import { distanceGain, cornerGain, panFor, behindness, airCutoff, panGains, Doorways } from '../game/js/audio/acoustics.js';
 import { rng, loopable, pink, impulse, ROOMS, driftCurve, SR } from '../game/js/audio/dsp.js';
 import { ALL_SAMPLES, makeSample, rateOf } from '../game/js/audio/samples.js';
 import { VOICES } from '../game/js/audio/voices.js';
@@ -27,7 +27,11 @@ test('loudness falls all the way to silence at reach, and stays bounded up close
     assert.equal(distanceGain(reach, reach), 0); assert.equal(distanceGain(99, reach), 0);
     assert.ok(distanceGain(reach - 0.01, reach) < 1e-3); assert.ok(distanceGain(0, reach) < 1.7);
   }
-  assert.ok(distanceGain(1, 9) / distanceGain(4, 9) > 4, 'walking up to the fridge is worth more than 12 dB');
+  for (const reach of [3, 6, 9]) { // evenly: every step away takes the same amount, until just before the end
+    const steps = []; for (let d = 1; d + 0.25 < reach * 0.7; d += 0.25) steps.push(distanceGain(d, reach) - distanceGain(d + 0.25, reach));
+    assert.ok(Math.max(...steps) < Math.min(...steps) * 1.6, `reach ${reach}: from ${Math.min(...steps)} to ${Math.max(...steps)} a step`);
+    near(distanceGain(1, reach), 1, 0.01);
+  }
 });
 
 test('panning follows the camera convention', () => {
@@ -163,6 +167,14 @@ test('without any AudioContext (as here) everything is a quiet no-op', async () 
 test('a context that refuses to be made does not throw either', async () => {
   globalThis.AudioContext = class { constructor() { throw new Error('no device'); } };
   try { const a = new AudioEngine(); await a.start(); assert.equal(a.running, false); } finally { delete globalThis.AudioContext; }
+});
+
+test('the small fridge is heard all over the living room', () => {
+  const e = houseEmitters().find((x) => x.id === 'old_living/old_short_fridge'), doors = new Doorways(LAYOUT.old_living), way = {};
+  const [x0, x1, z0, z1] = LAYOUT.old_living.rooms[0].bounds, loud = (x, z) => { doors.route(x, z, e.position[0], e.position[2], way); return e.volume * distanceGain(Math.hypot(way.distance, 1.55 - e.position[1]), e.reach) * cornerGain(way.bend); };
+  const beside = loud(2.9, -1);
+  for (const [x, z] of [[-1.95, -1.2], [-2.1, -0.5], [x0 + 0.3, -0.5]]) assert.ok(loud(x, z) > beside * 0.2, `${x}, ${z}: ${loud(x, z) / beside}`);
+  for (const x of [x0 + 0.3, x1 - 0.3]) for (const z of [z0 + 0.3, z1 - 0.3]) assert.ok(loud(x, z) > beside * 0.03, `corner ${x}, ${z}: ${loud(x, z) / beside}`);
 });
 
 const recorded = Object.entries(RECORDINGS).map(([key, url]) => { const b = readFileSync(url); return [key, parseWav(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), b]; });

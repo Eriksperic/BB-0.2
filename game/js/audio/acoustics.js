@@ -1,10 +1,10 @@
 // Where sound goes: distance, direction and doorways. Pure maths, and nothing here allocates per call.
 
-/** Loudness at a distance: 1 at one metre, a little more up close, exactly 0 at `reach` and beyond. */
+/** Loudness at a distance: 1 at one metre, a little more up close, then evenly down to exactly 0 at `reach`. Real sound drops much faster at first. */
 export function distanceGain(d, reach) {
   if (d >= reach) return 0;
-  const near = Math.max(d, 0.45), x = d / reach;
-  return (2.18 / (1 + (near / 0.9) ** 1.6)) * (1 - x * x * x) ** 2;
+  const near = Math.max(d, 0.45), x = d / reach; // the last part only softens the very end
+  return ((reach - near) / (reach - 1)) * (1 - x ** 10);
 }
 
 /** -1 left .. 1 right for something at (dx, dz) from a listener facing yaw. Never fully in one ear, and centred when on top of you. */
