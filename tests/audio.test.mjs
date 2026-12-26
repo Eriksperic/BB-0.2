@@ -186,15 +186,15 @@ test('a recording that is missing or broken is skipped, and the rest still arriv
   assert.deepEqual(got, ['shot:lamp_on:0']);
 });
 
-test('the recorded lamp button is on every lamp in the house but two', async () => {
+test('the recorded lamp button is on the wall switches, but not in two rooms, nor on standing lamps', async () => {
   const pressed = async (id, on) => {
     const heard = [], g = { audio: { play: (n) => heard.push(n) }, isOn: () => on, worldPos: () => [0, 0, 0], flip() {}, setOn() {} };
     await ACTIONS[id].run(g); return heard[0];
   };
-  for (const id of ['old_switch', 'old_hall_switch', 'old_living_switch', 'old_dining_switch', 'old_bedroom_switch', 'old_floor_lamp', 'old_bedside_a', 'old_bedside_b']) {
+  for (const id of ['old_switch', 'old_hall_switch', 'old_living_switch', 'old_dining_switch', 'old_bedroom_switch']) {
     assert.equal(await pressed(id, false), 'lamp_on', id); assert.equal(await pressed(id, true), 'lamp_off', id);
   }
-  for (const id of ['old_bath_switch', 'old_small_switch', 'kitchen_switch']) assert.equal(await pressed(id, false), 'switch', id);
+  for (const id of ['old_bath_switch', 'old_small_switch', 'old_floor_lamp', 'old_bedside_a', 'old_bedside_b', 'kitchen_switch']) assert.equal(await pressed(id, false), 'switch', id);
 });
 
 test('the dining room fridge and the bathroom clock have voices of their own', () => {

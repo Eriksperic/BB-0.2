@@ -64,7 +64,7 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 - `game/js/house/layout.js` is the source of truth for every position: metres, +X east, +Z south, +Y up. "North" is north on the plan, not on a compass.
 - The ids of the current house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`.
 - Its objects are in `game/js/props/old.js` and `home.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
-- Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on every lamp and switch in the current house except the bathroom's and the smaller bedroom's.
+- Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
 - `game/dev/*.html` shows one prop, room, texture, screen or sound at a time.
 
 ## Easy to get wrong

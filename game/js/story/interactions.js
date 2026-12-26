@@ -48,7 +48,7 @@ const tap = (id) => appliance(id, 'the tap', 'faucet_squeak', async (g, on) => {
   if (id !== 'faucet' || g.state.has('faucet')) g.say(LINES.faucetOff); else g.notice('faucet');
 });
 
-const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: every lamp in the house but the bathroom's and the smaller bedroom's
+const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: the wall switches for the ceiling lamps, but not in the bathroom or the smaller bedroom
 
 const lightSwitch = (label, id, [on, off] = ['switch', 'switch']) => ({
   verb: (g) => (g.isOn(id) ? 'Switch off' : 'Switch on'), label, priority: 0.5,
@@ -173,7 +173,7 @@ export const PROP_ACTIONS = {
   old_low_shelf: remark('the photographs', 'Frames, side by side. The lamp is in all of them, just where the faces are.', { priority: 0.1 }),
   old_short_fridge: remark('the radio', 'It is off. The fridge under it has kept it a little warm.', { priority: 0.1 }),
   old_dining_table: look('the table', 'old_dining'),
-  old_floor_lamp: appliance('old_floor_lamp', 'the lamp', LAMP),
+  old_floor_lamp: appliance('old_floor_lamp', 'the lamp', 'switch'),
   old_dining_switch: lightSwitch('the light', 'old_dining_lamp', LAMP),
 
   old_tub: remark('the bath', 'Pale blue, and dry. There is a warm patch where you would lean your back.'),
@@ -188,8 +188,8 @@ export const PROP_ACTIONS = {
   old_clothes: remark('the clothes', 'Everything here has been worn by somebody my size.'),
   old_brown_door: remark('the brown door', 'They put the wardrobe in front of it. It opens inwards.', { priority: 0.2 }),
   old_demijohn: remark('the flowers', 'Magnolias. They have been about to open for as long as I have been here.'),
-  old_bedside_a: appliance('old_bedside_a', 'the lamp', LAMP),
-  old_bedside_b: appliance('old_bedside_b', 'the lamp', LAMP),
+  old_bedside_a: appliance('old_bedside_a', 'the lamp', 'switch'),
+  old_bedside_b: appliance('old_bedside_b', 'the lamp', 'switch'),
   old_bedroom_switch: lightSwitch('the light', 'old_ceiling_spots', LAMP),
 
   old_desk: look('the drawing', 'old_small'),

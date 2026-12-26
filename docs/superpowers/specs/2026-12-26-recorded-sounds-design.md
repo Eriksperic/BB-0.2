@@ -8,7 +8,7 @@
 | --- | --- |
 | Fridge hum, a seamless loop | the small fridge in the dining room |
 | Four ticks of a clock | the clock over the bathroom door, silent until now |
-| A lamp button, pressed on and pressed off | every lamp and light switch in the current house, except the bathroom and the smaller bedroom |
+| A lamp button, pressed on and pressed off | the wall switches in the current house, except the bathroom and the smaller bedroom; not the floor lamp or bedside lamps |
 
 **Goals:** recordings behave like every other sound (distance, corners, echo, volume), and the game works without them. **Not goals:** music, voices, replacing the other made-up sounds, changing the first house.
 
