@@ -63,10 +63,10 @@ export class Scope {
 
   lfo(param, depth, freq) { const g = this.gain(depth, param); const o = this.add(this.ctx.createOscillator(), [g]); o.frequency.value = freq; return this.start(o); } // moves things, never heard itself
 
-  /** One small struck sound at time t. Frees itself. */
-  hit(name, t, amp, rate = 1, to = this.out) {
+  /** One small struck sound at time t: any of its takes, or the one asked for. Frees itself. */
+  hit(name, t, amp, rate = 1, to = this.out, take = Math.floor(this.r() * HIT_TAKES)) {
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
-    s.buffer = this.bank.buffer(`hit:${name}:${Math.floor(this.r() * HIT_TAKES)}`); s.playbackRate.value = rate; g.gain.value = amp;
+    s.buffer = this.bank.buffer(`hit:${name}:${take}`); s.playbackRate.value = rate; g.gain.value = amp;
     s.connect(g); g.connect(to);
     s.onended = () => { s.disconnect(); g.disconnect(); };
     s.start(Math.max(t, this.ctx.currentTime));

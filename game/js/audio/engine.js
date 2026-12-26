@@ -1,4 +1,4 @@
-// All sound in the game. Everything is synthesised; see voices.js for appliances and shots.js for one-shots.
+// All sound in the game. Nearly everything is synthesised; see voices.js for appliances, shots.js for one-shots and recordings.js for the rest.
 //
 // Signal path:  emitter voice -> air filter -> loudness -> pan -> scene (dry + room echo) -> house (duck) -> master -> limiter
 // A "scene" is one space: its echo, its room tone, its emitters. Changing space builds a new scene and lets the old one fade.
@@ -43,6 +43,9 @@ export class AudioEngine {
   }
 
   // ---------------------------------------------------------------- life
+
+  /** Resolves when the recordings have arrived, or failed to. Nothing needs to wait for it but the checks. */
+  get loaded() { return this.#samples.loaded.then(() => this.#samples.recorded.size); }
 
   /** True while sound is really coming out. */
   get running() { return this.#ctx?.state === 'running' && this.#wanted && !this.#hidden; }

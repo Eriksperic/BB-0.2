@@ -2,6 +2,7 @@
 // so that drawing them never costs a frame.
 import { SR, rng, hash, white, pink, brown, loopable, level, driftCurve, water, impulse, ROOMS, machine, seconds, finish, mode, puff, bubble, between } from './dsp.js';
 import { SHOTS } from './shots.js';
+import { loadRecordings } from './recordings.js';
 
 export const HIT_TAKES = 4;
 const CONTROL_RATE = 8000; // drift and rotor curves steer other things and are never heard themselves
@@ -10,6 +11,7 @@ const CONTROL_RATE = 8000; // drift and rotor curves steer other things and are 
 const HITS = {
   tick: (r) => { const x = seconds(0.09); mode(x, 0.001, between(r, 1750, 1950), 0.005, 0.6); mode(x, 0.001, between(r, 1080, 1150), 0.009, 0.7); mode(x, 0.001, 540, 0.014, 0.6); puff(x, r, 0, { decay: 0.0015, lo: 600, hi: 3500, amp: 0.7 }); return finish(x, { hi: 4200 }); },
   tock: (r) => { const x = seconds(0.1); mode(x, 0.001, between(r, 1420, 1560), 0.006, 0.5); mode(x, 0.001, between(r, 860, 930), 0.011, 0.8); mode(x, 0.001, 430, 0.018, 0.7); puff(x, r, 0, { decay: 0.0015, lo: 500, hi: 3000, amp: 0.6 }); return finish(x, { hi: 3800 }); },
+  quartz: (r) => HITS.tick(r), // recorded; see recordings.js
   relay: (r) => { const x = seconds(0.12); mode(x, 0.002, 1300, 0.005, 0.5); mode(x, 0.004, 610, 0.012, 0.8); mode(x, 0.002, 270, 0.02, 0.7); puff(x, r, 0.001, { decay: 0.003, lo: 300, hi: 2600, amp: 0.8 }); return finish(x, { hi: 3000 }); },
   thunk: (r) => { const x = seconds(0.5); mode(x, 0.004, between(r, 88, 100), 0.07, 0.8); mode(x, 0.004, between(r, 212, 236), 0.05, 0.8); mode(x, 0.004, between(r, 350, 380), 0.03, 0.5); mode(x, 0.005, 640, 0.012, 0.2); puff(x, r, 0, { attack: 0.004, decay: 0.02, lo: 100, hi: 900, amp: 0.8 }); return finish(x, { hi: 1800 }); },
   tink: (r) => { const x = seconds(0.16); const f = between(r, 1150, 1450); mode(x, 0.001, f, 0.018, 0.5); mode(x, 0.001, f * 1.62, 0.009, 0.25); mode(x, 0.001, 520, 0.012, 0.5); puff(x, r, 0, { decay: 0.001, lo: 700, hi: 4000, amp: 0.4 }); return finish(x, { hi: 4000 }); },
@@ -35,6 +37,8 @@ const HUMS = {
   tinBox: [7.9, { rate: 58.8, strokes: [1, 0.5, 0.8], late: 0.022, uneven: 0.25, wander: 2.4, rattle: 0.6, air: 0.15, top: 2400, body: [[180, 1.4, 0.4], [285, 2, 0.8], [470, 2.4, 1], [830, 2.6, 0.7], [1500, 1.8, 0.3]] }],
   head: [11.3, { rate: 0, air: 1, top: 900, body: [[131, 24, 1], [197, 30, 0.4], [262, 28, 0.7], [394, 30, 0.35], [330, 0.8, 0.05]] }], // no machine at all: breath, caught in something hollow
 };
+
+HUMS.small_fridge = [5.9, { ...HUMS.compressor[1], rate: 50 }]; // recorded; see recordings.js
 
 const NOISE = { white: [white, 5.3], pink: [pink, 8.9], brown: [brown, 11.7] }; // different lengths, so layered loops never line up
 
@@ -69,10 +73,11 @@ export const ALL_SAMPLES = [
   ...Object.keys(SHOTS).flatMap((n) => takes('shot', n, SHOTS[n].takes)),
 ];
 
-/** Hands out samples, from the worker when they are ready and made on the spot when they are not. */
+/** Hands out samples: recordings if there is one, else from the worker when they are ready and made on the spot when they are not. */
 export class Samples {
   constructor() {
-    this.ready = new Map(); this.taken = new Set();
+    this.ready = new Map(); this.taken = new Set(); this.recorded = new Map();
+    this.loaded = loadRecordings((key, sample) => this.recorded.set(key, sample));
     try {
       this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
       this.worker.onmessage = ({ data }) => {
@@ -86,7 +91,7 @@ export class Samples {
   stop() { this.worker?.terminate(); this.worker = null; }
 
   take(key) {
-    const x = this.ready.get(key) ?? makeSample(key);
+    const x = this.recorded.get(key) ?? this.ready.get(key) ?? makeSample(key);
     this.ready.delete(key); this.taken.add(key);
     return x;
   }

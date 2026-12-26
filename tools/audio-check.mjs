@@ -33,6 +33,7 @@ await tab.evaluate(async () => {
   window.render = async ({ seconds, seed = 5, script, args, raw = true, start = false }) => {
     const sr = 24000, ctx = new OfflineAudioContext(2, Math.round(seconds * sr), sr), engine = new AudioEngine({ seed });
     const step = new Function('engine', 't', 'args', 'state', script), state = { LAYOUT }, stats = [];
+    if (await engine.loaded < 7) console.error('some recordings did not load');
     engine.attach(ctx);
     if (!start) engine.gate.gain.value = 1;
     if (raw) { engine.sum.disconnect(); engine.sum.connect(engine.gate); } // skip volume, limiter: measure the sound itself
@@ -140,7 +141,7 @@ const ONE = `if (t < 0) { state.e = engine.addEmitter({ id: args.kind, kind: arg
 await tab.evaluate(async () => { const { TONES } = await import('/game/js/audio/rooms.js'); window.TONES = TONES; window.keep = structuredClone(TONES); window.mute = (m) => { for (const k in TONES) Object.assign(TONES[k], m ? { wet: 0, air: 0 } : { wet: window.keep[k].wet, air: window.keep[k].air }); }; });
 await tab.evaluate(() => window.mute(true));
 
-const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'baby_monitor']);
+const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'baby_monitor', 'small_fridge']);
 console.log('VOICES at 1 m, volume 1, no room (dBFS; phone = A-weighted through a small speaker)');
 console.log('voice           peak    rms  A-wtd  phone  >200Hz 2-5kHz crest  sway | on: worst jump  off: worst jump  gone after');
 for (const kind of names.voices.filter(wanted)) {
@@ -161,7 +162,7 @@ for (const kind of names.voices.filter(wanted)) {
   check(bite < 0.25, `${kind}: ${(bite * 100).toFixed(0)}% in 2-5 kHz`);
   check(gone / SR < 27.5, `${kind}: never stops`);
   check(sw.stats.at(-1).voices === 0, `${kind}: nodes left behind after switching off`);
-  await picture(`voice-${kind}`, cut(audio[0], 2, kind === 'clock' || kind === 'drip' ? 12 : 34)); await picture(`switch-${kind}`, y);
+  await picture(`voice-${kind}`, cut(audio[0], 2, kind.endsWith('clock') || kind === 'drip' ? 12 : 34)); await picture(`switch-${kind}`, y);
 }
 
 // ---------------------------------------------------------------- one-shots

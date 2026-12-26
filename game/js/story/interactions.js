@@ -48,9 +48,11 @@ const tap = (id) => appliance(id, 'the tap', 'faucet_squeak', async (g, on) => {
   if (id !== 'faucet' || g.state.has('faucet')) g.say(LINES.faucetOff); else g.notice('faucet');
 });
 
-const lightSwitch = (label, id) => ({
+const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: every lamp in the house but the bathroom's and the smaller bedroom's
+
+const lightSwitch = (label, id, [on, off] = ['switch', 'switch']) => ({
   verb: (g) => (g.isOn(id) ? 'Switch off' : 'Switch on'), label, priority: 0.5,
-  run: (g) => { g.audio.play('switch', { position: g.worldPos(id) }); g.flip(id); },
+  run: (g) => { g.audio.play(g.isOn(id) ? off : on, { position: g.worldPos(id) }); g.flip(id); },
 });
 
 const machine = (fragment, id) => ({
@@ -137,7 +139,7 @@ export const PROP_ACTIONS = {
   old_table: look('the table', 'old_kitchen'),
   old_coats: look('the coats', 'old_coats'),
   old_tap: { ...tap('old_tap'), priority: 0.5, range: 2.1 },
-  old_switch: lightSwitch('the light', 'old_bulb'),
+  old_switch: lightSwitch('the light', 'old_bulb', LAMP),
   old_fridge: remark('the fridge', 'It hums a note I know.'),
   old_clock: remark('the clock', 'Thirteen to four. It has been that for a while.', { priority: 0.4 }),
   old_cat: remark('the cat', 'I think it was facing the other way.', { priority: 0.5 }),
@@ -154,7 +156,7 @@ export const PROP_ACTIONS = {
   old_extinguisher: remark('the extinguisher', 'Checked every year. The last tag is from next year.', { priority: 0.2 }),
   old_keypad: remark('the alarm', 'Four numbers. My fingers know them. I do not.', { priority: 0.4 }),
   old_baskets: remark('the baskets', 'One inside the other inside the other.'),
-  old_hall_switch: lightSwitch('the light', 'old_hall_bulb'),
+  old_hall_switch: lightSwitch('the light', 'old_hall_bulb', LAMP),
 
   old_fire: { ...look('the fire', 'old_fire'), range: 2.3 },
   old_sofa: remark('the sofa', 'Five cushions and a roll. Room for everyone, if everyone was here.'),
@@ -166,13 +168,13 @@ export const PROP_ACTIONS = {
   old_plaque_b: remark('the candle', 'It has never been lit. It smells as if it has.', { priority: 0.3 }),
   old_picture: remark('the picture', 'A small picture, and a lot of white around it. Whoever hung it wanted the white.', { priority: 0.3 }),
   old_inner_sill: remark('the little window', 'A window from one room into another. Someone in there could see if you were asleep.', { priority: 0.3 }),
-  old_living_switch: lightSwitch('the light', 'old_living_lamp'),
+  old_living_switch: lightSwitch('the light', 'old_living_lamp', LAMP),
   old_porch_door: remark('the porch door', 'Locked. The glass is cold.'),
   old_low_shelf: remark('the photographs', 'Frames, side by side. The lamp is in all of them, just where the faces are.', { priority: 0.1 }),
   old_short_fridge: remark('the radio', 'It is off. The fridge under it has kept it a little warm.', { priority: 0.1 }),
   old_dining_table: look('the table', 'old_dining'),
-  old_floor_lamp: appliance('old_floor_lamp', 'the lamp', 'switch'),
-  old_dining_switch: lightSwitch('the light', 'old_dining_lamp'),
+  old_floor_lamp: appliance('old_floor_lamp', 'the lamp', LAMP),
+  old_dining_switch: lightSwitch('the light', 'old_dining_lamp', LAMP),
 
   old_tub: remark('the bath', 'Pale blue, and dry. There is a warm patch where you would lean your back.'),
   old_bath_mirror: remark('the cabinet', 'The mirror shows the door behind me. It shows it open.', { priority: 0.3 }),
@@ -186,9 +188,9 @@ export const PROP_ACTIONS = {
   old_clothes: remark('the clothes', 'Everything here has been worn by somebody my size.'),
   old_brown_door: remark('the brown door', 'They put the wardrobe in front of it. It opens inwards.', { priority: 0.2 }),
   old_demijohn: remark('the flowers', 'Magnolias. They have been about to open for as long as I have been here.'),
-  old_bedside_a: appliance('old_bedside_a', 'the lamp', 'switch'),
-  old_bedside_b: appliance('old_bedside_b', 'the lamp', 'switch'),
-  old_bedroom_switch: lightSwitch('the light', 'old_ceiling_spots'),
+  old_bedside_a: appliance('old_bedside_a', 'the lamp', LAMP),
+  old_bedside_b: appliance('old_bedside_b', 'the lamp', LAMP),
+  old_bedroom_switch: lightSwitch('the light', 'old_ceiling_spots', LAMP),
 
   old_desk: look('the drawing', 'old_small'),
   old_single_bed: remark('the bed', 'My feet would stick out. They did not use to.'),

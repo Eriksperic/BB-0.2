@@ -8,13 +8,16 @@ import { VOICES } from '../game/js/audio/voices.js';
 import { SHOTS } from '../game/js/audio/shots.js';
 import { houseEmitters } from '../game/js/audio/placement.js';
 import { AudioEngine } from '../game/js/audio/engine.js';
+import { readFileSync } from 'node:fs';
+import { RECORDINGS, parseWav, loadRecordings } from '../game/js/audio/recordings.js';
+import { PROP_ACTIONS as ACTIONS } from '../game/js/story/interactions.js';
 
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
 const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] ** 2; return Math.sqrt(s / (b - a)); };
 
 test('every sound the plan names exists', () => {
-  for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent clock baby_monitor drip pipes'.split(' ')) assert.ok(VOICES[k], k);
-  for (const k of 'step_carpet step_lino step_tile switch faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
+  for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent clock baby_monitor drip pipes small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
+  for (const k of 'step_carpet step_lino step_tile switch lamp_on lamp_off faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
 });
 
 test('loudness falls all the way to silence at reach, and stays bounded up close', () => {
@@ -160,4 +163,42 @@ test('without any AudioContext (as here) everything is a quiet no-op', async () 
 test('a context that refuses to be made does not throw either', async () => {
   globalThis.AudioContext = class { constructor() { throw new Error('no device'); } };
   try { const a = new AudioEngine(); await a.start(); assert.equal(a.running, false); } finally { delete globalThis.AudioContext; }
+});
+
+const recorded = Object.entries(RECORDINGS).map(([key, url]) => { const b = readFileSync(url); return [key, parseWav(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), b]; });
+
+test('recordings: each stands in for a generated sound, in the same form, with nothing else in the file', () => {
+  assert.equal(recorded.length, 7);
+  for (const [key, x, file] of recorded) {
+    assert.ok(ALL_SAMPLES.includes(key), `${key} has nothing to fall back on`);
+    assert.equal(file.length, 44 + x.length * 2, `${key}: only sound in the file, no metadata`);
+    let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
+    assert.ok(peak > 0.5 && peak <= 1, `${key} peaks at ${peak}`);
+    if (key.startsWith('hum:')) { let usual = 0; for (let i = 1; i < x.length; i++) usual = Math.max(usual, Math.abs(x[i] - x[i - 1])); assert.ok(Math.abs(x[0] - x.at(-1)) <= usual, 'the loop joins up'); }
+    else assert.ok(Math.abs(x[0]) < 0.01 && Math.abs(x.at(-1)) < 0.01, `${key} starts or ends with a step`);
+  }
+});
+
+test('a recording that is missing or broken is skipped, and the rest still arrive', async () => {
+  const good = readFileSync(RECORDINGS['shot:lamp_on:0']), got = [];
+  const fetcher = async (url) => (`${url}`.includes('lamp-on') ? { ok: true, arrayBuffer: async () => good.buffer.slice(good.byteOffset, good.byteOffset + good.length) } : `${url}`.includes('fridge') ? { ok: true, arrayBuffer: async () => new ArrayBuffer(9) } : { ok: false });
+  await loadRecordings((key) => got.push(key), fetcher);
+  assert.deepEqual(got, ['shot:lamp_on:0']);
+});
+
+test('the recorded lamp button is on every lamp in the house but two', async () => {
+  const pressed = async (id, on) => {
+    const heard = [], g = { audio: { play: (n) => heard.push(n) }, isOn: () => on, worldPos: () => [0, 0, 0], flip() {}, setOn() {} };
+    await ACTIONS[id].run(g); return heard[0];
+  };
+  for (const id of ['old_switch', 'old_hall_switch', 'old_living_switch', 'old_dining_switch', 'old_bedroom_switch', 'old_floor_lamp', 'old_bedside_a', 'old_bedside_b']) {
+    assert.equal(await pressed(id, false), 'lamp_on', id); assert.equal(await pressed(id, true), 'lamp_off', id);
+  }
+  for (const id of ['old_bath_switch', 'old_small_switch', 'kitchen_switch']) assert.equal(await pressed(id, false), 'switch', id);
+});
+
+test('the dining room fridge and the bathroom clock have voices of their own', () => {
+  const kind = (id) => houseEmitters().find((e) => e.id === id)?.kind;
+  assert.equal(kind('old_living/old_short_fridge'), 'small_fridge'); assert.equal(kind('old_bath/old_door_clock'), 'quartz_clock');
+  assert.equal(kind('old/old_fridge'), 'fridge'); assert.equal(kind('old/old_clock'), 'clock');
 });

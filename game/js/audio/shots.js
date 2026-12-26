@@ -44,6 +44,8 @@ export const SHOTS = {
     for (const [t, a] of [[0.002, 0.45], [0.002 + gap, 1]]) { puff(x, r, t, { decay: 0.0022, lo: 500, hi: 4500, amp: 0.7 * a }); mode(x, t, between(r, 1750, 1950), 0.006, 0.4 * a); mode(x, t, between(r, 920, 1020), 0.011, 0.6 * a); mode(x, t, 380, 0.02, 0.6 * a); }
     return finish(x, { hi: 5000 });
   } },
+  lamp_on: { peak: 0.3, takes: 1, make: (r) => SHOTS.switch.make(r) }, // these two are recorded; see recordings.js
+  lamp_off: { peak: 0.3, takes: 1, make: (r) => SHOTS.switch.make(r) },
   faucet_squeak: { peak: 0.1, takes: 4, make(r) { // a dry washer: the note slips about, never settles
     const x = seconds(0.55), base = between(r, 560, 680), wob = r() * TAU, dur = between(r, 0.3, 0.42);
     let ph = 0;

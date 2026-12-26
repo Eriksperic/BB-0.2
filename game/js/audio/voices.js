@@ -6,6 +6,7 @@
 //   wind   switch off in character; returns how many seconds that takes
 //   pump   schedule everything that happens before `until` (called a few times a second, never after wind)
 import { between } from './dsp.js';
+import { HIT_TAKES } from './samples.js';
 
 const to = (param, value, t, tau) => param.setTargetAtTime(value, t, tau);
 
@@ -225,6 +226,45 @@ function clock(v, mem) {
   };
 }
 
+/** The recorded clock: four real ticks, always in the order they came, a second apart. */
+function quartz_clock(v, mem) {
+  const { r, now } = v;
+  let next = mem.next > now ? mem.next : now + between(r, 0.1, 0.9), beat = mem.beat ?? 0;
+  return {
+    pump(until) {
+      while (next < until) {
+        if (next > v.ctx.currentTime) v.hit('quartz', next, 0.5 * between(r, 0.9, 1), 1, v.out, beat);
+        next += 1; beat = (beat + 1) % HIT_TAKES;
+        mem.next = next; mem.beat = beat;
+      }
+    },
+    wind() { mem.next = undefined; return 0.3; },
+  };
+}
+
+/** The recorded fridge. It runs for a few minutes and rests for one or two, like the made-up ones. */
+function small_fridge(v, mem, fresh) {
+  const { r, now } = v, running = () => between(r, 140, 260), resting = () => between(r, 55, 115);
+  if (mem.next === undefined || fresh) { mem.on = true; mem.next = now + between(r, 80, 150); }
+  while (mem.next < now) { mem.on = !mem.on; mem.next += mem.on ? running() : resting(); }
+  const body = v.gain(mem.on && !fresh ? 1 : 0, v.out), shake = v.gain(1, body);
+  v.hum('small_fridge', 1, shake);
+  v.drift(shake.gain, 0.08, 43); // so the loop is not heard going round
+  const go = (t) => { v.hit('relay', t, 0.05); to(body.gain, 1, t + 0.03, 0.2); };
+  const halt = (t) => { v.hit('relay', t, 0.05); to(body.gain, 0, t + 0.03, 0.15); };
+  if (fresh) go(now + 0.05);
+  return {
+    pump(until) {
+      while (mem.next < until) {
+        const t = Math.max(mem.next, v.ctx.currentTime + 0.01);
+        mem.on = !mem.on; mem.next = t + (mem.on ? running() : resting());
+        (mem.on ? go : halt)(t);
+      }
+    },
+    wind(t) { if (mem.on) halt(t); return 1.2; },
+  };
+}
+
 function baby_monitor(v, mem, fresh) {
   const { r, now } = v, body = v.gain(fresh ? 0 : 1, v.out);
   // A radio channel with nobody on it, through a speaker the size of a coin.
@@ -275,6 +315,8 @@ export const VOICES = {
   faucet: { build: faucet, trim: 0.285 },
   fluorescent: { build: fluorescent, trim: 0.17 },
   clock: { build: clock, trim: 0.18 },
+  quartz_clock: { build: quartz_clock, trim: 0.095 },
+  small_fridge: { build: small_fridge, trim: 0.47 },
   baby_monitor: { build: baby_monitor, trim: 0.145 },
   drip: { build: drip, trim: 0.31 },
   pipes: { build: pipes, trim: 0.58 },

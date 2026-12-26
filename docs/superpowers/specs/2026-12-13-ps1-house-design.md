@@ -113,4 +113,5 @@ player can keep returning to it. A deeper layer can be added later.
 - **Upstairs, the player's eyes are lower.** The game never mentions it directly.
 - **Quiet rooms:** the hall, the stairs and the night upstairs have no hum of their own, and lamps are silent. (The first version had a tone everywhere.)
 - **Hums are not waveforms.** They are rows of slightly uneven knocks ringing a body (`machine()` in `dsp.js`), because a repeated waveform sounds like a synth.
+- **A few sounds are recordings** after all: see `2026-12-26-recorded-sounds-design.md`.
 - **When everything that hums is off,** something is still humming.
