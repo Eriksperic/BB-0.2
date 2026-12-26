@@ -6,7 +6,7 @@
 
 | Recording | Used for |
 | --- | --- |
-| Fridge hum, a seamless loop | the small fridge in the dining room |
+| Fridge hum, a seamless loop | the small fridge in the dining room and, a little lower, the big fridges |
 | Four ticks of a clock | the clock over the bathroom door, silent until now |
 | A lamp button, pressed on and pressed off | the wall switches in the current house, except the bathroom and the smaller bedroom; not the floor lamp or bedside lamps |
 

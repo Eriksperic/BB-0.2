@@ -16,19 +16,14 @@ function fridge(v, mem, fresh) {
   if (mem.next === undefined || fresh) { mem.on = true; mem.next = now + between(r, 80, 150); }
   while (mem.next < now) { mem.on = !mem.on; mem.next += mem.on ? running() : resting(); }
 
-  // The electrics never stop: a faint buzz behind the grille, only there when you lean in.
-  const mains = v.gain(0.22, body);
-  v.hum('electrics', 1, mains);
-  v.drift(mains.gain, 0.05, 53);
-
-  // The compressor: a piston thudding in a steel box, plus gas moving in the pipes behind it.
+  // The real hum of the recorded fridge, a bigger machine and so a little lower. No noise anywhere in it: hiss turns it into a radio.
+  // Two of them, not quite in step, so that the loop is not heard going round. The second never stops: it is what you hear at rest.
+  const RATE = 0.94, REST = 0.13, UNDER = 0.35; // resting, it still hums if you lean in
   const comp = v.gain(mem.on && !fresh ? 1 : 0, body), shake = v.gain(1, comp);
-  const warm = v.filter('lowpass', 850, 0.5, shake), motor = v.hum('compressor', 1, v.gain(1.9, warm));
-  v.drift(motor.playbackRate, 0.006, 47); v.drift(warm.frequency, 160, 41);
-  v.drift(shake.gain, 0.13, 31);
-  const gas = v.gain(0.42, shake), gasTone = v.filter('bandpass', 560, 0.8, gas);
-  v.noise('pink', 0.9, gasTone);
-  v.drift(gas.gain, 0.16, 23); v.drift(gasTone.frequency, 130, 37);
+  const warm = v.filter('lowpass', 700, 0.5, shake), motor = v.hum('small_fridge', RATE, warm);
+  const idle = v.gain(fresh ? 0 : mem.on ? UNDER : REST, body);
+  v.hum('small_fridge', RATE * 0.9988, v.filter('lowpass', 700, 0.5, idle));
+  v.drift(shake.gain, 0.07, 31);
 
   const lurch = (t, n, depth, gap) => { // the whole box shivers, slower and weaker each time
     for (let i = 0; i < n; i++) {
@@ -41,15 +36,15 @@ function fridge(v, mem, fresh) {
   };
   const go = (t) => {
     v.hit('relay', t, 0.16);
-    motor.playbackRate.setValueAtTime(0.5, t); to(motor.playbackRate, 1, t + 0.02, 0.16);
-    to(comp.gain, 1, t + 0.03, 0.22);
+    motor.playbackRate.setValueAtTime(RATE / 2, t); to(motor.playbackRate, RATE, t + 0.02, 0.16);
+    to(comp.gain, 1, t + 0.03, 0.22); to(idle.gain, UNDER, t + 0.03, 0.22);
     lurch(t + 0.1, 4, 0.35, 0.1);
   };
   const halt = (t) => {
     v.hit('relay', t, 0.12);
-    to(motor.playbackRate, 0.5, t + 0.05, 0.55);
+    to(motor.playbackRate, RATE / 2, t + 0.05, 0.55);
     const end = lurch(t + 0.08, 8, 0.8, 0.1);
-    to(comp.gain, 0, t + 0.35, 0.2);
+    to(comp.gain, 0, t + 0.35, 0.2); to(idle.gain, REST, t + 0.35, 0.3);
     v.hit('thunk', end - 0.12, 0.3);
     v.hit('tink', end + between(r, 1, 2.2), 0.035); // metal cooling
     v.hit('tink', end + between(r, 3, 6), 0.02);
@@ -66,7 +61,7 @@ function fridge(v, mem, fresh) {
     },
     wind(t) {
       if (mem.on) halt(t);
-      to(mains.gain, 0, t + 0.5, 0.35); to(body.gain, 0, t + 2.2, 0.4);
+      to(body.gain, 0, t + 2.2, 0.4);
       mem.next = undefined;
       return 6;
     },
@@ -307,7 +302,7 @@ function pipes(v) {
 
 // trim: brings each voice to its intended loudness at one metre (see tools/audio-check.mjs).
 export const VOICES = {
-  fridge: { build: fridge, trim: 0.335 },
+  fridge: { build: fridge, trim: 0.46 },
   tv: { build: tv, trim: 0.31 },
   ceiling_fan: { build: ceiling_fan, trim: 0.5 },
   stand_fan: { build: stand_fan, trim: 0.7 },

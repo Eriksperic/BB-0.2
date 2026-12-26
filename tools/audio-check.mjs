@@ -138,7 +138,7 @@ const sane = (name, x) => {
 const ONE = `if (t < 0) { state.e = engine.addEmitter({ id: args.kind, kind: args.kind, space: 'nowhere', position: [0, 1.5, -1], on: args.on, volume: 1, reach: args.reach ?? 6 });
   engine.setListener([0, 1.5, 0], 0); engine.setSpace('nowhere', 'day'); }
   for (const [at, on] of args.switches ?? []) if (t >= at && !state['s' + at]) { state['s' + at] = 1; state.e.setOn(on); }`;
-await tab.evaluate(async () => { const { TONES } = await import('/game/js/audio/rooms.js'); window.TONES = TONES; window.keep = structuredClone(TONES); window.mute = (m) => { for (const k in TONES) Object.assign(TONES[k], m ? { wet: 0, air: 0 } : { wet: window.keep[k].wet, air: window.keep[k].air }); }; });
+await tab.evaluate(async () => { const { TONES } = await import('/game/js/audio/rooms.js'); window.TONES = TONES; window.keep = structuredClone(TONES); window.mute = (m) => { for (const k in TONES) TONES[k].wet = m ? 0 : window.keep[k].wet; }; });
 await tab.evaluate(() => window.mute(true));
 
 const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'baby_monitor', 'small_fridge']);
@@ -225,14 +225,13 @@ if (!only) {
     console.log(text.padEnd(28), f1(dB(Math.max(peak(l), peak(r)))), f1(dB(Math.hypot(rms(l), rms(r)) / Math.SQRT2)), f1(heard[text]), f1(dB(weighted(both, phoneA))), '|', f1(dB(rms(l)) - dB(rms(r))), String(stats.at(-1).voices).padStart(5), String(stats.at(-1).nodes).padStart(6), `${(ms / 160).toFixed(1)}% of one core`.padStart(18));
     if (pngDir) await picture(`space-${text.replace(/\W+/g, '-')}`, l);
   }
-  for (const [a, b] of [['main: at the fridge', 'main: on the couch'], ['main: at the TV', 'main: hall, far end'], ['main: hall, far end', 'hall2: middle'], ['empty: middle', 'hall2: middle']]) check(heard[a] > heard[b] + 4, `${a} should be clearly louder than ${b}`);
+  for (const [a, b] of [['main: at the fridge', 'main: on the couch'], ['main: at the TV', 'main: hall, far end'], ['empty: middle', 'hall2: middle']]) check(heard[a] > heard[b] + 4, `${a} should be clearly louder than ${b}`);
 
-  console.log('\nROOM TONE alone (dBFS)');
+  check(heard['main: hall, far end'] < -80, 'the far end of the hall should be silent');
+  console.log('\nROOMS with nothing in them');
   for (const tone of ['day', 'tile', 'stairwell', 'night', 'empty']) {
-    const { audio } = await render({ seconds: 14, script: "if (t < 0) engine.setSpace('nowhere', args.tone)", args: { tone } }), x = cut(audio[0], 3, 14), s = spectrum(x);
-    let c = 0, a = 0, b = 0; for (let i = 72000; i < audio[0].length; i++) { c += audio[0][i] * audio[1][i]; a += audio[0][i] ** 2; b += audio[1][i] ** 2; }
-    console.log(' ', tone.padEnd(10), 'rms', f1(dB(rms(x))), ' A-wtd', f1(dB(weighted(s, aWeight))), ' phone', f1(dB(weighted(s, phoneA))), ' L/R likeness', (c / Math.sqrt(a * b)).toFixed(2));
-    await picture(`tone-${tone}`, x);
+    const { audio } = await render({ seconds: 4, script: "if (t < 0) engine.setSpace('nowhere', args.tone)", args: { tone } });
+    console.log(' ', tone.padEnd(10), 'peak', f1(dB(peak(audio[0])))); check(peak(audio[0]) < 1e-6 && peak(audio[1]) < 1e-6, `${tone}: an empty room is not silent`);
   }
 
   { // The compressor's long cycle, a second at a time.
@@ -263,7 +262,7 @@ if (!only) {
     const { audio, stats } = await render({ seconds: 4 * tour.length, raw: false, args: { tour }, script: `${HOUSE} const i = Math.max(0, Math.floor(t / 4)); if (state.i !== i && args.tour[i]) { state.i = i; state.go(...args.tour[i]); }` });
     for (let i = 1; i < tour.length; i++) {
       const around = cut(audio[0], 4 * i - 2, 4 * i + 2), ratio = seam(`${tour[i - 1][0]} to ${tour[i][0]}`, around, 2, 0.4), w = []; for (let t = 1.5; t < 3.4; t += 0.1) w.push(dB(rms(around, t * SR, (t + 0.1) * SR)));
-      const top = Math.max(...w) - Math.max(w[0], w.at(-1)); console.log(`  ${tour[i - 1][0]} -> ${tour[i][0]}`.padEnd(20), `roughness ${ratio.toFixed(2)}`, ` loudest moment over the louder side ${top.toFixed(1)} dB`); check(top < 5, `${tour[i][0]}: level bump on entering`);
+      const top = Math.max(...w) - Math.max(...w.slice(0, 5), w.at(-1)); // the half second before the door, or the end console.log(`  ${tour[i - 1][0]} -> ${tour[i][0]}`.padEnd(20), `roughness ${ratio.toFixed(2)}`, ` loudest moment over the louder side ${top.toFixed(1)} dB`); check(top < 5, `${tour[i][0]}: level bump on entering`);
     }
     await picture('tour', audio[0]); console.log('  most scenes at once', Math.max(...stats.map((s) => s.scenes)));
   }

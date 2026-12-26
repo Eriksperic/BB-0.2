@@ -1,7 +1,7 @@
 // All sound in the game. Nearly everything is synthesised; see voices.js for appliances, shots.js for one-shots and recordings.js for the rest.
 //
 // Signal path:  emitter voice -> air filter -> loudness -> pan -> scene (dry + room echo) -> house (duck) -> master -> limiter
-// A "scene" is one space: its echo, its room tone, its emitters. Changing space builds a new scene and lets the old one fade.
+// A "scene" is one space: its echo and its emitters. Changing space builds a new scene and lets the old one fade.
 // Emitters out of reach or in another space have no nodes at all.
 import { LAYOUT } from '../house/layout.js';
 import { SR, rng, hash } from './dsp.js';
@@ -9,7 +9,7 @@ import { Samples } from './samples.js';
 import { Bank, Scope } from './kit.js';
 import { VOICES } from './voices.js';
 import { SHOTS } from './shots.js';
-import { TONES, toneOf, air, head } from './rooms.js';
+import { TONES, toneOf, head } from './rooms.js';
 import { distanceGain, panFor, behindness, airCutoff, cornerGain, Doorways } from './acoustics.js';
 
 const TICK = 0.1, LOOKAHEAD = 0.7, MOVE_EVERY = 0.03, MAX_SHOTS = 14, SHOT_REACH = 11;
@@ -139,7 +139,7 @@ export class AudioEngine {
     let voices = 0, nodes = 0, sources = 0;
     const scope = (s) => { nodes += s.nodes.length; sources += s.sources.length; };
     for (const rig of [...this.#bin, ...this.#emitters.map((e) => e.rig).filter(Boolean)]) { nodes += rig.nodes.length; for (const s of rig.scopes) { voices++; scope(s); } }
-    for (const s of [this.#scene, ...this.#fading]) if (s) { nodes += s.nodes.length; scope(s.air); }
+    for (const s of [this.#scene, ...this.#fading]) if (s) nodes += s.nodes.length;
     if (this.#head) scope(this.#head);
     return { voices, nodes, sources, shots: this.#shots.size, scenes: this.#fading.length + (this.#scene ? 1 : 0) };
   }
@@ -261,9 +261,7 @@ export class AudioEngine {
     const echo = node(ctx.createConvolver(), wet);
     echo.normalize = false; echo.buffer = this.#bank.buffer(`room:${this.#tone}:${ctx.sampleRate}`);
     const input = node(ctx.createGain(), fade, echo);
-    const breath = new Scope(ctx, this.#bank, rng(Math.floor(this.#r() * 2 ** 31)), now);
-    air(breath, this.#tone); breath.out.connect(fade); breath.open(0.2);
-    this.#scene = { nodes, fade, echo, input, air: breath, endsAt: 0 };
+    this.#scene = { nodes, fade, echo, input, endsAt: 0 };
     this.#place();
   }
 
@@ -272,12 +270,12 @@ export class AudioEngine {
     if (!scene) return;
     for (const e of this.#emitters) if (e.rig) { this.#retire(e.rig, 0.3); e.rig = null; }
     scene.fade.gain.cancelScheduledValues(now); scene.fade.gain.setTargetAtTime(0, now, 0.3);
-    scene.air.close(now, 0.3); scene.endsAt = scene.air.endsAt + 0.1;
+    scene.endsAt = now + 2.5;
     this.#fading.push(scene); this.#scene = null;
     for (const old of this.#fading.slice(0, -2)) old.fade.gain.setTargetAtTime(0, now, 0.03); // running through doors: do not pile up
   }
 
-  #closeScene(scene) { scene.air.dispose(); for (const n of scene.nodes) n.disconnect(); }
+  #closeScene(scene) { for (const n of scene.nodes) n.disconnect(); }
 
   // ---------------------------------------------------------------- moments
 
