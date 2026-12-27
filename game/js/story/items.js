@@ -9,6 +9,7 @@ export const ITEMS = {
     use: { label: 'Blow', run: (g) => {
       g.say(g.state.knows('event/wolf_at_window') ? 'Nothing. I listen for longer this time.' : 'Nothing. Not that I can hear.');
       g.state.remember('whistle_blown');
+      g.events.hold('wolf_at_window', 4); // not while you are still standing there with it
     } },
   },
 };

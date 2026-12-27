@@ -119,7 +119,7 @@ export const PROP_ACTIONS = {
 
 export const WINDOW_ACTIONS = {
   garden: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },
-  porch: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('Three chairs. The apple tree. Nobody has swept.') },
+  porch: { verb: 'Look', label: 'outside', range: 1.7, when: (g) => !g.events.running, run: (g) => g.say('Three chairs. The apple tree. Nobody has swept.') },
   road: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.say('The road. Nobody drives on it at this hour.') },
   steps: { verb: 'Look', label: 'outside', range: 1.9, run: (g) => g.say('The front steps, from above. Nobody is standing on them.') },
   forest: { verb: 'Look', label: 'outside', range: 1.7, run: (g) => g.notice('forest') },

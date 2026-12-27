@@ -7,7 +7,10 @@
 // Each happens once in a playthrough, and counts as having happened from the moment it begins: the fact `event/<id>`.
 // Time here is game time. Nothing moves while the journal is open.
 
-export const EVENTS = [];
+import { wolfAtWindow } from './wolf-at-window.js';
+
+/** In order: when two are ready at once, the first one goes first. */
+export const EVENTS = [wolfAtWindow];
 
 export class Events {
   constructor(list, g) {

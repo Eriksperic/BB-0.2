@@ -107,6 +107,7 @@ export function wolf(rig, { up = true } = {}) {
     pound: (v) => { if (v < 0) st.left = 0; else st.right = 0; },
     side: (v) => { st.goal = +v || 0; },
   } });
+  g.userData.at = () => st.x; // where along x it is now
   g.userData.reset = () => { st.up = st.want = st.x = st.goal = st.lean = 0; st.bark = st.left = st.right = 9.5; pose(); };
   pose();
   return g;

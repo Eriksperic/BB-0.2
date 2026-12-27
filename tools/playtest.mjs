@@ -50,6 +50,17 @@ async function open({ save = null, w = 640, h = 288, phone = false, storage = tr
   page.use = async (id) => { const r = await page.face(id); if (r.err) { check(false, `reach ${r.err}`); return false; } await page.waitForTimeout(150); await page.tap('KeyE'); return true; };
   /** Blow the whistle, with the keys: journal, up to the tabs or down past the foot, the page of things, A. */
   page.blow = async () => { await page.tap('KeyJ'); await page.waitForTimeout(500); if (await page.evaluate(() => game.ui.stack[0].open === 0)) for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.tap(k); await page.shot('things'); await page.tap('KeyE'); await page.waitForTimeout(300); };
+  /** Walk there with W held down, looking where you go; at the end look along `yaw`. */
+  page.walk = async (points, yaw) => {
+    await page.keyboard.down('KeyW');
+    for (const [x, z] of points) await page.waitForFunction(([x, z]) => { const p = game.player, dx = x - p.position.x, dz = z - p.position.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = 0; return Math.hypot(dx, dz) < 0.12; }, [x, z], { timeout: 40000 });
+    await page.keyboard.up('KeyW'); if (yaw !== undefined) await page.evaluate((y) => { game.player.yaw = y; }, yaw);
+  };
+  /** From the doorway of the living room to the dining room window, on foot. */
+  page.toWindow = async (x = 1.2) => { await page.evaluate(() => game.enter('old_living', game.spaces.old_living.doors.find((d) => d.id === 'glass').spawn)); await page.walk([[-0.9, -0.65], [0.55, -0.65], [0.5, -2.9], [x, -3.17]], 0); };
+  /** The wolf, as the player would see it. */
+  page.wolf = () => page.evaluate(() => { const w = game.events.list.find((e) => e.event.id === 'wolf_at_window').actor.wolf, g = game.spaces.old_living.group.getObjectByName('wolf'); let n = 0; g.traverseVisible((o) => { if (o.isMesh) n++; }); return { seen: n > 0, x: g.position.x + w.at(), jaw: w.parts.jaw.rotation.x, running: game.events.running, sounds: window.heard?.length ?? 0 }; });
+  page.listen = () => page.evaluate(() => { window.heard = []; const play = game.audio.play.bind(game.audio); game.audio.play = (n, o) => { if (/wolf|thud/.test(n)) heard.push(n); return play(n, o); }; });
   /** From the journal to the title. Returns while the picture is still fading. */
   page.leave = async () => { await page.tap('KeyJ'); await page.sleep(400); await page.evaluate(() => game.ui.stack[0]._leave()); await page.waitForTimeout(400); await page.tap('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForFunction(() => !game.ui.modal); };
   page.title = () => page.waitForFunction(() => game.mode === 'title' && game.ui.stack.length === 1, null, { timeout: 60000 });
@@ -128,6 +139,39 @@ const scenarios = {
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check(await page.evaluate(() => !game.prop('old_sideboard').userData.parts.whistle.visible) && (await page.face(id)).err !== undefined, 'the drawer is empty now'); await page.shot('whistle_gone');
     await page.blow(); check(await page.evaluate(() => !game.ui.modal && /^Nothing/.test(game.ui._caption?.type.text ?? '') && game.state.knows('whistle_blown')), 'blown from the journal, and nothing is heard'); await page.shot('whistle_blown');
     noErrors(page); await page.context().close();
+  },
+  /** From the drawer to the window, with the keys all the way. */
+  async wolf() {
+    const page = await open(); await page.start(); await page.listen(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
+    await page.use('old_sideboard/drawer_1'); await page.sleep(1300); await page.use('old_sideboard/whistle'); await page.waitForTimeout(600); await page.tap('Escape'); await page.mode('play');
+    await page.blow(); await page.door('old/glass', 'old_living'); check((await page.wolf()).seen === false, 'nothing yet');
+    const gpu = () => page.evaluate(() => { const { programs, memory } = game.ps1.renderer.info; return [programs.length, memory.textures, memory.geometries].join(); }), before = await gpu();
+    await page.evaluate(() => { window.longest = 0; let last = performance.now(); const f = (t) => { longest = Math.max(longest, t - last); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await page.toWindow(1.2); await page.waitForFunction(() => game.events.running, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150); await page.shot('wolf_1'); const w = await page.wolf();
+    check(w.seen && w.running === 'wolf_at_window' && Math.abs(w.x - 1.26) < 0.1, `the wolf is there (${JSON.stringify(w)})`); check(await gpu() === before, `nothing had to be made ready for it (${before} -> ${await gpu()})`); console.log(`       longest frame on the way and as it appears: ${await page.evaluate(() => Math.round(longest))} ms`);
+    check(await page.evaluate(() => !document.querySelector('.hud').classList.contains('has-prompt')), 'no words across its face');
+    await page.keyboard.down('KeyD'); await page.waitForFunction(() => game.player.position.x > 1.9, null, { timeout: 8000 }).catch(() => {}); await page.keyboard.up('KeyD'); await page.sleep(900); await page.shot('wolf_2'); check(Math.abs((await page.wolf()).x - 1.94) < 0.1, `it follows (${(await page.wolf()).x.toFixed(2)})`);
+    await page.waitForFunction(() => !game.events.running, null, { timeout: 30000 }); await page.waitForTimeout(200); await page.shot('wolf_gone'); const n = (await page.wolf()).sounds; check(!(await page.wolf()).seen && n > 10, `and is gone (${n} sounds)`);
+    await page.sleep(10000); check(!(await page.wolf()).seen && (await page.wolf()).sounds === n, 'for good'); await page.blow(); check(/longer/.test(await page.evaluate(() => game.ui._caption?.type.text ?? '')), 'the whistle is answered differently');
+    noErrors(page); await page.context().close();
+  },
+  /** Interrupted by the journal, by a door, and by leaving. */
+  async wolf_paused() {
+    const save = { version: 1, fragments: ['old_fire'], items: ['dog_whistle'], facts: { whistle_blown: true }, switches: {}, flags: {} };
+    let page = await open({ save }); await page.start(); await page.listen(); await page.toWindow(); await page.waitForFunction(() => game.events.running); await page.sleep(700);
+    await page.tap('KeyJ'); await page.waitForTimeout(300); const a = await page.wolf(); await page.waitForTimeout(2000); const b = await page.wolf(); check(a.seen && JSON.stringify(a) === JSON.stringify(b), `it stands still behind the journal (${JSON.stringify([a, b])})`);
+    await page.tap('Escape'); await page.mode('play'); await page.sleep(700); check((await page.wolf()).sounds > a.sounds, 'and goes on afterwards');
+    await page.leave(); await page.title(); await page.start(); check(!(await page.wolf()).seen, 'left for the title in the middle: gone'); await page.toWindow(); await page.sleep(6000); check(!(await page.wolf()).seen, 'and it does not come back'); noErrors(page); await page.context().close();
+  },
+  async wolf_door() {
+    const save = { version: 1, fragments: ['old_fire'], items: ['dog_whistle'], facts: { whistle_blown: true }, switches: { old_dining_lamp: false, old_floor_lamp: false }, flags: {} };
+    const page = await open({ save }); await page.start(); await page.toWindow(1.95); await page.waitForFunction(() => game.events.running); await page.sleep(300); await page.shot('wolf_dark');
+    await page.evaluate(() => { game.goThrough('old_living', 'kitchen'); }); await page.waitForFunction(() => game.spaceId === 'old' && game.mode === 'play', null, { timeout: 60000 }); check(!(await page.wolf()).seen, 'through a door in the middle: gone');
+    await page.toWindow(); await page.sleep(5000); check(!(await page.wolf()).seen, 'and it does not come back'); noErrors(page); await page.context().close();
+  },
+  async no_whistle() {
+    const page = await open(); await page.start(); await page.toWindow(); await page.sleep(9000); check(!(await page.wolf()).seen, 'without the whistle nobody comes'); await page.shot('window_quiet');
+    await page.evaluate(() => { game.state.take('dog_whistle'); }); await page.sleep(9000); check(!(await page.wolf()).seen, 'nor while it has not been blown'); noErrors(page); await page.context().close();
   },
   /** The rest of that house: every room of it, down to the cellar. */
   async rooms() {
