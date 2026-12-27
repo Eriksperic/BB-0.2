@@ -1,6 +1,6 @@
 # Towards horror: the dog whistle and the wolf
 
-Status: **draft, not approved.** Nothing here is built. "Owner" marks what the owner has asked for; everything else is a proposal.
+Status: **draft.** The owner has approved the whistle and the scare; the groundwork below was widened afterwards and is waiting for their yes. Nothing here is built. "Owner" marks what the owner has asked for; everything else is a proposal.
 
 ## Why
 
@@ -19,7 +19,7 @@ It never hurts you. It is only a scare.
 
 ## Rules for the scare
 
-- **It needs the whistle to have been blown.** This is a reading of the owner's words, to be confirmed. Before that, the windows are as they are today.
+- **It needs the whistle to have been blown** (owner). If you never blow it, you never see this wolf, and the windows are as they are today.
 - **Where:** the double window to the porch. Furniture and the radiator stop you 40 cm from that wall, so "as close as possible" means within about 60 cm of it, in front of the window and looking roughly at it. If you come close with your back turned, it waits until you turn round.
 - **Already standing there when you blow it:** nothing for four seconds, then the wolf.
 - **Once per playthrough.** A repeated jump scare stops working. Blowing the whistle afterwards gives a different line.
@@ -31,7 +31,9 @@ It never hurts you. It is only a scare.
 
 - Made by hand in code like everything else: low-poly, in stiff separate parts (body, head, jaw, front legs) that move against each other, as on a PlayStation 1.
 - It stands on its hind legs on the porch with its paws on the glass. The porch is really there, so it needs no trick. The bottom of the window is about a metre above the porch floor.
-- A thick post divides the window in two and would hide a wolf in the middle, so it appears in the half you are looking through. The porch chairs must not stand in its way.
+- A thick post divides the window in two and would hide a wolf in the middle, so it appears in the half you are looking through.
+- If you move to the other half, it follows (owner): it shoves itself sideways past the post, paws dragging along the glass, and goes on there. It never jumps from one half to the other. Following does not make the scare longer.
+- The porch chairs must not stand in its way.
 - It is lit by the dining room, so that it is clearly visible even with the garden dark. Its eyes shine.
 - The window has no glass in the game now. It gets a faint pane that shakes and fogs where the wolf breathes.
 - **Sounds:** a growl, barks, paws hitting glass and the frame rattling, all from the direction of the window. The controller vibrates with each blow. They are generated in code to begin with. A generated bark may not be convincing; if so, a recording of a dog by the owner can take its place, as with the lamp button.
@@ -46,13 +48,36 @@ It never hurts you. It is only a scare.
 
 ## Groundwork
 
-Only what this piece needs:
+The rule: make room for what is likely, build only what the whistle and the wolf use. Each of these is small now and expensive to add afterwards.
 
-1. **New features get their own files.** Items, and things that happen by themselves, do not go into `game.js`. The first house's code stays where it is.
-2. **Things that happen by themselves.** A small list of events, each with a condition, what it does, and whether it has happened. The wolf is the first. Events stop with the journal, on leaving a room and on returning to the title.
-3. **The save remembers items.** The field is added without changing the save's version or name, so existing journals survive. Carrying something is enough for "Continue" to be offered.
+1. **New features get their own files.** Items, events and later health do not go into `game.js`, which only calls them. Their rules can be tested without a browser.
+2. **The save is the truth.** Everything that lasts is in the save, and the house is set up from it in one place. Each feature brings its own "set up from the save", used alike by starting, continuing, waking up again and, later, blacking out. Fields are added without changing the save's version or name, so existing journals survive.
+3. **Two kinds of memory.** "For good" (items, notes, what the story has done) and "until you wake up again" (lamps, drawers). Today every flag is wiped when you sleep, so there is no safe place for "the whistle has been taken".
+4. **Things that happen by themselves.** One list of events, each with a condition, what it does, and which kind of memory it uses. Only one big event at a time. They run on game time, so the journal pauses them, and they clean up after themselves when you leave the room or the game returns to the title.
+5. **A creature is separate from its scare.** The wolf knows how to stand, bark, pound and move aside; the event decides when and where. Another event can use the same wolf elsewhere.
+6. **Effects on the player are layers.** Tint, dark edges, walking speed and sway are worked out from the room plus whatever is acting on you. The wolf needs only vibration, so for now this is a rule for later pieces and not code.
 
-"Continue" still wakes you on the sofa. That suits a horror game and needs no change now.
+Carrying something is enough for "Continue" to be offered. "Continue" still wakes you on the sofa.
+
+### What was considered, and what it changes
+
+| Possible feature | What it asks of the groundwork | Now or later |
+| --- | --- | --- |
+| Blacking out, several nights, a house that changes, several endings | 2 and 3 | Now |
+| More scares, scares that build on each other | 4 | Now |
+| More animals or people | 5 | Now |
+| Using items on things, unlocking doors | Items and what has been unlocked are in the save (2). An action can ask what you carry. | Room now, built with the first puzzle |
+| Being hurt, fear, tiredness | 6 | Rule now, built later |
+| Continuing where you left off | Your place in the house is one more field in the save (2) | Later, cheap |
+| Darkness, a power cut, a flashlight | "The switch is on" must become separate from "the lamp is lit" | Later, only touches the lights |
+| Noises from another room | Today you hear only the part of the house you are in; doors cut everything off | Later, only touches the sound |
+| Running, crouching, hiding | New buttons on controller, touch and keyboard | Later, only touches the controls |
+| **Something that hunts you indoors** | Finding its way round furniture, and existing in parts of the house you are not in. Every door is a loading scene. | Later, **expensive whatever we do now** |
+| **Walking in the garden** | The garden is only scenery: nothing to bump into, and lit for the view from the windows | Later, **expensive whatever we do now** |
+
+### The first house
+
+About 70 of the 571 lines in `game.js` deal with things only the first house has (its evening, bed, mirror, photographs and growing hallway), and several playtests exist for it. Every change to saving, waking up and events has to work for both houses. **Proposal, for the owner to decide:** remove it before the groundwork, in a step of its own. It stays in the git history, with a tag to find it by. Rooms of the current house are untouched. If it stays, the groundwork still works, but its code is moved out of `game.js` into a file of its own first.
 
 ## Later, each with its own design
 
@@ -66,8 +91,9 @@ Only what this piece needs:
 ## Goals, non-goals, anti-goals
 
 - **Goals:** the whistle feels like a mistake afterwards; the scare works on the owner's phone with a controller; nobody's journal is lost.
-- **Not now:** a wolf that comes in, health, death, darkness, puzzles, changes to the first house.
+- **Not now:** a wolf that comes in, health, death, darkness, puzzles.
 - **It has failed if:** the wolf looks silly up close, the picture stutters when it appears, or the player is told what the whistle does.
+- **Kept healthy by:** no feature without its tests, no special case for one feature inside another, and nothing built for a feature that has not been chosen.
 
 ## Approaches
 
@@ -90,7 +116,7 @@ Once this is approved:
 
 ## Checking it
 
-- Unit tests: taking an item, saving and loading it, old saves still loading, and every condition for the wolf, including that it comes only once.
+- Unit tests: taking an item, saving and loading it, old saves still loading, and every condition for the wolf, including that it comes only once and follows to the other half.
 - Playtest: drawer, whistle, blow, walk to the window, wolf, silence; again with the journal opened in the middle; again without the whistle, when nothing may happen.
 - The wolf is drawn once behind the loading screen, so that it does not stutter when it appears.
 - On the owner's phone: is it frightening, is it too loud, does it stutter?
