@@ -26,7 +26,7 @@ The house (`?room=old…` in the code) is modelled on private reference material
 - faces, readable papers, or brand names seen in the reference material
 - links to or names of private files and documents
 
-The one exception is sound: the owner has agreed to publish the recordings in `game/assets/sounds/` (a fridge, a clock and a lamp button). Ask before adding others, and never commit an original recording or its metadata.
+Two exceptions the owner has agreed to. The terrain and trees in `game/js/house/terrain.js` are real data: the owner was told that the house could in principle be found from them, and chose to publish (27 December 2026). That covers those heights and trees and nothing more. The other is sound: the owner has agreed to publish the recordings in `game/assets/sounds/` (a fridge, a clock and a lamp button). Ask before adding others, and never commit an original recording or its metadata.
 
 Every shape and texture in the game is made by hand in code, and stays that way. The pictures in the frames are deliberately anonymous. The same rules cover commit messages, comments and pull requests.
 
