@@ -1,5 +1,7 @@
 # PS1 House: Design
 
+> **Partly replaced.** Since 27 December 2026 this is a horror game: see `2026-12-27-horror-direction-design.md`. That document replaces the anti-goal "Must not feel like a horror game" and the non-goals about enemies, jump scares and inventory. The house described here was the first one, which has been removed.
+
 Status: built 2026-12-21. Plan: `docs/superpowers/plans/2026-12-21-ps1-house.md`.
 
 ## Intent

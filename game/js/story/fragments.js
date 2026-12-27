@@ -2,7 +2,7 @@
 //  - Every fragment must fit at least two of these: a child who grew up here; a parent who lived here;
 //    somebody who was never here and is making it all up. If it only fits one, rewrite it.
 //  - Never confirm. Never explain. Two or three short sentences.
-//  - Lonely and warm, slightly wrong. Not a threat.
+//  - Lonely and warm, slightly wrong. Threatening is allowed. Explaining is not.
 
 /** id -> { title, text } as written in the journal, in the player's own hand. */
 export const FRAGMENTS = {

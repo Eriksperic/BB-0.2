@@ -4,8 +4,9 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 
 ## Status
 
-- Live, playable and still being developed. No work is half done (26 December 2026). Suggest things freely, but build a new feature only when the owner has said yes.
+- Live, playable and still being developed. No work is half done (27 December 2026). Suggest things freely, but build a new feature only when the owner has said yes.
 - **The game is turning towards horror** (27 December 2026). Read `docs/superpowers/specs/2026-12-27-horror-direction-design.md` before anything else: it replaces much of the first design's tone.
+- **What there is of it:** a dog whistle in the middle kitchen drawer, a page of things in the journal, and, once you have blown the whistle, a wolf at the dining room window. Once. The design's table "Later" says what comes next; being hurt needs something that can hurt you first.
 - **There is no ending yet.** You wake on the sofa and explore. There will be one ending, the same whatever the player does on the way.
 - **The first house has been removed.** The game began with another house, with a hallway that stretched, a mirror with a faceless figure, an evening and an ending in a bed. The last version with it is commit `0afd1c7`; look there for how those were done. Much of the first design document describes that house.
 - The front door, the porch door and the green cellar door are locked. What they are for is undecided.
@@ -70,12 +71,15 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 - The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`.
 - Its objects are in `game/js/props/old.js` and `home.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
 - Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
-- The three drawers in the kitchen sideboard open and close one by one, and are empty for now. The owner plans to record their sound (`drawer_out` and `drawer_in`); until then it is generated. A part of a prop can be used on its own: give it a name in the prop's `parts`, a state of the same name, and an action called `prop/part` in `interactions.js`.
+- **Adding things:** an item is an entry in `story/items.js` (words, picture, the prop that shows it) and an action `prop/part` made with `takeable()`. Something that happens by itself is an event in the list in `story/events.js`, with a file of its own like `wolf-at-window.js`. A creature is a prop in `props/creatures.js`, and knows nothing about when it is used. `game.js` should not need to change for any of them.
+- **The save has two kinds of memory** (`story/state.js`): `items` and `facts` are for good, and anything that may matter later belongs there; `switches` and `flags` are until you wake up again. New fields may be added, but never change `VERSION` or `KEY`.
+- The three drawers in the kitchen sideboard open and close one by one. The whistle lies in the middle one; the others are empty. The owner plans to record their sound (`drawer_out` and `drawer_in`); until then it is generated. A part of a prop can be used on its own: give it a name in the prop's `parts`, a state of the same name, and an action called `prop/part` in `interactions.js`.
 - `game/dev/*.html` shows one prop, room, texture, screen or sound at a time.
 
 ## Easy to get wrong
 
 - Vertex jitter moves every corner a little. Flat things lying on the floor need the rug treatment (a polygon offset) or the floor shows through them, and walls must run behind the trim by `TUCK` or gaps open. Look at new geometry with jitter at 4 as well.
+- The lamps of a room stop at its walls. What stands outside a window needs a light of its own, as the wolf has.
 - Seen from outside, the house is a separate model from the rooms. A changed window or door has to be changed in both.
 
 ## Known leftovers

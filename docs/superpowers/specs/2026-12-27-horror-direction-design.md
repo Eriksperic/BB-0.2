@@ -1,6 +1,6 @@
 # Towards horror: the dog whistle and the wolf
 
-Status: **approved** by the owner on 27 December 2026. Plan: `docs/superpowers/plans/2026-12-27-whistle-and-wolf.md`. The first house is gone; nothing else here is built. "Owner" marks what the owner has asked for; everything else was proposed and approved.
+Status: **approved** by the owner on 27 December 2026. Plan: `docs/superpowers/plans/2026-12-27-whistle-and-wolf.md`. The first house is gone, and the first piece, with points 1 to 5 of the groundwork, is built (27 December 2026). "Owner" marks what the owner has asked for; everything else was proposed and approved.
 
 ## Why
 
@@ -141,6 +141,15 @@ Once this is approved:
 - Playtest: drawer, whistle, blow, walk to the window, wolf, silence; again with the journal opened in the middle; again without the whistle, when nothing may happen.
 - The wolf is drawn once behind the loading screen, so that it does not stutter when it appears.
 - On the owner's phone: is it frightening, is it too loud, does it stutter?
+
+## Decided while building
+
+- **The wolf is taller than a wolf:** its eyes meet yours in the window.
+- **The button to blow** stands beside the picture of the whistle, so that it fits on a small phone, and A works from the tab too.
+- **No words across its face:** the prompt "Look outside" is gone while something happens.
+- **Its breath stays on the glass** for three seconds after it has gone.
+- **When you pick the whistle up,** the button that puts pictures down says "Keep it".
+- **Only one kind of memory can be cleared so far:** everything, by starting over. "Until you wake up again" is kept apart in the save, but nothing wakes you up again yet.
 
 ## Left to the builder
 

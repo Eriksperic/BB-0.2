@@ -1,6 +1,6 @@
 # The House
 
-A first-person walk through a house you may or may not remember, in the style of a PlayStation 1 game. Nothing chases you. There is no music, only the things that hum.
+A first-person horror game in the style of the first PlayStation. It is night, the fire is nearly out, and you know this house better than you should. There is no music, only the things that hum.
 
 **Play:** https://eriksperic.github.io/BB-0.2/ (Android Chrome in landscape, best with a controller and headphones)
 
@@ -30,6 +30,9 @@ node tools/audio-check.mjs    # renders and measures every sound (slow; --fast)
 - `game/js/house/layout.js`: the floor plan, furniture, lights and doors
 - `game/js/story/fragments.js`: every line of text, and the rules for writing more
 - `game/js/story/interactions.js`: what happens when you touch things
+- `game/js/story/items.js`: what can be carried, and used from the journal
+- `game/js/story/events.js`: things that happen by themselves
+- `game/js/props/creatures.js`: who else is there
 - `game/js/audio/placement.js`: how loud everything is
 - `game/dev/`: pages for looking at one prop, room, texture, screen or sound at a time
 - `CLAUDE.md`: status, decisions and pitfalls, for picking the work up again
