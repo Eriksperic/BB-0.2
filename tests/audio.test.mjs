@@ -17,7 +17,14 @@ const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++)
 
 test('every sound the plan names exists', () => {
   for (const k of 'fridge faucet fluorescent clock small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
-  for (const k of 'step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in faucet_squeak door_open door_close door_rattle paper photo_flip ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
+  for (const k of 'step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in faucet_squeak door_open door_close door_rattle paper photo_flip ui_move ui_select fragment wolf_growl wolf_bark glass_thud'.split(' ')) assert.ok(SHOTS[k], k);
+});
+
+test('the wolf: short enough that little plays on when the journal opens, and never too loud', () => {
+  for (const [k, takes, lo, hi, peak] of [['wolf_growl', 4, 0.7, 0.9, 0.2], ['wolf_bark', 5, 0.25, 0.4, 0.38], ['glass_thud', 4, 0.3, 0.5, 0.36]]) {
+    assert.deepEqual([SHOTS[k].takes, SHOTS[k].peak], [takes, peak], k);
+    for (let i = 0; i < takes; i++) { const s = makeSample(`shot:${k}:${i}`).length / SR; assert.ok(s >= lo && s <= hi, `${k}:${i} lasts ${s}`); }
+  }
 });
 
 test('loudness falls all the way to silence at reach, and stays bounded up close', () => {

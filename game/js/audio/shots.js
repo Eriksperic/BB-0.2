@@ -26,7 +26,39 @@ function rub(r, dur, ends) {
 }
 const knock = (x, r, at, modes, amp, attack = 0.002) => { for (const [f, d, g] of modes) mode(x, at, f * between(r, 0.96, 1.04), d, g * amp, { attack }); };
 
+/**
+ * A throat: loose folds slapping shut again and again, never twice alike, each slap ringing the mouth in front of them.
+ * pitch(u), open(u) (how far the mouth is open, 0..1) and loud(u), with u from 0 to 1; rough: how uneven the slaps are.
+ */
+function throat(x, r, at, dur, { pitch, open, loud, rough, breath }) {
+  let odd = 1;
+  for (let t = 0; t < dur;) {
+    const u = t / dur, o = open(u), a = loud(u) * between(r, 1 - rough, 1) * (odd ? 1 : 1 - rough * 0.7); odd ^= 1; // every other one is weaker: that is the rasp in it
+    for (const [f, d, g] of [[170 + 110 * o, 0.009, 0.7], [420 + 330 * o, 0.0055, 1], [980 + 420 * o, 0.0032, 0.35 + 0.5 * o], [2150 + 350 * o, 0.0016, 0.1 + 0.3 * o]]) mode(x, at + t, f * between(r, 0.95, 1.05), d, a * g, { attack: 0.0005 });
+    if (breath) puff(x, r, at + t, { attack: 0.0006, decay: 0.0022, lo: 500, hi: 3600, amp: breath * a });
+    t += between(r, 1 - rough * 0.4, 1 + rough * 0.4) / pitch(u);
+  }
+}
+
 export const SHOTS = {
+  wolf_growl: { peak: 0.2, takes: 4, make(r) {
+    const dur = between(r, 0.68, 0.8), base = between(r, 30, 38), swell = between(r, 0.35, 0.65), x = seconds(dur + 0.06);
+    throat(x, r, 0.005, dur, { pitch: (u) => base + 9 * Math.sin(Math.PI * u) , open: (u) => 0.12 + 0.2 * u, loud: (u) => smooth(u * 5) * smooth((1 - u) * 4) * (0.65 + 0.35 * Math.sin(Math.PI * Math.min(1, u / swell / 2))), rough: 0.6, breath: 0.9 });
+    return finish(x, { lo: 90, hi: 2600, drive: 1.8 });
+  } },
+  wolf_bark: { peak: 0.38, takes: 5, make(r) {
+    const dur = between(r, 0.17, 0.23), top = between(r, 430, 520), x = seconds(dur + 0.12);
+    throat(x, r, 0.012, dur, { pitch: (u) => (top - 210 * u) * (0.82 + 0.18 * smooth(u * 7)), open: (u) => Math.sin(Math.PI * Math.min(1, 0.15 + u)) ** 0.6, loud: (u) => smooth(u * 14) * (1 - u) ** 0.8, rough: 0.55, breath: 0.45 });
+    puff(x, r, 0.004, { attack: 0.006, hold: 0.03, decay: 0.03, lo: 300, hi: 3800, amp: 0.8 }); // the air behind it
+    mode(x, 0.012, between(r, 135, 160), 0.03, 1.6, { attack: 0.006 }); // the chest
+    return finish(x, { lo: 100, hi: 4600, drive: 2 });
+  } },
+  glass_thud: { peak: 0.36, takes: 4, make(r) { // two paws and all of its weight, then the panes and the catches
+    const x = seconds(0.48);
+    knock(x, r, 0.003, [[96, 0.03, 0.5], [205, 0.04, 0.9], [335, 0.03, 0.9], [520, 0.014, 0.6]], 1, 0.004); puff(x, r, 0, { attack: 0.003, decay: 0.016, lo: 120, hi: 1300, amp: 0.9 });
+    for (let t = 0.012, a = 0.95; t < 0.3; t += between(r, 0.018, 0.045), a *= 0.74) { mode(x, t, between(r, 840, 1020), 0.012, 0.35 * a); mode(x, t, between(r, 1700, 2300), 0.007, 0.3 * a); puff(x, r, t, { decay: 0.003, lo: 700, hi: 4200, amp: 0.4 * a }); }
+    return finish(x, { hi: 4200, drive: 1.6 });
+  } },
   step_lino: { peak: 0.08, takes: 5, make(r) {
     const x = seconds(0.3);
     puff(x, r, 0, { attack: 0.004, decay: 0.016, lo: 120, hi: 900, amp: 1 }); mode(x, 0.003, between(r, 180, 215), 0.026, 0.55, { attack: 0.003 }); mode(x, 0.003, between(r, 410, 460), 0.012, 0.3);
