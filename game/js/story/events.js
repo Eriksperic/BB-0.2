@@ -1,6 +1,6 @@
 // Things that happen by themselves: when they may begin, one at a time, and what is left when they are over (nothing).
 //
-// An event: { id, build?(g), when(g, actor), start(g, actor) }
+// An event: { id, build?(g), when(g, actor), start(g, actor), explore? }   Only in the story, unless `explore` is true.
 //   build  makes whatever it needs, once, while the game loads; what it returns is the `actor` handed to the others
 //   when   true when it should begin. Asked every frame until it has happened, so keep it cheap
 //   start  returns { update(dt), stop() }: update returns true when it is over; stop is always called, once, and tidies up

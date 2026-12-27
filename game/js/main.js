@@ -7,6 +7,7 @@ import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings } from './ui/settings.js';
 import { Game } from './game.js';
 import { GameState } from './story/state.js';
+import { MODES, modeOf } from './story/modes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +19,8 @@ async function boot() {
   const audio = new AudioEngine();
   // ?room=old_cellar starts in that room, once: a shortcut for looking at something new.
   const query = new URLSearchParams(location.search), wanted = query.get('room');
-  const state = new GameState();
+  const play = modeOf(location.search), state = new GameState(undefined, MODES[play].save);
+  if (play === 'story') document.querySelector('link[rel=manifest]').href = 'story.webmanifest'; // so that its icon on the home screen opens the story
   // Painting every texture takes a few seconds on a phone. Do it in slices so the loading text can move.
   const names = Object.keys(TEXTURE_METRES), loading = $('loading');
   for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); loading.textContent = `Loading${'.'.repeat(1 + ((i / 6) % 3))}`; }
@@ -30,7 +32,7 @@ async function boot() {
     game.player.settings.bob = settings.bob;
     audio.setMasterVolume(settings.volume);
   };
-  const game = new Game({ ps1, audio, input, ui, settings, state });
+  const game = new Game({ ps1, audio, input, ui, settings, state, play });
   apply();
   ui.onSettings = apply;
   ui.onSound = (name) => audio.play(name, {});

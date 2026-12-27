@@ -142,6 +142,18 @@ Once this is approved:
 - The wolf is drawn once behind the loading screen, so that it does not stutter when it appears.
 - On the owner's phone: is it frightening, is it too loud, does it stutter?
 
+## Two modes
+
+Asked for by the owner after the first piece was built (27 December 2026). One game, two ways to play it:
+
+- **Exploration Mode**, the plain link: just the house, without horror, puzzles or story. The default, and what the public sees.
+- **Story Mode**, with the keyword in the link (`?story`): everything in this document. Its journal is its own.
+- Whatever is added belongs to the story unless it is marked for exploring, so that nothing frightening slips into the other by mistake.
+- Later the title screen offers both, and the keyword goes.
+- The keyword hides, it does not protect: the repository is public.
+
+Two copies of the game were considered and dropped: every repair to the house would have to be made twice.
+
 ## Decided while building
 
 - **The wolf is taller than a wolf:** its eyes meet yours in the window.

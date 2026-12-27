@@ -6,7 +6,8 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 
 - Live, playable and still being developed. No work is half done (27 December 2026). Suggest things freely, but build a new feature only when the owner has said yes.
 - **The game is turning towards horror** (27 December 2026). Read `docs/superpowers/specs/2026-12-27-horror-direction-design.md` before anything else: it replaces much of the first design's tone.
-- **What there is of it:** a dog whistle in the middle kitchen drawer, a page of things in the journal, and, once you have blown the whistle, a wolf at the dining room window. Once. The design's table "Later" says what comes next; being hurt needs something that can hurt you first.
+- **There are two modes** (`game/js/story/modes.js`). The plain link is Exploration Mode: the house, lamps, drawers and notes, with no horror, no puzzles and no story. `?story` in the link is Story Mode, with everything else and a journal of its own. Items and events are left out of exploring unless they say `explore: true`; ask the owner before marking one. Later the title screen will offer both. `README.md` describes only the first, on purpose. Try both before pushing.
+- **What there is of it, in Story Mode:** a dog whistle in the middle kitchen drawer, a page of things in the journal, and, once you have blown the whistle, a wolf at the dining room window. Once. The design's table "Later" says what comes next; being hurt needs something that can hurt you first.
 - **There is no ending yet.** You wake on the sofa and explore. There will be one ending, the same whatever the player does on the way.
 - **The first house has been removed.** The game began with another house, with a hallway that stretched, a mirror with a faceless figure, an evening and an ending in a bed. The last version with it is commit `0afd1c7`; look there for how those were done. Much of the first design document describes that house.
 - The front door, the porch door and the green cellar door are locked. What they are for is undecided.
@@ -37,6 +38,7 @@ A second, private game set in the same house is made elsewhere. Its material doe
 - No music, only things that hum. Hums must not sound like synth tones, and not every room should hum.
 - The game never explains who you are.
 - You start in the living room.
+- Two modes, Exploration and Story, in one game and not in two copies of it.
 - What the player does (blowing the whistle or not) may change what happens later. The ending is the same.
 - Vertex jitter stays at 1 by default and can be changed in the settings.
 - It must work with a controller in Android Chrome, with touch as the fallback.
@@ -57,7 +59,7 @@ The owner has since chosen horror; see the design document named under Status. T
 
 - **The game's title, "The House",** is in `index.html`, `game/index.html`, `game/manifest.webmanifest`, `game/js/ui/screens.js` (twice) and `README.md`. The title screen has its own pixel font, so check that a new title fits on a phone.
 - **The repository's name** can only be changed by the owner, in GitHub under Settings, General. Pages then moves to a new address and the old one stops working. Afterwards update the Play link in `README.md`, the name in `package.json` and `package-lock.json`, and this file. Keep the name discreet: it must not point to where the real house is.
-- **Leave the save names alone** (`the-house/home`, `the-house.settings`; `the-house/save` belonged to the first house and must not be used for anything else). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
+- **Leave the save names alone** (`the-house/home`, `the-house/story`, `the-house.settings`; `the-house/save` belonged to the first house and must not be used for anything else). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
 
 ## Before pushing
 
@@ -72,8 +74,8 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 - Its objects are in `game/js/props/old.js` and `home.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
 - Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
 - **Adding things:** an item is an entry in `story/items.js` (words, picture, the prop that shows it) and an action `prop/part` made with `takeable()`. Something that happens by itself is an event in the list in `story/events.js`, with a file of its own like `wolf-at-window.js`. A creature is a prop in `props/creatures.js`, and knows nothing about when it is used. `game.js` should not need to change for any of them.
-- **The save has two kinds of memory** (`story/state.js`): `items` and `facts` are for good, and anything that may matter later belongs there; `switches` and `flags` are until you wake up again. New fields may be added, but never change `VERSION` or `KEY`.
-- The three drawers in the kitchen sideboard open and close one by one. The whistle lies in the middle one; the others are empty. The owner plans to record their sound (`drawer_out` and `drawer_in`); until then it is generated. A part of a prop can be used on its own: give it a name in the prop's `parts`, a state of the same name, and an action called `prop/part` in `interactions.js`.
+- **The save has two kinds of memory** (`story/state.js`): `items` and `facts` are for good, and anything that may matter later belongs there; `switches` and `flags` are until you wake up again. New fields may be added, but never change `VERSION` or the names in `modes.js`.
+- The three drawers in the kitchen sideboard open and close one by one. In Story Mode the whistle lies in the middle one; the others are empty. The owner plans to record their sound (`drawer_out` and `drawer_in`); until then it is generated. A part of a prop can be used on its own: give it a name in the prop's `parts`, a state of the same name, and an action called `prop/part` in `interactions.js`.
 - `game/dev/*.html` shows one prop, room, texture, screen or sound at a time.
 
 ## Easy to get wrong

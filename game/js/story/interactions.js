@@ -35,7 +35,7 @@ const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: the wall switches 
  * lying in it, which is offered before the drawer can be shut again, because it is easily overlooked from where you stand.
  */
 const drawer = (id, item = null, name = '') => {
-  const holds = (g) => item && g.isOpen(id) && !g.state.carries(item);
+  const holds = (g) => item && g.isOpen(id) && g.lies(item);
   return {
     verb: (g) => (holds(g) ? 'Take' : g.isOpen(id) ? 'Close' : 'Open'), label: (g) => (holds(g) ? name : 'the drawer'), priority: 0.1, slides: true,
     run: (g) => { if (holds(g)) return g.take(item); const open = !g.isOpen(id); g.audio.play(open ? 'drawer_out' : 'drawer_in', { position: g.worldPos(id) }); g.setOpen(id, open, 0.85); },
@@ -43,7 +43,7 @@ const drawer = (id, item = null, name = '') => {
 };
 
 /** Something lying in an open drawer, or anywhere else, that can be carried. */
-const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => !g.state.carries(id) && g.isOpen(within), run: (g) => g.take(id) });
+const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => g.lies(id) && g.isOpen(within), run: (g) => g.take(id) });
 
 const lightSwitch = (label, id, [on, off] = ['switch', 'switch']) => ({
   verb: (g) => (g.isOn(id) ? 'Switch off' : 'Switch on'), label, priority: 0.5,

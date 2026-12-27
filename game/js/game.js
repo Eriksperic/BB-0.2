@@ -13,6 +13,7 @@ import { getPixels } from './ps1/textures.js';
 import { GameState } from './story/state.js';
 import { EVENTS, Events } from './story/events.js';
 import { ITEMS } from './story/items.js';
+import { offered } from './story/modes.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
 import { pickTarget, blocked, nearestOnPath } from './story/pick.js';
@@ -31,8 +32,8 @@ const DOOR_LABELS = { white: 'the door', old: 'the door', pine: 'the front door'
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 export class Game {
-  constructor({ ps1, audio, input, ui, settings, state = new GameState() }) {
-    Object.assign(this, { ps1, audio, input, ui, settings, state });
+  constructor({ ps1, audio, input, ui, settings, state = new GameState(), play = 'explore' }) {
+    Object.assign(this, { ps1, audio, input, ui, settings, state, play }); // play: which of MODES
     this.mode = 'title'; // title | play | door | scene
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(64, ps1.aspect, 0.04, 60);
@@ -46,7 +47,7 @@ export class Game {
     for (const id in LAYOUT) this._build(id);
     this.outside = buildOutside();
     for (const e of houseEmitters()) this.emitters.set(e.id.split('/')[1], audio.addEmitter(e));
-    this.events = new Events(EVENTS, this); // last: they build things into a finished house
+    this.events = new Events(offered(EVENTS, play), this); // last: they build things into a finished house
   }
 
   // ---- building ------------------------------------------------------------------------------------------------
@@ -153,6 +154,9 @@ export class Game {
     this.ui.toast('Taken', 3.2, 'journal'); this.input.rumble(0.15, 90);
   }
 
+  /** Is it still lying where it is found? Never, in a mode that does not have it. */
+  lies(id) { return offered([ITEMS[id]], this.play).length > 0 && !this.state.carries(id); }
+
   /** Do what can be done with something you carry. */
   use(id) { if (this.state.carries(id)) ITEMS[id].use?.run(this); }
 
@@ -241,7 +245,7 @@ export class Game {
       const on = this.state.switches[p.id] ?? p.opts?.on;
       if (on !== undefined) this.setOn(p.id, on, { remember: false });
     }
-    for (const [id, { place }] of Object.entries(ITEMS)) this.props.get(place.prop).userData.set(place.state, !this.state.carries(id));
+    for (const [id, { place }] of Object.entries(ITEMS)) this.props.get(place.prop).userData.set(place.state, this.lies(id));
     this._shutParts();
   }
 

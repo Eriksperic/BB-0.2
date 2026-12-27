@@ -13,15 +13,16 @@ const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}`); if (!ok) failed++; };
 
-async function open({ save = null, w = 640, h = 288, phone = false, storage = true } = {}) {
+/** story: with the keyword in the link. Without it, the game as everybody else sees it. */
+async function open({ story = false, save = null, w = 640, h = 288, phone = false, storage = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   if (phone) await ctx.addInitScript(() => { delete Element.prototype.requestFullscreen; }); // a full-screen window cannot be turned
   if (!storage) await ctx.addInitScript(() => { Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new Error('denied'); }; });
-  if (save) await ctx.addInitScript((s) => { if (!sessionStorage.seeded) { localStorage.setItem('the-house/home', s); sessionStorage.seeded = '1'; } }, JSON.stringify(save));
+  if (save) await ctx.addInitScript(([s, key]) => { if (!sessionStorage.seeded) { localStorage.setItem(key, s); sessionStorage.seeded = '1'; } }, [JSON.stringify(save), story ? 'the-house/story' : 'the-house/home']);
   const page = await ctx.newPage(); page.errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|GL Driver/.test(m.text()))) page.errors.push(m.text()); });
   page.on('pageerror', (e) => page.errors.push(e.stack ?? String(e)));
-  await page.goto(`${url}/game/?debug`);
+  await page.goto(`${url}/game/?debug${story ? '&story' : ''}`);
   await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 });
   await page.waitForTimeout(800);
   page.shot = async (name) => { if (shots) await page.screenshot({ path: `.shots/play/${name}.png` }); };
@@ -106,7 +107,6 @@ const scenarios = {
     await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
     await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
     for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b', 'old_portrait_b', 'old_dresser', 'old_ball']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
-    await page.evaluate(() => { game.state.take('dog_whistle'); game._restore(); }); // an empty drawer, like the others
     for (const i of [0, 1, 2]) { // the drawers under the screen: out, all the way, and in again
       const id = `old_sideboard/drawer_${i}`, at = () => page.evaluate((d) => ({ level: game._openLevel?.[d] ?? 0, verb: game._verb, target: game.target?.id, others: Object.entries(game._openLevel ?? {}).filter(([k, v]) => k !== d && v > 0).length }), id);
       await page.use(id); await page.sleep(350); const part = (await at()).level; await page.sleep(1000); const out = await at(); if (i === 1) await page.shot('old_drawer');
@@ -129,7 +129,7 @@ const scenarios = {
   },
   /** The whistle in the middle drawer: found, kept, blown. */
   async whistle() {
-    const page = await open(), id = 'old_sideboard/whistle', kitchen = () => page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.start(); await kitchen();
+    const page = await open({ story: true }), id = 'old_sideboard/whistle', kitchen = () => page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.start(); await kitchen();
     check((await page.face(id)).err !== undefined, 'a whistle in a shut drawer cannot be taken');
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); await page.shot('whistle_drawer'); await page.evaluate(async () => { (await import('/game/js/ps1/material.js')).globals.uWobble.value = 4; }); await page.waitForTimeout(200); await page.shot('whistle_drawer_jitter');
     const missed = await page.evaluate(() => { // from everywhere one can stand: the look that opened the drawer finds the whistle
@@ -143,7 +143,7 @@ const scenarios = {
     });
     check(missed.tried > 100 && missed.bad === 0, `whoever opens the drawer is offered the whistle, from ${missed.tried} places ${missed.bad ? JSON.stringify(missed) : ''}`);
     await page.use(id); await page.waitForTimeout(700); await page.shot('whistle_held');
-    check(await page.evaluate(() => game.ui.modal && JSON.parse(localStorage['the-house/home']).items.join() === 'dog_whistle'), 'held up to look at, and already kept');
+    check(await page.evaluate(() => game.ui.modal && JSON.parse(localStorage['the-house/story']).items.join() === 'dog_whistle'), 'held up to look at, and already kept');
     await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); await kitchen();
     check(await page.evaluate(() => game.state.carries('dog_whistle')), 'closing the tab while looking at it does not lose it');
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check(await page.evaluate(() => !game.prop('old_sideboard').userData.parts.whistle.visible) && (await page.face(id)).err !== undefined, 'the drawer is empty now'); await page.shot('whistle_gone');
@@ -152,7 +152,7 @@ const scenarios = {
   },
   /** From the drawer to the window, with the keys all the way. */
   async wolf() {
-    const page = await open(); await page.start(); await page.listen(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
+    const page = await open({ story: true }); await page.start(); await page.listen(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); await page.use('old_sideboard/whistle'); await page.waitForTimeout(600); await page.tap('Escape'); await page.mode('play');
     await page.blow(); await page.door('old/glass', 'old_living'); check((await page.wolf()).seen === false, 'nothing yet');
     const gpu = () => page.evaluate(() => { const { programs, memory } = game.ps1.renderer.info; return [programs.length, memory.textures, memory.geometries].join(); }), before = await gpu();
@@ -168,20 +168,33 @@ const scenarios = {
   /** Interrupted by the journal, by a door, and by leaving. */
   async wolf_paused() {
     const save = { version: 1, fragments: ['old_fire'], items: ['dog_whistle'], facts: { whistle_blown: true }, switches: {}, flags: {} };
-    let page = await open({ save }); await page.start(); await page.listen(); await page.toWindow(); await page.waitForFunction(() => game.events.running); await page.sleep(700);
+    let page = await open({ story: true, save }); await page.start(); await page.listen(); await page.toWindow(); await page.waitForFunction(() => game.events.running); await page.sleep(700);
     await page.tap('KeyJ'); await page.waitForTimeout(300); const a = await page.wolf(); await page.waitForTimeout(2000); const b = await page.wolf(); check(a.seen && JSON.stringify(a) === JSON.stringify(b), `it stands still behind the journal (${JSON.stringify([a, b])})`);
     await page.tap('Escape'); await page.mode('play'); await page.sleep(700); check((await page.wolf()).sounds > a.sounds, 'and goes on afterwards');
     await page.leave(); await page.title(); await page.start(); check(!(await page.wolf()).seen, 'left for the title in the middle: gone'); await page.toWindow(); await page.sleep(6000); check(!(await page.wolf()).seen, 'and it does not come back'); noErrors(page); await page.context().close();
   },
   async wolf_door() {
     const save = { version: 1, fragments: ['old_fire'], items: ['dog_whistle'], facts: { whistle_blown: true }, switches: { old_dining_lamp: false, old_floor_lamp: false }, flags: {} };
-    const page = await open({ save }); await page.start(); await page.toWindow(1.95); await page.waitForFunction(() => game.events.running); await page.sleep(300); await page.shot('wolf_dark');
+    const page = await open({ story: true, save }); await page.start(); await page.toWindow(1.95); await page.waitForFunction(() => game.events.running); await page.sleep(300); await page.shot('wolf_dark');
     await page.evaluate(() => { game.goThrough('old_living', 'kitchen'); }); await page.waitForFunction(() => game.spaceId === 'old' && game.mode === 'play', null, { timeout: 60000 }); check(!(await page.wolf()).seen, 'through a door in the middle: gone');
     await page.toWindow(); await page.sleep(5000); check(!(await page.wolf()).seen, 'and it does not come back'); noErrors(page); await page.context().close();
   },
   async no_whistle() {
-    const page = await open(); await page.start(); await page.toWindow(); await page.sleep(9000); check(!(await page.wolf()).seen, 'without the whistle nobody comes'); await page.shot('window_quiet');
+    const page = await open({ story: true }); await page.start(); await page.toWindow(); await page.sleep(9000); check(!(await page.wolf()).seen, 'without the whistle nobody comes'); await page.shot('window_quiet');
     await page.evaluate(() => { game.state.take('dog_whistle'); }); await page.sleep(9000); check(!(await page.wolf()).seen, 'nor while it has not been blown'); noErrors(page); await page.context().close();
+  },
+  /** The plain link: no whistle, no wolf, whatever is in the save; and the keyword finds its way through the front page. */
+  async explore() {
+    const page = await open({ save: { version: 1, fragments: ['old_fire'], items: [], facts: { whistle_blown: true }, switches: {}, flags: {} } }); await page.start();
+    check(await page.evaluate(() => game.play === 'explore' && game.events.list.length === 0 && !game.spaces.old_living.group.getObjectByName('wolf')), 'nothing frightening is even built');
+    await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check((await page.face('old_sideboard/whistle')).err !== undefined && !await page.evaluate(() => game.prop('old_sideboard').userData.parts.whistle.visible), 'the middle drawer is empty'); await page.shot('explore_drawer');
+    await page.tap('KeyJ'); await page.sleep(500); check(await page.evaluate(() => document.querySelectorAll('.journal-tab').length) === 0, 'the journal has notes only'); await page.tap('Escape'); await page.mode('play');
+    await page.toWindow(); await page.sleep(8000); check(await page.evaluate(() => game.mode === 'play' && game.target?.id === 'old_living/window'), 'eight seconds at the window, and only the garden');
+    check(await page.evaluate(() => document.querySelector('link[rel=manifest]').href.endsWith('/manifest.webmanifest')), 'its icon opens the same');
+    await page.evaluate(() => localStorage.removeItem('the-house/story')); await page.goto(`${url}/?Story&debug`); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 });
+    check(await page.evaluate(() => game.play === 'story' && !game.state.begun && game.events.list.length > 0 && document.querySelector('link[rel=manifest]').href.endsWith('/story.webmanifest')), 'the short link with the keyword opens the story, with a journal of its own');
+    await page.goto(`${url}/?debug`); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); check(await page.evaluate(() => game.play === 'explore' && game.state.has('old_fire')), 'and the plain one explores again, journal and all');
+    noErrors(page); await page.context().close();
   },
   /** The rest of that house: every room of it, down to the cellar. */
   async rooms() {

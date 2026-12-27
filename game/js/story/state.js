@@ -1,14 +1,15 @@
 // What the player has noticed, what they carry, what has happened, and what they have left switched on. Survives closing the tab.
 import { FRAGMENTS } from './fragments.js';
 import { ITEMS } from './items.js';
+import { MODES } from './modes.js';
 
-const KEY = 'the-house/home'; // players have journals under this name, so it never changes
 const VERSION = 1;
 
 const safeStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 export class GameState {
-  constructor(storage = safeStorage()) { this.storage = storage; this.reset(); }
+  /** key: the name it is saved under, see MODES. */
+  constructor(storage = safeStorage(), key = MODES.explore.save) { this.storage = storage; this.key = key; this.reset(); }
 
   reset() {
     this.fragments = []; // ids, in the order they were found
@@ -31,7 +32,7 @@ export class GameState {
   load() {
     this.reset();
     let d;
-    try { d = JSON.parse(this.storage?.getItem(KEY) ?? 'null'); } catch { return false; }
+    try { d = JSON.parse(this.storage?.getItem(this.key) ?? 'null'); } catch { return false; }
     if (!d || typeof d !== 'object' || d.version !== VERSION) return false;
     if (Array.isArray(d.fragments)) this.fragments = [...new Set(d.fragments)].filter((id) => Object.hasOwn(FRAGMENTS, id));
     if (Array.isArray(d.items)) this.items = [...new Set(d.items)].filter((id) => Object.hasOwn(ITEMS, id));
@@ -43,7 +44,7 @@ export class GameState {
 
   save() {
     const { fragments, items, facts, switches, flags } = this;
-    try { this.storage?.setItem(KEY, JSON.stringify({ version: VERSION, fragments, items, facts, switches, flags })); } catch { /* private mode or full: play on without saving */ }
+    try { this.storage?.setItem(this.key, JSON.stringify({ version: VERSION, fragments, items, facts, switches, flags })); } catch { /* private mode or full: play on without saving */ }
   }
 
   has(id) { return this.fragments.includes(id); }
