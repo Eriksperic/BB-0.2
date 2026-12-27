@@ -9,7 +9,9 @@ import { buildProp } from './props/index.js';
 import { houseEmitters } from './audio/placement.js';
 import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
+import { getPixels } from './ps1/textures.js';
 import { GameState } from './story/state.js';
+import { ITEMS } from './story/items.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
 import { pickTarget, blocked, nearestOnPath } from './story/pick.js';
@@ -69,7 +71,7 @@ export class Game {
       }
       for (const [name, part] of Object.entries(object.userData.parts)) { // parts that can be used on their own, like drawers
         const own = PROP_ACTIONS[`${p.id}/${name}`];
-        if (own) { const t = this._target(`${k}/${name}`, part, own, true); targets.push({ ...t, home: part.getWorldPosition(new THREE.Vector3()), shut: t.box.clone(), now: new THREE.Vector3() }); }
+        if (own) { const t = this._target(`${k}/${name}`, part, own, true); targets.push(!own.slides ? t : { ...t, home: part.getWorldPosition(new THREE.Vector3()), shut: t.box.clone(), now: new THREE.Vector3() }); }
       }
     }
     for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }));
@@ -135,6 +137,16 @@ export class Game {
   notice(id) {
     if (this.state.notice(id)) { this.audio.play('fragment', { volume: 0.8 }); this.ui.toast('Written down', 3.2, this.state.fragments.length < 4 ? 'journal' : null); this.input.rumble(0.15, 90); }
     this.say(FRAGMENTS[id].text);
+  }
+
+  /** Pick something up: it is kept before it is looked at, so that closing the tab does not lose it. */
+  async take(id) {
+    if (!this.state.take(id)) return;
+    const { place, picture } = ITEMS[id];
+    this.props.get(place.prop).userData.set(place.state, false);
+    this.audio.play('paper', {});
+    await this.examine({ pixels: getPixels(picture), title: '', back: null, down: 'Keep it' });
+    this.ui.toast('Taken', 3.2, 'journal'); this.input.rumble(0.15, 90);
   }
 
   setOn(id, on, { remember = true } = {}) {
@@ -219,6 +231,7 @@ export class Game {
       const on = this.state.switches[p.id] ?? p.opts?.on;
       if (on !== undefined) this.setOn(p.id, on, { remember: false });
     }
+    for (const [id, { place }] of Object.entries(ITEMS)) this.props.get(place.prop).userData.set(place.state, !this.state.carries(id));
     this._shutParts();
   }
 
@@ -322,6 +335,7 @@ export class Game {
     this.camera.getWorldDirection(this._dir);
     const o = this.camera.position;
     for (const t of this.space.targets) {
+      if (t.action.when && !(t.enabled = t.action.when(this))) continue;
       if (!t.dynamic) continue;
       t.box.setFromObject(t.object);
       if (t.home) { t.box.union(t.shut); nearestOnPath(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one

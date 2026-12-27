@@ -77,8 +77,8 @@ export class UI {
     return this.open(new TitleScreen(this, { hasSave, backdrop, outside })).then((choice) => { this.guard.mayLeave = false; this.immersive.enter(); return choice; });
   }
 
-  /** A turns it over (when it has a back), B puts it down. @returns {Promise<{flipped: boolean}>} flipped: the back was seen */
-  examine({ pixels, title, back, frame }) { this.setPrompt(null); return this.open(new ExamineScreen(this, { pixels, title, back, frame })); }
+  /** A turns it over (when it has a back), B puts it down (`down`: what that is called). @returns {Promise<{flipped: boolean}>} flipped: the back was seen */
+  examine({ pixels, title, back, frame, down }) { this.setPrompt(null); return this.open(new ExamineScreen(this, { pixels, title, back, frame, down })); }
 
   /** @returns {Promise<'close' | 'title'>} */
   journal(entries = []) { this.setPrompt(null); return this.open(new JournalScreen(this, entries)); }

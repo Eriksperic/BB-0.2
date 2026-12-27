@@ -99,6 +99,7 @@ const scenarios = {
       check(part > 0 && part < 1 && out.level === 1 && out.others === 0, `drawer ${i} slides out (${part.toFixed(2)} on the way)`); check(out.target === id && out.verb === 'Close', `drawer ${i} can be closed from where you stand (${out.target}, ${out.verb})`);
       await page.tap('KeyE'); await page.sleep(1300); check((await at()).level === 0, `drawer ${i} slides in`);
     }
+    await page.evaluate(() => { game.state.take('dog_whistle'); game._restore(); });
     const lost = await page.evaluate(() => { // from everywhere one can stand: whichever drawer E would open, the same look closes it again
       const g = game, bad = []; let tried = 0; const doors = {};
       for (let x = 0.75; x < 1.6; x += 0.2) for (let z = 0.7; z < 2.4; z += 0.2) for (let yaw = 0.7; yaw < 2.5; yaw += 0.12) for (let pitch = -1; pitch < -0.2; pitch += 0.1) {
@@ -111,6 +112,18 @@ const scenarios = {
     await page.use('old_sideboard/drawer_1'); await page.sleep(300); await page.tap('KeyE'); await page.sleep(1300); check(await page.evaluate(() => game._openLevel['old_sideboard/drawer_1'] === 0), 'a drawer pushed back before it is all the way out');
     await page.use('old_tap'); await page.sleep(900); check(await page.evaluate(() => game.isOn('old_tap')), 'the tap runs'); await page.shot('old_tap'); await page.use('old_tap'); await page.sleep(2500);
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
+    noErrors(page); await page.context().close();
+  },
+  /** The whistle in the middle drawer: found, kept, blown. */
+  async whistle() {
+    const page = await open(), id = 'old_sideboard/whistle', kitchen = () => page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.start(); await kitchen();
+    check((await page.face(id)).err !== undefined, 'a whistle in a shut drawer cannot be taken');
+    await page.use('old_sideboard/drawer_1'); await page.sleep(1300); await page.shot('whistle_drawer'); await page.evaluate(async () => { (await import('/game/js/ps1/material.js')).globals.uWobble.value = 4; }); await page.waitForTimeout(200); await page.shot('whistle_drawer_jitter');
+    await page.use(id); await page.waitForTimeout(700); await page.shot('whistle_held');
+    check(await page.evaluate(() => game.ui.modal && JSON.parse(localStorage['the-house/home']).items.join() === 'dog_whistle'), 'held up to look at, and already kept');
+    await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); await kitchen();
+    check(await page.evaluate(() => game.state.carries('dog_whistle')), 'closing the tab while looking at it does not lose it');
+    await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check(await page.evaluate(() => !game.prop('old_sideboard').userData.parts.whistle.visible) && (await page.face(id)).err !== undefined, 'the drawer is empty now'); await page.shot('whistle_gone');
     noErrors(page); await page.context().close();
   },
   /** The rest of that house: every room of it, down to the cellar. */

@@ -118,7 +118,7 @@ test('states do what they say', () => {
   assert.ok(stream.visible); tap.userData.set('on', false); run(tap, 2); assert.equal(stream.visible, false); assert.ok(Math.abs(handle.rotation.y - turned) > 1);
 });
 
-test('the drawers in the kitchen sideboard slide out one by one, are empty boxes, and go all the way back', () => {
+test('the drawers in the kitchen sideboard slide out one by one, are boxes you can look into, and go all the way back', () => {
   const g = buildProp('old_sideboard', rig()), { parts, set } = g.userData, drawers = [0, 1, 2].map((i) => parts[`drawer_${i}`]), shut = drawers.map((d) => bounds(d)), whole = bounds(g);
   drawers.forEach((d, i) => {
     set(`drawer_${i}`, 1); const out = bounds(d).max.z - shut[i].max.z;
@@ -170,4 +170,12 @@ test('update() does not allocate', () => {
     if (per > 8) console.log(`${n}: ${per.toFixed(1)} bytes per update`);
     assert.ok(per < 40, `${n} allocates ${per.toFixed(1)} bytes per update`);
   }
+});
+
+test('the whistle lies in the middle drawer and moves with it', () => {
+  const g = buildProp('old_sideboard', rig()), { parts, set } = g.userData, at = () => parts.whistle.getWorldPosition(new THREE.Vector3()).z;
+  assert.equal(parts.whistle.visible, false); assert.equal(set('whistle', true), true); assert.equal(parts.whistle.visible, true);
+  g.updateMatrixWorld(true); const shut = at(); set('drawer_1', 1); g.updateMatrixWorld(true); assert.ok(at() - shut > 0.2);
+  const w = bounds(parts.whistle), d = bounds(parts.drawer_1); assert.ok(w.min.x > d.min.x && w.max.x < d.max.x && w.max.y < d.max.y, 'inside the drawer');
+  assert.ok(w.getSize(new THREE.Vector3()).length() < 0.09);
 });

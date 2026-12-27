@@ -72,3 +72,19 @@ export function book_spines() {
   p.rect(0, 0, 128, 48, (X, Y) => (Y < 14 ? rgb(0x120b08) : null), 0.3).rect(0, 47, 128, 1, 0x1a110c, 0.8);
   return p.out({ colors: 28, dither: 0.3 });
 }
+
+// ---------------------------------------------------------------- things to carry, as you hold them up
+
+export function item_whistle() { // steel, somebody's teeth have been at the thin end
+  const r = rng('whistle'), p = new Px(64, 48, 0x1c1a2c, { ss: 3 }), n = noise(r, 5);
+  p.each((c, x, y) => add(c, n(x / 192, y / 144) * 9)); p.glow(33, 27, 30, 17, 0x4a4058, 0.7, 0.8);
+  p.limb(14, 36, 5.6, 53, 20, 4, 0x0c0b14, 0.55); // shadow
+  p.limb(14, 32, 5.4, 34, 23.4, 5.4, 0x8c94a0).limb(34, 23.4, 3.8, 49, 17, 3.8, 0x7c838f);
+  p.limb(14, 30.4, 3.3, 34, 21.8, 3.3, 0xb4bcc4).limb(35, 22, 2.2, 49, 15.9, 2.2, 0xa4acb6);
+  p.line(13, 28.6, 33, 20, 0xf0f4f4, 0.9).line(36, 20.6, 48, 15.4, 0xe0e6e8, 0.8);
+  p.poly([[23, 25.4], [27, 23.7], [28.6, 27.6], [24.6, 29.3]], 0x0c0c12); p.line(23.4, 25.2, 27, 23.6, 0xdce2e4, 0.7); // the slot
+  p.line(33.6, 18.4, 36.6, 26.6, 0x4c525e, 0.9); // where the two tubes meet
+  for (const [x, y] of [[41, 18.6], [43.4, 21], [45.2, 17], [47, 19.6]]) p.ellipse(x, y, 0.9, 0.6, 0x3c414c, 0.9, 0.6); // tooth marks
+  p.ellipse(55, 14.4, 4.6, 4.6, 0x8c94a0).ellipse(55, 14.4, 3.1, 3.1, 0x2a2638); p.ellipse(53.6, 12, 1.6, 0.6, 0xe0e6e8, 0.7, -0.6);
+  return p.out({ colors: 24, dither: 0.4 });
+}

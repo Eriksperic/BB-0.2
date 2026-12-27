@@ -1,4 +1,5 @@
-// What happens when you touch things. Each entry: { verb, label, run, range?, priority? }.
+// What happens when you touch things. Each entry: { verb, label, run, range?, priority?, when?, slides? }.
+// `when(g)`: false while it cannot be used at all. `slides`: it can be aimed at anywhere along the way it moves.
 // `verb`/`label` may be functions of the game, so the prompt always says what will really happen.
 import { LINES } from './fragments.js';
 
@@ -31,9 +32,12 @@ const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: the wall switches 
 
 /** One drawer of a piece of furniture, by 'prop/part'. The slide takes as long as its sound. */
 const drawer = (id) => ({
-  verb: (g) => (g.isOpen(id) ? 'Close' : 'Open'), label: 'the drawer', priority: 0.1,
+  verb: (g) => (g.isOpen(id) ? 'Close' : 'Open'), label: 'the drawer', priority: 0.1, slides: true,
   run: (g) => { const open = !g.isOpen(id); g.audio.play(open ? 'drawer_out' : 'drawer_in', { position: g.worldPos(id) }); g.setOpen(id, open, 0.85); },
 });
+
+/** Something lying in an open drawer, or anywhere else, that can be carried. */
+const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => !g.state.carries(id) && g.isOpen(within), run: (g) => g.take(id) });
 
 const lightSwitch = (label, id, [on, off] = ['switch', 'switch']) => ({
   verb: (g) => (g.isOn(id) ? 'Switch off' : 'Switch on'), label, priority: 0.5,
@@ -52,6 +56,7 @@ export const PROP_ACTIONS = {
   old_poster: remark('the poster', 'I was never there. I remember how loud it was.'),
   old_sideboard: remark('the screen', 'It is off. It is still warm.'),
   'old_sideboard/drawer_0': drawer('old_sideboard/drawer_0'), 'old_sideboard/drawer_1': drawer('old_sideboard/drawer_1'), 'old_sideboard/drawer_2': drawer('old_sideboard/drawer_2'),
+  'old_sideboard/whistle': takeable('dog_whistle', 'the whistle', 'old_sideboard/drawer_1'),
   old_pantry: remark('the shelves', 'Enough for a long winter.'),
   old_chair_b: remark('the jacket', 'Somebody will be back for it.'),
   old_portrait_b: remark('the portraits', 'Three portraits. Nobody has sat down for them yet.'),

@@ -86,7 +86,7 @@ export class AskScreen {
 const TURN = 0.6, TURN_STEPS = 12;
 
 export class ExamineScreen {
-  constructor(ui, { pixels, title = '', back = '', frame = back ? 'photo' : 'none' }) {
+  constructor(ui, { pixels, title = '', back = '', frame = back ? 'photo' : 'none', down = 'Put down' }) {
     this.ui = ui; this.pixels = pixels; this.k = 0; this.to = 0; this.seen = false; this.canTurn = !!back;
     this.canvas = toCanvas(pixels, el('canvas', { role: 'img', 'aria-label': title || 'A picture' }));
     this.front = el(`div.card-side.card-front.is-${frame}`, {}, this.canvas);
@@ -94,7 +94,7 @@ export class ExamineScreen {
     this.card = choice('card', () => (this.canTurn ? this._turn() : this._down()), this.front, this.canTurn ? this.back : null);
     this.el = el('section.screen.examine', { role: 'dialog', 'aria-label': title || 'Looking closely' },
       el('div.card-place', {}, this.card),
-      el('div.foot', {}, el('span.foot-title', {}, title), this.canTurn ? hint('interact', 'Turn over', () => this._turn()) : null, hint('back', 'Put down', () => this._down())));
+      el('div.foot', {}, el('span.foot-title', {}, title), this.canTurn ? hint('interact', 'Turn over', () => this._turn()) : null, hint('back', down, () => this._down())));
     this.resize(); this._pose();
   }
 

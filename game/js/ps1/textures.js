@@ -14,6 +14,7 @@ export const TEXTURE_METRES = {
   fabric_couch: 0.6, fabric_blanket_b: 0.8, sheet: 0.8, pillow: 0.5, towel: 0.4,
   metal_fridge: 1, plastic_white: 0.5, counter: 0.6, brass: 0.3, porcelain: 0.6, glass: 1,
   window_frosted: 1,
+  item_whistle: 1,
   clock_face: 1, book_spines: 1,
   water: 0.4,
   pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, wallpaper_old_hall: 0.8, gingham: 0.14, pine_ceiling: 0.9, door_old: 1, door_pine: 1, wall_border: 0.44, portrait_empty: 1, seat_cloth: 0.3, rag_rug: 1,

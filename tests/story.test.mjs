@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState } from '../game/js/story/state.js';
+import { ITEMS } from '../game/js/story/items.js';
+import { PROP_ACTIONS } from '../game/js/story/interactions.js';
+import { LAYOUT } from '../game/js/house/layout.js';
+import { buildProp } from '../game/js/props/index.js';
+import { LightRig } from '../game/js/ps1/material.js';
+import { TEXTURE_METRES } from '../game/js/ps1/textures.js';
 import { pickTarget, blocked, nearestOnPath } from '../game/js/story/pick.js';
 
 const memory = (init = {}) => ({ d: { ...init }, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); } });
@@ -83,5 +89,14 @@ test('unknown or broken items do not cost the journal', () => {
   for (const [items, kept] of [['["gone","dog_whistle","dog_whistle","constructor",7]', ['dog_whistle']], ['"x"', []], ['{"a":1}', []]]) {
     const s = new GameState(memory({ [KEY]: `{"version":1,"fragments":["old_fire"],"items":${items},"facts":[1]}` }));
     assert.equal(s.load(), true); assert.deepEqual([s.fragments, s.items, s.facts], [['old_fire'], kept, {}]);
+  }
+});
+
+test('every item has words, a picture, a place that exists, and a way to take it', () => {
+  for (const [id, i] of Object.entries(ITEMS)) {
+    assert.ok(i.title && i.text && i.picture in TEXTURE_METRES, id);
+    const p = Object.values(LAYOUT).flatMap((s) => s.props).find((x) => x.id === i.place.prop); assert.ok(p, id);
+    assert.ok(buildProp(p.prop, new LightRig(), p.opts).userData.states.includes(i.place.state), id);
+    assert.ok(PROP_ACTIONS[`${i.place.prop}/${i.place.state}`], id);
   }
 });

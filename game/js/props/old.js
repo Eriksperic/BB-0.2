@@ -153,6 +153,16 @@ export function old_pantry(rig) {
   return finish(b.done({ ground: 0.2, name: 'old_pantry' }));
 }
 
+/** Two steel tubes of different length soldered end to end, a slot, and a ring to hang it from. */
+function dog_whistle(rig) {
+  const s = new Shaper(rig), rot = [0, 0, -PI / 2], steel = 0xc4c8cc;
+  s.cylinder({ r: 0.0065, h: 0.034, sides: 6, at: [-0.027, 0, 0], rot, caps: 'tb', color: steel }); s.cylinder({ r: 0.0045, h: 0.022, sides: 6, at: [0.007, 0, 0], rot, caps: 't', color: 0xa8acb4 });
+  s.box({ size: [0.006, 0.002, 0.009], at: [-0.012, 0.0055, 0], color: 0x14161a });
+  s.tube([[0.029, 0, 0], [0.034, 0, 0.007], [0.041, 0, 0], [0.034, 0, -0.007], [0.029, 0, 0]], 0.0012, { sides: 3, color: 0x8c9098, caps: false });
+  const g = s.done({ name: 'whistle' }); g.position.set(0.062, -0.045, -0.085); g.rotation.y = 0.5; g.visible = false;
+  return g;
+}
+
 /** One of its drawers, empty. The origin is in the middle of the front's back side, where it meets the cabinet. */
 function sideboard_drawer(rig, x, color) {
   const s = new Shaper(rig), W = 0.122, T = 0.011, y0 = -0.052, y1 = 0.04, z1 = -0.33, o = { tex: PINE, w: 0.33, h: 0.09 }, dark = (p) => lerp(0.4, 1, smooth(z1, 0, p.z));
@@ -199,6 +209,7 @@ export function old_sideboard(rig) {
     g.add(d); parts[`drawer_${i}`] = d;
     states[`drawer_${i}`] = (v) => { v = Math.min(1, Math.max(0, +v || 0)); d.position.z = 0.17 + v * 0.25; d.rotation.x = v * 0.012; }; // hangs a little when it is out
   });
+  const whistle = parts.whistle = dog_whistle(rig); drawers[1].add(whistle); states.whistle = (v) => { whistle.visible = !!v; }; // true while it still lies there
   return finish(g, { states, parts });
 }
 
