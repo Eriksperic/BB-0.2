@@ -1,6 +1,6 @@
 # Towards horror: the dog whistle and the wolf
 
-Status: **draft.** The owner has approved the whistle and the scare; and the first five points of the groundwork, and the first house is gone. Points 6 to 8, and what the game may become, were added afterwards and are waiting for their yes. Nothing else here is built. "Owner" marks what the owner has asked for; everything else is a proposal.
+Status: **approved** by the owner on 27 December 2026. Plan: `docs/superpowers/plans/2026-12-27-whistle-and-wolf.md`. The first house is gone; nothing else here is built. "Owner" marks what the owner has asked for; everything else was proposed and approved.
 
 ## Why
 
