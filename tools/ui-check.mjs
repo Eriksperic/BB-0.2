@@ -87,6 +87,10 @@ async function playthrough(name, p, hands) {
   await hands.leave(); await p.page.waitForTimeout(350); await hands.yes(); await p.frames();
   await has('return to title', ['journal', 'title'], (await p.log()).at(-1));
   await p.show('journal'); await hands.b(); await p.frames(); await has('close', ['journal', 'close'], (await p.log()).at(-1));
+  await has('no tabs while you carry nothing', 0, await p.get(() => document.querySelectorAll('.journal-tab').length));
+  await p.show('things'); await has('opens at the notes', await p.get(() => dev.entries.at(-1).text), await p.get(() => [...document.querySelectorAll('.journal-page p')].at(-1).textContent)); await p.shot(`${name}-tabs`);
+  await hands.things(); await p.frames(); await has('the other page', [1, 'A whistle'], await p.get(() => { const l = [...document.querySelectorAll('.screen:not(.is-leaving) .journal-list .menu-item')]; return [l.length, l[0].textContent]; })); await p.shot(`${name}-things`);
+  await hands.blow(); await p.frames(); await has('something is used', ['journal', { use: 'dog_whistle' }], (await p.log()).at(-1)); await p.page.waitForTimeout(450);
   await has('the game saw none of that either', [], await p.get(() => dev.game.splice(0)));
 
   await p.get(() => { history.replaceState(history.state, '', '?save=1'); }); // the dev page reads its options once, so ask the UI itself
@@ -105,7 +109,7 @@ async function playthrough(name, p, hands) {
   await playthrough('controller', p, {
     glyph: ['glyph-pad'], a: () => press(A), b: () => press(B), interact: () => press(A), turn: () => press(A), journal: () => press(START),
     fragment: () => press(UP, UP), settings: () => press(DOWN, DOWN, DOWN, A), louder: () => press(DOWN, DOWN, LEFT),
-    leave: () => press(LEFT, LEFT, RIGHT, A), no: () => press(A), yes: () => press(RIGHT, A), startOver: () => press(RIGHT, A), goOn: () => press(LEFT, A),
+    things: () => press(DOWN, DOWN, RIGHT), blow: () => press(A), leave: () => press(LEFT, LEFT, RIGHT, A), no: () => press(A), yes: () => press(RIGHT, A), startOver: () => press(RIGHT, A), goOn: () => press(LEFT, A),
   });
   // held buttons must not run on into the next screen
   await p.show('examine'); await p.get(() => { pad.buttons[0].pressed = true; }); await p.page.waitForTimeout(1500);
@@ -145,7 +149,7 @@ async function playthrough(name, p, hands) {
   await playthrough('touch', p, {
     glyph: ['glyph-touch'], a: () => tapAt(500, 200), b: () => tap('.foot .hint:last-child'), interact: () => tap('.touch-interact'), turn: () => tap('.card'), journal: () => tap('.touch-journal'),
     fragment: () => tap('.journal-list .menu-item:nth-last-child(3)'), settings: () => tap('.journal .foot .menu-item', 'Settings'), louder: async () => tapAt(...(await row('Sound', 0))),
-    leave: () => tap('.journal .foot .menu-item', 'Return to title'), no: () => tap('.ask .menu-item:first-child'), yes: () => tap('.ask .menu-item:last-child'),
+    things: () => tap('.journal-tab', 'Things'), blow: () => tap('.journal-action .hint'), leave: () => tap('.journal .foot .menu-item', 'Return to title'), no: () => tap('.ask .menu-item:first-child'), yes: () => tap('.ask .menu-item:last-child'),
     startOver: () => tap('.title .menu-item', 'Start over'), goOn: () => tap('.title .menu-item', 'Continue'),
   });
   // walk, look and tap at once
@@ -176,7 +180,7 @@ async function playthrough(name, p, hands) {
   await playthrough('keyboard', p, {
     glyph: ['glyph-key'], a: () => k('Enter'), b: () => k('Escape'), interact: () => k('e'), turn: () => k('e'), journal: () => k('Tab'),
     fragment: () => k('ArrowUp', 'w'), settings: () => k('s', 's', 'ArrowDown', 'Enter'), louder: () => k('ArrowDown', 'ArrowDown', 'ArrowLeft'),
-    leave: () => k('ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Enter'), no: () => k('Backspace'), yes: () => k('d', 'Enter'), startOver: () => k('ArrowRight', 'Enter'), goOn: () => k('ArrowLeft', 'Enter'),
+    things: () => k('s', 'ArrowDown', 'd'), blow: () => k('ArrowDown', 'e'), leave: () => k('ArrowLeft', 'ArrowLeft', 'ArrowRight', 'Enter'), no: () => k('Backspace'), yes: () => k('d', 'Enter'), startOver: () => k('ArrowRight', 'Enter'), goOn: () => k('ArrowLeft', 'Enter'),
   });
   await p.get(() => Object.assign(dev.view, { x: 0, z: 0, yaw: 0, pitch: 0 }));
   await p.page.keyboard.down('w'); await p.page.waitForTimeout(200); await p.get(() => window.dispatchEvent(new Event('blur'))); await p.frames();
@@ -184,6 +188,13 @@ async function playthrough(name, p, hands) {
   await p.page.mouse.move(500, 200); await p.page.mouse.down(); await p.page.mouse.move(600, 180, { steps: 5 }); await p.page.mouse.up(); await p.frames();
   const v = await p.get(() => dev.view); check('mouse: drag looks right and up', v.yaw < -0.2 && v.pitch > 0.02, v);
   await p.done('keyboard');
+}
+
+// ---- the page of things on a small phone
+{
+  const p = await open('screen=things&n=0', { touch: true, w: 740, h: 330, dpr: 2.625 }); await p.page.waitForTimeout(500);
+  const out = await p.get(() => ['.journal-tab', '.journal-list .menu-item', '.journal-picture canvas', '.journal-page p', '.journal-action .hint', '.journal .foot'].filter((s) => { const r = document.querySelector(s).getBoundingClientRect(), page = document.querySelector('.journal-right').getBoundingClientRect(); return !(r.width && r.top >= 0 && r.bottom <= (/page|picture|action/.test(s) ? page.bottom : innerHeight) + 0.5 && r.right <= innerWidth); }));
+  check('small phone: all of the page of things is in sight', out.length === 0, out); await p.shot('things-small'); await p.done('small phone');
 }
 
 // ---- the phone around the game

@@ -100,3 +100,10 @@ test('every item has words, a picture, a place that exists, and a way to take it
     assert.ok(PROP_ACTIONS[`${i.place.prop}/${i.place.state}`], id);
   }
 });
+
+test('blowing the whistle is silent, is remembered, and is answered differently after the wolf', () => {
+  const state = new GameState(memory()), said = [], g = { state, say: (t) => said.push(t), audio: { play: () => assert.fail('it makes no sound') }, input: { rumble: () => assert.fail('nor does it shake') }, events: { hold() {} } };
+  ITEMS.dog_whistle.use.run(g); assert.equal(state.knows('whistle_blown'), true);
+  state.remember('event/wolf_at_window'); ITEMS.dog_whistle.use.run(g);
+  assert.equal(said.length, 2); assert.notEqual(said[0], said[1]); for (const s of said) assert.doesNotMatch(s, /wolf|dog|window/i);
+});

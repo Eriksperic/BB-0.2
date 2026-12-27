@@ -129,48 +129,72 @@ export class ExamineScreen {
 // ---- journal
 
 export class JournalScreen {
-  constructor(ui, entries) {
-    this.ui = ui; this.entries = entries; this.shown = -1;
-    const n = entries.length;
-    this.focus = n ? { area: 'list', index: n - 1 } : { area: 'foot', index: 2 };
-    this.items = entries.map((e, i) => choice('menu-item.hand', () => this._go({ area: 'list', index: i }), e.title));
-    this.list = el('div.journal-list', { role: 'list' }, ...this.items);
-    this.text = el('p.hand', { 'aria-live': 'polite' }); this.page = el('div.journal-page', {}, this.text);
+  constructor(ui, entries, things = []) {
+    this.ui = ui; this.pages = [entries, things];
+    this.list = el('div.journal-list', { role: 'list' });
+    this.text = el('p.hand', { 'aria-live': 'polite' }); this.picture = el('div.journal-picture'); this.action = el('div.journal-action');
+    this.page = el('div.journal-page', {}, el('div.journal-held', {}, this.picture, this.action), this.text);
     this.left = el('div.panel.journal-left', {}, this.list); this.right = el('div.journal-right', {}, this.page);
+    this.nothing = el('div.journal-empty', {}, el('p.hand', {}, 'Nothing yet.'), el('p', {}, 'What you find in the house is kept here.'));
     this.cues = [scrollCue(this.left, this.list), scrollCue(this.right, this.page)];
+    this.tabs = things.length ? ['Notes', 'Things'].map((label, i) => choice('menu-item.journal-tab', () => this._go({ area: 'tabs', index: i }), label)) : [];
     this.feet = [choice('menu-item', () => this._settings(), 'Settings'), choice('menu-item', () => this._leave(), 'Return to title'), hint('back', 'Close', () => this._close())];
     this.feet[2].classList.add('menu-item');
-    this.el = el('section.screen.journal', { role: 'dialog', 'aria-label': 'Journal' },
-      n ? this.left : null,
-      n ? this.right : el('div.journal-empty', {}, el('p.hand', {}, 'Nothing yet.'), el('p', {}, 'What you find in the house is kept here.')),
-      el('div.foot', {}, ...this.feet));
-    this.fresh = true; this._show();
+    this.el = el(`section.screen.journal${this.tabs.length ? '.has-tabs' : ''}`, { role: 'dialog', 'aria-label': 'Journal' },
+      this.tabs.length ? el('div.journal-tabs', {}, ...this.tabs) : null, this.left, this.right, this.nothing, el('div.foot', {}, ...this.feet));
+    this._turnTo(things.length && !entries.length ? 1 : 0);
+    const n = this.entries.length;
+    this.focus = n ? { area: 'list', index: n - 1 } : { area: 'foot', index: 2 };
+    this._show();
+  }
+
+  /** Lay out one of the two pages. */
+  _turnTo(open) {
+    this.open = open; this.entries = this.pages[open]; this.shown = -1; this.fresh = true;
+    this.items = this.entries.map((e, i) => choice('menu-item.hand', () => this._go({ area: 'list', index: i }), e.title));
+    this.list.replaceChildren(...this.items); this.list.scrollTop = 0;
+    this.tabs.forEach((e, i) => e.classList.toggle('is-open', i === open));
+    for (const e of [this.left, this.right]) e.hidden = !this.entries.length;
+    this.nothing.hidden = !!this.entries.length;
   }
 
   update(dt, input) {
     if (this.fresh) { this.fresh = false; if (this.focus.area === 'list') this.items[this.focus.index].scrollIntoView({ block: 'nearest' }); for (const mark of this.cues) mark(); }
     if (input.pressed('back') || input.pressed('journal')) return this._close();
-    if (input.pressed('interact')) { if (this.focus.area === 'foot') [() => this._settings(), () => this._leave(), () => this._close()][this.focus.index](); return; }
+    if (input.pressed('interact')) {
+      if (this.focus.area === 'foot') [() => this._settings(), () => this._leave(), () => this._close()][this.focus.index]();
+      else this._use();
+      return;
+    }
     const d = direction(input);
     if (!d) return;
     if (this.focus.area === 'list' && (d === 'left' || d === 'right')) { this.page.scrollTop += (d === 'right' ? 3 : -3) * 20 * this.ui.unit; return; }
-    this._go(moveJournalFocus(this.focus, d, this.entries.length, this.feet.length));
+    const f = moveJournalFocus(this.focus, d, this.entries.length, this.feet.length, this.tabs.length > 0);
+    this._go(f.area === 'tabs' && this.focus.area !== 'tabs' ? { ...f, index: this.open } : f);
   }
 
   _go(f) {
     if (f.area !== this.focus.area || f.index !== this.focus.index) this.ui.sound('ui_move');
-    this.focus = f; this._show();
+    this.focus = f;
+    if (f.area === 'tabs' && f.index !== this.open) this._turnTo(f.index);
+    this._show();
     if (f.area === 'list') this.items[f.index].scrollIntoView({ block: 'nearest' });
   }
 
   _show() {
     const f = this.focus, reading = f.area === 'list' ? f.index : f.last ?? this.entries.length - 1;
-    focusOn(this.items, f.area === 'list' ? f.index : -1); focusOn(this.feet, f.area === 'foot' ? f.index : -1);
+    focusOn(this.items, f.area === 'list' ? f.index : -1); focusOn(this.feet, f.area === 'foot' ? f.index : -1); focusOn(this.tabs, f.area === 'tabs' ? f.index : -1);
     this.items.forEach((e, i) => e.classList.toggle('is-open', i === reading));
     if (reading === this.shown || reading < 0) return;
-    this.shown = reading; this.text.textContent = this.entries[reading].text; this.page.scrollTop = 0; this.fresh = true; // look again next frame, once laid out
+    const { text, pixels, action } = this.entries[reading];
+    this.shown = reading; this.text.textContent = text; this.page.scrollTop = 0; this.fresh = true; // look again next frame, once laid out
+    this.picture.replaceChildren(...(pixels ? [toCanvas(pixels, el('canvas', { 'aria-hidden': 'true' }))] : []));
+    this.action.replaceChildren(...(action ? [hint('interact', action, () => this._use())] : []));
     this.text.classList.remove('is-new'); void this.text.offsetWidth; this.text.classList.add('is-new');
   }
+
+  /** Whatever can be done with the thing being looked at. Notes can only be read. */
+  _use() { const e = this.entries[this.shown]; if (!e?.action) return; this.ui.sound('ui_select'); this.ui.close(this, { use: e.id }); }
 
   _settings() { this._go({ area: 'foot', index: 0, last: this.shown }); this.ui.sound('ui_select'); this.ui.open(new SettingsScreen(this.ui)); }
   _leave() { this._go({ area: 'foot', index: 1, last: this.shown }); this.ui.ask('Return to the title screen?', 'Stay', 'Return').then((yes) => { if (yes) this.ui.close(this, 'title'); }); }

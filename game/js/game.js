@@ -149,6 +149,9 @@ export class Game {
     this.ui.toast('Taken', 3.2, 'journal'); this.input.rumble(0.15, 90);
   }
 
+  /** Do what can be done with something you carry. */
+  use(id) { if (this.state.carries(id)) ITEMS[id].use?.run(this); }
+
   setOn(id, on, { remember = true } = {}) {
     this.switchState.set(id, on);
     this.props.get(id)?.userData.set?.('on', on);

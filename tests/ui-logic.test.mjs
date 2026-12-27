@@ -49,3 +49,16 @@ test('one UI pixel is a whole number of screen pixels and the screen is about 24
   assert.equal(unitFor(412, 915, 2), unitFor(915, 412, 2), 'turning the phone does not change it');
   assert.ok(unitFor(0, 0, 0) > 0);
 });
+
+test('journal focus with two pages: everything is reachable, and the tabs change page', () => {
+  for (const n of [0, 1, 3]) {
+    const seen = new Set(), todo = [n ? { area: 'list', index: n - 1 } : { area: 'foot', index: 0 }];
+    while (todo.length) { const f = todo.pop(), k = f.area + f.index; if (seen.has(k)) continue; seen.add(k); for (const d of ['up', 'down', 'left', 'right']) todo.push(moveJournalFocus(f, d, n, 3, true)); }
+    assert.equal(seen.size, n + 3 + 2, `${n} entries`);
+  }
+  assert.equal(moveJournalFocus({ area: 'list', index: 0 }, 'up', 3, 3, true).area, 'tabs');
+  assert.equal(moveJournalFocus({ area: 'tabs', index: 0 }, 'right', 3, 3, true).index, 1);
+  assert.equal(moveJournalFocus({ area: 'tabs', index: 1 }, 'right', 3, 3, true).index, 1);
+  assert.equal(moveJournalFocus({ area: 'tabs', index: 1 }, 'down', 0, 3, true).area, 'foot');
+  assert.equal(moveJournalFocus({ area: 'foot', index: 0 }, 'down', 3, 3, true).area, 'tabs');
+});

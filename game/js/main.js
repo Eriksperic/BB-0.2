@@ -1,6 +1,6 @@
 import { PS1Renderer } from './ps1/renderer.js';
 import { globals } from './ps1/material.js';
-import { TEXTURE_METRES, warmTextures } from './ps1/textures.js';
+import { TEXTURE_METRES, getPixels, warmTextures } from './ps1/textures.js';
 import { AudioEngine } from './audio/engine.js';
 import { Input } from './input/input.js';
 import { UI } from './ui/ui.js';
@@ -53,9 +53,10 @@ async function boot() {
     await game.begin(choice, start);
   };
   game.onJournal = async () => {
-    const result = await ui.journal(state.journal());
+    const result = await ui.journal(state.journal(), state.things().map((t) => ({ ...t, pixels: getPixels(t.picture) })));
     saveSettings(settings); apply();
     if (result === 'title') { game.leave(); await ui.fade(1, 0.8, '#000'); runTitle(); }
+    else if (result.use) game.use(result.use);
   };
 
   addEventListener('resize', () => game.resize());

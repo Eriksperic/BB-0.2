@@ -80,8 +80,11 @@ export class UI {
   /** A turns it over (when it has a back), B puts it down (`down`: what that is called). @returns {Promise<{flipped: boolean}>} flipped: the back was seen */
   examine({ pixels, title, back, frame, down }) { this.setPrompt(null); return this.open(new ExamineScreen(this, { pixels, title, back, frame, down })); }
 
-  /** @returns {Promise<'close' | 'title'>} */
-  journal(entries = []) { this.setPrompt(null); return this.open(new JournalScreen(this, entries)); }
+  /**
+   * entries: { title, text }[]. things: { id, title, text, pixels, action }[], a second page shown only when there are any.
+   * @returns {Promise<'close' | 'title' | { use: string }>} use: the id of something to use now
+   */
+  journal(entries = [], things = []) { this.setPrompt(null); return this.open(new JournalScreen(this, entries, things)); }
 
   /** A question. Resolves true for the second answer. */
   ask(text, no, yes) { return this.open(new AskScreen(this, text, no, yes)); }

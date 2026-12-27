@@ -48,6 +48,8 @@ async function open({ save = null, w = 640, h = 288, phone = false, storage = tr
     return { err: `${id}: got ${best}` };
   }, [id, dist]);
   page.use = async (id) => { const r = await page.face(id); if (r.err) { check(false, `reach ${r.err}`); return false; } await page.waitForTimeout(150); await page.tap('KeyE'); return true; };
+  /** Blow the whistle, with the keys: journal, up to the tabs or down past the foot, the page of things, A. */
+  page.blow = async () => { await page.tap('KeyJ'); await page.waitForTimeout(500); if (await page.evaluate(() => game.ui.stack[0].open === 0)) for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.tap(k); await page.shot('things'); await page.tap('KeyE'); await page.waitForTimeout(300); };
   /** From the journal to the title. Returns while the picture is still fading. */
   page.leave = async () => { await page.tap('KeyJ'); await page.sleep(400); await page.evaluate(() => game.ui.stack[0]._leave()); await page.waitForTimeout(400); await page.tap('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForFunction(() => !game.ui.modal); };
   page.title = () => page.waitForFunction(() => game.mode === 'title' && game.ui.stack.length === 1, null, { timeout: 60000 });
@@ -124,6 +126,7 @@ const scenarios = {
     await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); await kitchen();
     check(await page.evaluate(() => game.state.carries('dog_whistle')), 'closing the tab while looking at it does not lose it');
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check(await page.evaluate(() => !game.prop('old_sideboard').userData.parts.whistle.visible) && (await page.face(id)).err !== undefined, 'the drawer is empty now'); await page.shot('whistle_gone');
+    await page.blow(); check(await page.evaluate(() => !game.ui.modal && /^Nothing/.test(game.ui._caption?.type.text ?? '') && game.state.knows('whistle_blown')), 'blown from the journal, and nothing is heard'); await page.shot('whistle_blown');
     noErrors(page); await page.context().close();
   },
   /** The rest of that house: every room of it, down to the cellar. */

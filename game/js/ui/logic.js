@@ -27,15 +27,24 @@ export class Typewriter {
 /** How long a caption stays after it has been typed, unless the game says otherwise. */
 export const captionSeconds = (text, given) => (given > 0 ? given : 2 + text.length * 0.045);
 
-/** Focus in the journal: a list of `n` fragments above a row of `foot` buttons. `f.last` remembers the fragment being read. */
-export function moveJournalFocus(f, dir, n, foot) {
-  const last = f.area === 'list' ? f.index : f.last ?? n - 1;
+/**
+ * Focus in the journal: a list of `n` things to read above a row of `foot` buttons, and with `tabs` a pair of tabs above the
+ * list, where left and right change page. `f.last` remembers what is being read.
+ */
+export function moveJournalFocus(f, dir, n, foot, tabs = false) {
+  const last = f.area === 'list' ? f.index : f.last ?? n - 1, sideways = dir === 'left' || dir === 'right';
+  const toTabs = { area: 'tabs', index: 0, last }, toFoot = { area: 'foot', index: 0, last }; // the screen knows which tab is open
   if (f.area === 'list') {
-    if (dir === 'up') return f.index > 0 ? { area: 'list', index: f.index - 1 } : { area: 'foot', index: 0, last };
-    if (dir === 'down') return f.index < n - 1 ? { area: 'list', index: f.index + 1 } : { area: 'foot', index: 0, last };
+    if (dir === 'up') return f.index > 0 ? { area: 'list', index: f.index - 1 } : tabs ? toTabs : toFoot;
+    if (dir === 'down') return f.index < n - 1 ? { area: 'list', index: f.index + 1 } : toFoot;
     return f; // left and right scroll the text
   }
-  if (dir === 'left' || dir === 'right') return { ...f, index: Math.min(foot - 1, Math.max(0, f.index + (dir === 'right' ? 1 : -1))) };
-  if (!n) return f;
+  if (f.area === 'tabs') {
+    if (sideways) return { area: 'tabs', index: dir === 'right' ? 1 : 0 };
+    return dir === 'down' && n ? { area: 'list', index: 0 } : toFoot;
+  }
+  if (sideways) return { ...f, index: Math.min(foot - 1, Math.max(0, f.index + (dir === 'right' ? 1 : -1))) };
+  if (dir === 'down' && tabs) return toTabs;
+  if (!n) return tabs ? toTabs : f;
   return dir === 'up' ? { area: 'list', index: Math.max(0, last) } : { area: 'list', index: 0 };
 }

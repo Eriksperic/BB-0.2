@@ -34,6 +34,7 @@ function snapshot() {
 const TITLES = ['the kitchen tap', 'two toothbrushes', 'a photo, no faces', 'thursday', 'the bed by the window', 'marks on the wall', 'a message, 0:14', 'the closet', 'four plates', 'stars'];
 const TEXTS = ['It was already running when I came in. The water is warm, as if someone had only just let go.', 'One is dry. I could not say which of them is mine.', 'Somebody has taken care to scratch out every face, but not the dog. On the back it says: summer, the good one.', 'Every page after this one is still here. Nobody has turned it over.', 'Made very neatly, by someone who does not do it often.', 'The highest line has no name beside it. It comes up to my chin.\n\nI stood against the wall for a while, to see. The pencil was still there on its string, and the string was the same green string that hangs in the kitchen, and I thought that whoever had tied it had wanted it to be found again, or had only wanted not to lose it.\n\nThere is a gap of two years near the top.'];
 const entries = Array.from({ length: +(q.get('n') ?? 7) }, (_, i) => ({ title: TITLES[i % TITLES.length], text: TEXTS[i % TEXTS.length] }));
+const things = [{ id: 'dog_whistle', title: 'A whistle', text: 'Small, and made of steel. There are tooth marks on it, and they are not from a person.', pixels: getPixels('item_whistle'), action: 'Blow' }];
 const BACK = 'summer, the good one.\nyou wouldn’t stop laughing long enough for me to take it.';
 
 let pressed = [], resets = 0;
@@ -46,7 +47,8 @@ const show = {
   examine: async () => log.push(['examine', await ui.examine({ pixels: q.has('tex') ? getPixels(q.get('tex')) : snapshot(), title: 'A photo from the hall', back: BACK })]),
   back: () => { show.examine(); ui.stack[0]._turn(); },
   note: async () => log.push(['examine', await ui.examine({ pixels: q.has('tex') ? getPixels(q.get('tex')) : snapshot(), title: 'The calendar in the bedroom' })]),
-  journal: async () => log.push(['journal', await ui.journal(entries)]),
+  journal: async () => log.push(['journal', await ui.journal(entries, q.has('things') ? things : [])]),
+  things: async () => log.push(['journal', await ui.journal(entries, things)]),
   empty: async () => log.push(['journal', await ui.journal([])]),
   settings: () => { ui.open(new SettingsScreen(ui)); },
   ask: async () => { show.journal(); log.push(['ask', await ui.ask('Return to the title screen?', 'Stay', 'Return')]); },
