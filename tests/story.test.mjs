@@ -61,3 +61,27 @@ test('a drawer that has slid out is still found by looking where it was, where i
   }
   nearestOnPath(o, { x: 0, y: 0, z: 1 }, home, home, out); assert.deepEqual(out, home); // shut: there is only one place
 });
+
+test('what is carried and what has happened survive a reload, and starting over forgets them', () => {
+  const store = memory(), s = new GameState(store);
+  assert.equal(s.take('dog_whistle'), true); assert.equal(s.take('dog_whistle'), false); s.remember('whistle_blown');
+  const again = new GameState(store); assert.equal(again.load(), true);
+  assert.deepEqual([again.items, again.carries('dog_whistle'), again.knows('whistle_blown'), again.knows('other')], [['dog_whistle'], true, true, false]);
+  assert.equal(again.things()[0].title, 'A whistle');
+  again.reset(); assert.deepEqual([again.items, again.facts, again.begun], [[], {}, false]);
+  assert.throws(() => s.take('sword'), /Unknown item/);
+});
+
+test('carrying something is enough to continue', () => { const s = new GameState(memory()); s.take('dog_whistle'); assert.equal(s.begun, true); });
+
+test('a save from before there were items still opens', () => {
+  const s = new GameState(memory({ [KEY]: '{"version":1,"fragments":["old_fire"],"switches":{"old_bulb":false},"flags":{"old/cellar":true},"visit":1}' }));
+  assert.equal(s.load(), true); assert.deepEqual([s.fragments, s.switches, s.flags, s.items, s.facts], [['old_fire'], { old_bulb: false }, { 'old/cellar': true }, [], {}]);
+});
+
+test('unknown or broken items do not cost the journal', () => {
+  for (const [items, kept] of [['["gone","dog_whistle","dog_whistle","constructor",7]', ['dog_whistle']], ['"x"', []], ['{"a":1}', []]]) {
+    const s = new GameState(memory({ [KEY]: `{"version":1,"fragments":["old_fire"],"items":${items},"facts":[1]}` }));
+    assert.equal(s.load(), true); assert.deepEqual([s.fragments, s.items, s.facts], [['old_fire'], kept, {}]);
+  }
+});
