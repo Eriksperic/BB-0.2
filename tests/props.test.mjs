@@ -101,9 +101,10 @@ test('things that stand on furniture find a surface there', () => {
 
 const STATES = {
   tv: ['on'], fridge: ['on', 'open'], ceiling_fan: ['on'], stand_fan: ['on'], exhaust_fan: ['on'], faucet: ['on'], table_lamp: ['on'], ceiling_light: ['on'], fluorescent_light: ['on'],
-  light_switch: ['on'], microwave: ['on'], baby_monitor: ['on'], dresser: ['open'], answering_machine: ['blink'], photo: ['flipped'], bed: ['made'], figure: ['height'],
+  light_switch: ['on'], microwave: ['on'], baby_monitor: ['on'], dresser: ['open'], old_sideboard: ['drawer_0', 'drawer_1', 'drawer_2'], answering_machine: ['blink'], photo: ['flipped'], bed: ['made'], figure: ['height'],
 };
 const VALUES = { on: [true, false, 1, 0], blink: [true, false], open: [0, 0.5, 1, 2, -1], flipped: [0, 0.5, 1], made: [true, false], height: [0.9, 1.75] };
+for (const i of [0, 1, 2]) VALUES[`drawer_${i}`] = VALUES.open;
 
 test('every documented state is accepted, repeatedly and every frame', () => {
   for (const [name, states] of Object.entries(STATES)) for (const s of states) {
@@ -143,6 +144,19 @@ test('states do what they say', () => {
   const clock = buildProp('wall_clock', rig()), { second } = clock.userData.parts, at = second.rotation.z; let moved = 0; run(clock, 20, 1 / 60, () => { moved = Math.max(moved, Math.abs(second.rotation.z - at)); }); assert.ok(moved > 0.05 && moved < 0.15, 'the second hand twitches but never advances');
 });
 
+test('the drawers in the kitchen sideboard slide out one by one, are empty boxes, and go all the way back', () => {
+  const g = buildProp('old_sideboard', rig()), { parts, set } = g.userData, drawers = [0, 1, 2].map((i) => parts[`drawer_${i}`]), shut = drawers.map((d) => bounds(d)), whole = bounds(g);
+  drawers.forEach((d, i) => {
+    set(`drawer_${i}`, 1); const out = bounds(d).max.z - shut[i].max.z;
+    assert.ok(out > 0.2 && out < 0.3, `drawer ${i} comes out ${out}`); assert.ok(bounds(d).min.z < 0.15, 'and stays in its runners');
+    for (const j of [0, 1, 2]) if (j !== i) assert.ok(bounds(drawers[j]).equals(shut[j]), `drawer ${j} stays where it is`);
+    const b = bounds(d), c = b.getCenter(new THREE.Vector3()), ray = new THREE.Raycaster(new THREE.Vector3(c.x, 1.5, b.max.z - 0.1), new THREE.Vector3(0, -1, 0)), hit = ray.intersectObject(g)[0];
+    assert.ok(hit && hit.point.y < b.min.y + 0.03, 'you look down at the bottom of it');
+    set(`drawer_${i}`, 0); assert.ok(bounds(d).equals(shut[i]));
+  });
+  assert.ok(bounds(g).equals(whole));
+});
+
 test('a light that goes out while highlighted stays out when the highlight is removed', () => {
   // the same thing game.js does to whatever the player is looking at
   const highlight = (g, k) => g.traverse((m) => { const u = m.material?.uniforms?.uColor; if (u) u.value.copy(m.userData.baseColor ??= u.value.clone()).multiplyScalar(1 + k); });
@@ -161,7 +175,7 @@ test('props survive long frames and zero-length frames', () => {
 // home_bay_sill is everything on two metres of window board: lamps with cats, plants, figures, leads
 // old_pantry is forty separate packets, jars and boxes on eight shelves; the room's own total below still has to hold
 test('triangle and draw-call budgets hold', () => {
-  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ figure: 1000, old_range: 3600, old_sideboard: 1100, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100, home_bay_sill: 1650 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= (n === 'old_range' ? 12 : 9), `${n}: ${c.calls} draw calls`); }
+  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ figure: 1000, old_range: 3600, old_sideboard: 1300, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100, home_bay_sill: 1650 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= (n === 'old_range' ? 12 : 9), `${n}: ${c.calls} draw calls`); }
   for (const [id, s] of Object.entries(LAYOUT)) {
     const sum = s.props.reduce((a, p) => { const c = cost(placed(p)); return { tris: a.tris + c.tris, calls: a.calls + c.calls }; }, { tris: 0, calls: 0 });
     console.log(`${id}: ${s.props.length} props, ${sum.tris} triangles, ${sum.calls} draw calls`);

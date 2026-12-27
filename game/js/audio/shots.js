@@ -15,6 +15,15 @@ const hill = (dur, k = 1) => (t) => Math.sin(Math.PI * Math.min(1, t / dur)) ** 
 const HINGE = [[310, 0.02, 0.8], [540, 0.014, 0.6], [905, 0.009, 0.4], [1480, 0.005, 0.18]];
 const WOOD = [[128, 0.035, 0.5], [242, 0.035, 1], [395, 0.022, 0.6], [660, 0.011, 0.3]];
 const latch = (x, r, at, amp) => { mode(x, at, between(r, 1500, 1700), 0.008, 0.35 * amp); mode(x, at, between(r, 830, 900), 0.013, 0.5 * amp); mode(x, at + 0.012, 430, 0.018, 0.5 * amp); puff(x, r, at, { decay: 0.003, lo: 400, hi: 3000, amp: 0.5 * amp }); };
+/** Wood sliding on wood for `dur` seconds, fastest in the middle; `ends` adds what is heard when it stops. */
+function rub(r, dur, ends) {
+  const x = seconds(dur + 0.3), speed = hill(dur, 0.8), low = between(r, 300, 360);
+  swish(x, r, 0, dur, { band: (t) => low + 170 * speed(t), q: 0.9, amp: (t) => 0.75 * speed(t) });
+  for (let t = 0.03; t < dur - 0.04; t += between(r, 0.006, 0.022) / (0.35 + speed(t))) puff(x, r, t, { attack: 0.002, decay: between(r, 0.003, 0.008), lo: 180, hi: between(r, 700, 1300), amp: 0.3 * speed(t) * between(r, 0.2, 1) }); // grain
+  creak(x, r, 0.08, dur - 0.16, { rate: (u) => 38 + 40 * Math.sin(Math.PI * u), modes: [[230, 0.014, 0.7], [410, 0.009, 0.5]], amp: 0.1 });
+  ends(x, dur * 0.97);
+  return finish(x, { hi: 1900 });
+}
 const knock = (x, r, at, modes, amp, attack = 0.002) => { for (const [f, d, g] of modes) mode(x, at, f * between(r, 0.96, 1.04), d, g * amp, { attack }); };
 const jars = (x, r, at, n, amp) => { for (let i = 0; i < n; i++) { const f = between(r, 1250, 2300), t = at + r() * 0.22; mode(x, t, f, 0.022, amp * between(r, 0.3, 1)); mode(x, t, f * 1.51, 0.012, amp * 0.3); } };
 
@@ -83,6 +92,9 @@ export const SHOTS = {
     puff(x, r, dur, { attack: 0.002, decay: 0.012, lo: 150, hi: 1400, amp: 0.5 });
     return finish(x, { hi: 3000 });
   } },
+  // Old wood in old wood, no rails: a dry, low rub that follows the hand, with the grain in it. Kept quiet.
+  drawer_out: { peak: 0.075, takes: 4, make: (r) => rub(r, between(r, 0.78, 0.86), (x, end) => { knock(x, r, 0.004, WOOD, 0.16, 0.005); knock(x, r, end, WOOD, 0.3, 0.006); }) },
+  drawer_in: { peak: 0.085, takes: 4, make: (r) => rub(r, between(r, 0.76, 0.82), (x, end) => { knock(x, r, end, WOOD, 0.5, 0.004); knock(x, r, end, [[96, 0.04, 0.5]], 0.4, 0.005); puff(x, r, end, { attack: 0.004, decay: 0.014, lo: 120, hi: 900, amp: 0.4 }); }) },
   door_open: { peak: 0.17, takes: 3, make(r) {
     const x = seconds(1.9), base = between(r, 24, 30);
     latch(x, r, 0.01, 0.8);

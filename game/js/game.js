@@ -14,7 +14,7 @@ import { getTexture } from './ps1/textures.js';
 import { GameState, visitChanges } from './story/state.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, SPACE_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
-import { pickTarget, blocked } from './story/pick.js';
+import { pickTarget, blocked, nearestOnPath } from './story/pick.js';
 
 const MOODS = {
   outside: { tint: 0xf0f4ff, haze: 0.45, vignette: 0.4 },
@@ -85,6 +85,10 @@ export class Game {
         if (b) { t.center.x = THREE.MathUtils.clamp(t.center.x, b[0], b[1]); t.center.z = THREE.MathUtils.clamp(t.center.z, b[2], b[3]); } // what stands in a recess is reached through the wall's face
         targets.push(t);
       }
+      for (const [name, part] of Object.entries(object.userData.parts)) { // parts that can be used on their own, like drawers
+        const own = PROP_ACTIONS[`${p.id}/${name}`];
+        if (own) { const t = this._target(`${k}/${name}`, part, own, true); targets.push({ ...t, home: part.getWorldPosition(new THREE.Vector3()), shut: t.box.clone(), now: new THREE.Vector3() }); }
+      }
     }
     for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }, d.def.moving));
     for (const w of LAYOUT[id].windows) {
@@ -144,7 +148,7 @@ export class Game {
   prop(id) { return this.props.get(key(this.spaceId, id)) ?? this.props.get(id); }
   isOn(id) { return this.switchState.get(key(this.spaceId, id)) ?? this.switchState.get(id) ?? false; }
   isOpen(id) { return this.openState.get(id) ?? false; }
-  worldPos(id) { const v = this.prop(id).position; return [v.x, v.y, v.z]; }
+  worldPos(id) { const [prop, part] = id.split('/'), p = this.prop(prop), v = part ? p.userData.parts[part].getWorldPosition(new THREE.Vector3()) : p.position; return [v.x, v.y, v.z]; }
   bedMade(id) { const made = LAYOUT.bed.props.find((p) => p.id === id).opts.made; return this.changes.bedsSwapped ? !made : made; }
   once(name, keep = false) { if (this.busy.has(name)) return true; if (keep) this.busy.add(name); return false; }
   clear(name) { this.busy.delete(name); }
@@ -217,11 +221,21 @@ export class Game {
     for (const [sid, s] of Object.entries(this.layout)) for (const p of s.props) if (p.switches) this.props.get(key(sid, p.id))?.userData.set?.('on', this.switchState.get(key(sid, p.switches[0])));
   }
 
-  setOpen(id, open) {
+  /** id: a prop with an `open` state, or 'prop/part' for one of several things in it that open. */
+  setOpen(id, open, seconds = 0.75) {
+    const [prop, part = 'open'] = id.split('/');
     const from = this._openLevel?.[id] ?? 0, to = open ? 1 : 0, turn = this._openTurn = (this._openTurn ?? 0) + 1;
     this._openLevel ??= {}; (this._openBy ??= {})[id] = turn; // only the latest push moves it
     this.openState.set(id, open);
-    this.tween(0.75, (t) => { if (this._openBy[id] !== turn) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(id).userData.set('open', v); });
+    this.tween(seconds, (t) => { if (this._openBy[id] !== turn) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(prop).userData.set(part, v); });
+  }
+
+  /** Every drawer that was left open is shut again, at once. */
+  _shutParts() {
+    for (const id of this.openState.keys()) {
+      const [prop, part] = id.split('/'); if (!part) continue;
+      this.openState.set(id, false); this._openLevel[id] = 0; this._openBy[id] = 0; this.props.get(prop).userData.set(part, 0);
+    }
   }
 
   wipeMirror() { const from = this.mirror.fog; this.tween(0.9, (t) => { this.mirror.fog = from + (0.18 - from) * smooth(t); }); }
@@ -288,6 +302,7 @@ export class Game {
     }
     this.quietAt = 0;
     this.audio.setInnerHum(0); this.innerHum = 0;
+    this._shutParts();
     if (!this.first) return;
     for (const id of ['bed_left', 'bed_right']) this.props.get(id).userData.set('made', this.bedMade(id));
     for (const id of ['fridge', 'dresser']) { this.openState.set(id, false); this._openLevel = { ...this._openLevel, [id]: 0 }; this.props.get(id).userData.set('open', 0); }
@@ -471,7 +486,12 @@ export class Game {
   _pick() {
     this.camera.getWorldDirection(this._dir);
     const o = this.camera.position;
-    for (const t of this.space.targets) if (t.dynamic) { t.box.setFromObject(t.object); t.box.getCenter(t.center); }
+    for (const t of this.space.targets) {
+      if (!t.dynamic) continue;
+      t.box.setFromObject(t.object);
+      if (t.home) { t.box.union(t.shut); nearestOnPath(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one
+      else t.box.getCenter(t.center);
+    }
     let t = pickTarget(o, this._dir, this.space.targets);
     if (t && blocked(o, t.center, this.space.walls)) t = null;
     this._setTarget(t);

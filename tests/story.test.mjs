@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState, visitChanges } from '../game/js/story/state.js';
 import { FRAGMENTS, FRAGMENTS_BEFORE_SLEEP, PHOTO_BACKS } from '../game/js/story/fragments.js';
-import { pickTarget, blocked } from '../game/js/story/pick.js';
+import { pickTarget, blocked, nearestOnPath } from '../game/js/story/pick.js';
 
 const memory = (init = {}) => ({ d: { ...init }, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); } });
 const KEY = 'the-house/save';
@@ -74,4 +74,14 @@ test('walls block reach', () => {
   assert.equal(blocked({ x: 0, z: 0 }, { x: 0, z: -2 }, wall), true);
   assert.equal(blocked({ x: 0, z: 0 }, { x: 0, z: -0.5 }, wall), false);
   assert.equal(blocked({ x: 3, z: 0 }, { x: 3, z: -2 }, wall), false);
+});
+
+test('a drawer that has slid out is still found by looking where it was, where it is, and in between', () => {
+  const o = { x: 1.2, y: 1.5, z: 0.4 }, home = { x: 0, y: 0.8, z: 0 }, now = { x: 0.25, y: 0.8, z: 0 }, out = {};
+  const angle = (p, q) => { const a = [p.x - o.x, p.y - o.y, p.z - o.z], b = [q.x - o.x, q.y - o.y, q.z - o.z]; return Math.acos(Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b))); };
+  for (const k of [0, 0.4, 1]) {
+    const aim = { x: home.x + (now.x - home.x) * k, y: 0.8, z: 0 }, d = { x: aim.x - o.x, y: aim.y - o.y, z: aim.z - o.z }, L = Math.hypot(d.x, d.y, d.z); for (const a of 'xyz') d[a] /= L;
+    nearestOnPath(o, d, home, now, out); assert.ok(angle(out, aim) < 1e-6, `${k}: ${JSON.stringify(out)}`);
+  }
+  nearestOnPath(o, { x: 0, y: 0, z: 1 }, home, home, out); assert.deepEqual(out, home); // shut: there is only one place
 });

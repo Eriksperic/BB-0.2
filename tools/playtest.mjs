@@ -155,6 +155,22 @@ const scenarios = {
     await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
     await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
     for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b', 'old_portrait_b', 'old_dresser', 'old_ball']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
+    for (const i of [0, 1, 2]) { // the drawers under the screen: out, all the way, and in again
+      const id = `old_sideboard/drawer_${i}`, at = () => page.evaluate((d) => ({ level: game._openLevel?.[d] ?? 0, verb: game._verb, target: game.target?.id, others: Object.entries(game._openLevel ?? {}).filter(([k, v]) => k !== d && v > 0).length }), id);
+      await page.use(id); await page.sleep(350); const part = (await at()).level; await page.sleep(1000); const out = await at(); if (i === 1) await page.shot('old_drawer');
+      check(part > 0 && part < 1 && out.level === 1 && out.others === 0, `drawer ${i} slides out (${part.toFixed(2)} on the way)`); check(out.target === id && out.verb === 'Close', `drawer ${i} can be closed from where you stand (${out.target}, ${out.verb})`);
+      await page.tap('KeyE'); await page.sleep(1300); check((await at()).level === 0, `drawer ${i} slides in`);
+    }
+    const lost = await page.evaluate(() => { // from everywhere one can stand: whichever drawer E would open, the same look closes it again
+      const g = game, bad = []; let tried = 0; const doors = {};
+      for (let x = 0.75; x < 1.6; x += 0.2) for (let z = 0.7; z < 2.4; z += 0.2) for (let yaw = 0.7; yaw < 2.5; yaw += 0.12) for (let pitch = -1; pitch < -0.2; pitch += 0.1) {
+        g.camera.position.set(x, 1.55, z); g.camera.rotation.set(pitch, yaw, 0); g.camera.updateMatrixWorld(true); g._pick(); const id = g.target?.id; if (!id?.includes('/drawer_')) continue;
+        const part = id.split('/')[1]; tried++; doors[part] = (doors[part] ?? 0) + 1; for (const k of [0.3, 1]) { g.props.get('old_sideboard').userData.set(part, k); g._pick(); if (g.target?.id !== id) bad.push(`${id} at ${k} -> ${g.target?.id}`); } g.props.get('old_sideboard').userData.set(part, 0);
+      }
+      return { tried, doors, bad: bad.length, some: bad.slice(0, 3) };
+    });
+    check(lost.tried > 100 && Object.keys(lost.doors).length === 3 && lost.bad === 0, `the same look opens and closes a drawer, from ${lost.tried} places ${JSON.stringify(lost.doors)} ${lost.bad ? `${lost.bad} lost: ${lost.some.join('; ')}` : ''}`);
+    await page.use('old_sideboard/drawer_1'); await page.sleep(300); await page.tap('KeyE'); await page.sleep(1300); check(await page.evaluate(() => game._openLevel['old_sideboard/drawer_1'] === 0), 'a drawer pushed back before it is all the way out');
     await page.use('old_tap'); await page.sleep(900); check(await page.evaluate(() => game.isOn('old_tap')), 'the tap runs'); await page.shot('old_tap'); await page.use('old_tap'); await page.sleep(2500);
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
     noErrors(page); await page.context().close();

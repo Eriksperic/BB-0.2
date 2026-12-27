@@ -153,12 +153,28 @@ export function old_pantry(rig) {
   return finish(b.done({ ground: 0.2, name: 'old_pantry' }));
 }
 
+/** One of its drawers, empty. The origin is in the middle of the front's back side, where it meets the cabinet. */
+function sideboard_drawer(rig, x, color) {
+  const s = new Shaper(rig), W = 0.122, T = 0.011, y0 = -0.052, y1 = 0.04, z1 = -0.33, o = { tex: PINE, w: 0.33, h: 0.09 }, dark = (p) => lerp(0.4, 1, smooth(z1, 0, p.z));
+  s.box({ size: [0.268, 0.13, 0.016], at: [0, -0.065, 0.008], faces: 'xXYyzZ', tex: PINE, color });
+  s.cylinder({ r: 0.016, rTop: 0.012, h: 0.012, sides: 6, at: [0, 0, 0.016], rot: [PI / 2, 0, 0], tex: PINE, color: 0xa05c20 });
+  s.face([[-W, y0, 0], [W, y0, 0], [W, y0, z1], [-W, y0, z1]], { ...o, w: 0.24, h: 0.33, seg: [1, 2], shade: dark, color: 0xe0c8a8 }); // bottom
+  s.face([[-W, y0, z1], [W, y0, z1], [W, y1, z1], [-W, y1, z1]], { ...o, w: 0.24, shade: dark, color: 0xccb090 }); // back
+  for (const e of [-1, 1]) {
+    const side = (at, out, colour) => { const q = [[at, y0, 0], [at, y0, z1], [at, y1, z1], [at, y1, 0]]; s.face((e < 0) !== out ? q : [q[1], q[0], q[3], q[2]], { ...o, shade: dark, color: colour }); };
+    side(e * W, false, 0xd4b898); side(e * (W + T), true, 0xc4a484);
+    const a = Math.min(e * W, e * (W + T)); s.face([[a, y1, 0], [a + T, y1, 0], [a + T, y1, z1], [a, y1, z1]], { ...o, w: T, h: 0.33, shade: dark, color: 0xf0d8b8 }); // the edge you see from above
+  }
+  const g = s.done({ name: 'drawer' }); g.position.set(x, 0.815, 0.17);
+  return g;
+}
+
 /** Pine sideboard with a small dead television on it, and a glass-fronted cupboard on the wall above. */
 export function old_sideboard(rig) {
   const b = new Shaper(rig), w = 0.9, y = 0.93, c = 0xf4e4d0;
   b.box({ size: [w - 0.03, 0.85, 0.36], at: [0, 0.05, -0.01], faces: 'xXZ', tex: PINE, color: 0xd0b8a0 }); for (const s of [-1, 1]) b.box({ size: [0.06, 0.05, 0.34], at: [s * 0.39, 0, -0.01], tex: PINE, color: 0x9c8068 });
   b.box({ size: [w, 0.03, 0.4], at: [0, y - 0.03, 0], faces: 'xXYyZ', tex: PINE, color: 0xfff0dc });
-  for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.282; b.box({ size: [0.268, 0.13, 0.016], at: [x, 0.75, 0.178], faces: 'xXYyZ', tex: PINE, color: c }); b.cylinder({ r: 0.016, rTop: 0.012, h: 0.012, sides: 6, at: [x, 0.815, 0.186], rot: [PI / 2, 0, 0], color: 0xa05c20 }); }
+  const drawers = [0, 1, 2].map((i) => { const x = (i - 1) * 0.282; b.quad({ size: [0.25, 0.112], at: [x, 0.815, 0.174], color: 0x20140c }); return sideboard_drawer(rig, x, c); }); // the dark behind a drawer hides inside its front while it is shut
   for (const s of [-1, 1]) { b.box({ size: [0.41, 0.63, 0.014], at: [s * 0.21, 0.09, 0.177], faces: 'xXYyZ', tex: PINE, color: c }); b.box({ size: [0.29, 0.5, 0.008], at: [s * 0.21, 0.155, 0.187], faces: 'xXYyZ', tex: PINE, color: 0xe0c8ac }); b.cylinder({ r: 0.016, rTop: 0.012, h: 0.012, sides: 6, at: [s * 0.03, 0.42, 0.184], rot: [PI / 2, 0, 0], color: 0xa05c20 }); }
   // television, off
   b.lathe([[0.12, 0], [0.11, 0.014], [0, 0.02]], { sides: 10, at: [-0.05, y, 0], color: 0x18181a }); b.box({ size: [0.07, 0.08, 0.04], at: [-0.05, y + 0.01, -0.02], color: 0x18181a }); b.box({ size: [0.47, 0.33, 0.045], at: [-0.05, y + 0.075, 0.005], color: 0x202024 });
@@ -178,7 +194,12 @@ export function old_sideboard(rig) {
   }
   b.surf(8, 1, (u, v) => [(u - 0.5) * 0.62, Y0 + H + 0.028 + v * 0.06 * Math.sin(u * PI) ** 0.7, 0.03], { tex: PINE, color: 0xfff0dc, w: 0.6, h: 0.06, doubleSide: true }); // curved crown
   const T = Y0 + H + 0.03; b.lathe([[0.05, 0], [0.1, 0.09], [0.094, 0.09], [0, 0.02]], { sides: 9, at: [0.29, T, z], color: 0x46504a }); b.lathe([[0.05, 0], [0.06, 0.05], [0.03, 0.1], [0.035, 0.12]], { sides: 8, at: [-0.02, T, z], color: 0xc0c4b8 }); b.lathe([[0.04, 0], [0.05, 0.06], [0.02, 0.09], [0, 0.1]], { sides: 7, at: [-0.28, T, z], color: 0x4c3424 });
-  return finish(b.done({ ground: 0.25, name: 'old_sideboard' }));
+  const g = b.done({ ground: 0.25, name: 'old_sideboard' }), states = {}, parts = {};
+  drawers.forEach((d, i) => {
+    g.add(d); parts[`drawer_${i}`] = d;
+    states[`drawer_${i}`] = (v) => { v = Math.min(1, Math.max(0, +v || 0)); d.position.z = 0.17 + v * 0.25; d.rotation.x = v * 0.012; }; // hangs a little when it is out
+  });
+  return finish(g, { states, parts });
 }
 
 /** Round table under a white cloth, with what is left of an evening. */

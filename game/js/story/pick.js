@@ -30,6 +30,15 @@ export function blocked(o, p, walls) {
   return false;
 }
 
+/** The point between `a` and `b` that a ray passes closest to, written to `out`: where to take hold of something that slides. */
+export function nearestOnPath(o, d, a, b, out) {
+  const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = a.x - o.x, wy = a.y - o.y, wz = a.z - o.z;
+  const uu = ux * ux + uy * uy + uz * uz, ud = ux * d.x + uy * d.y + uz * d.z, uw = ux * wx + uy * wy + uz * wz, dw = d.x * wx + d.y * wy + d.z * wz, det = uu - ud * ud;
+  const t = det < 1e-9 ? 0 : Math.min(1, Math.max(0, (ud * dw - uw) / det));
+  out.x = a.x + ux * t; out.y = a.y + uy * t; out.z = a.z + uz * t;
+  return out;
+}
+
 /**
  * @param targets [{ box: {min, max}, center, range?, priority? }]
  * Small things win over the big things they sit on: among everything the (padded) ray hits, take the one whose

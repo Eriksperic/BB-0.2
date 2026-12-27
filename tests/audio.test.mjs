@@ -17,7 +17,7 @@ const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++)
 
 test('every sound the plan names exists', () => {
   for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent clock baby_monitor drip pipes small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
-  for (const k of 'step_carpet step_lino step_tile switch lamp_on lamp_off faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
+  for (const k of 'step_carpet step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
 });
 
 test('loudness falls all the way to silence at reach, and stays bounded up close', () => {
