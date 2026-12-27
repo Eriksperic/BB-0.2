@@ -11,6 +11,7 @@ import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
 import { getPixels } from './ps1/textures.js';
 import { GameState } from './story/state.js';
+import { EVENTS, Events } from './story/events.js';
 import { ITEMS } from './story/items.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
@@ -45,6 +46,7 @@ export class Game {
     for (const id in LAYOUT) this._build(id);
     this.outside = buildOutside();
     for (const e of houseEmitters()) this.emitters.set(e.id.split('/')[1], audio.addEmitter(e));
+    this.events = new Events(EVENTS, this); // last: they build things into a finished house
   }
 
   // ---- building ------------------------------------------------------------------------------------------------
@@ -104,11 +106,13 @@ export class Game {
   warm(id) {
     const s = this.spaces[id], scene = new THREE.Scene(), { pos: [x, y, z], yaw } = s.doors[0].spawn;
     scene.add(s.group);
-    const culled = []; // off-screen things too
+    const culled = [], hidden = []; // off-screen things too, and what is still waiting out of sight
+    s.group.traverse((o) => { if (!o.visible) { o.visible = true; hidden.push(o); } });
     s.group.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     this.camera.position.set(x, y + 1.5, z); this.camera.rotation.set(0, yaw, 0);
     this.ps1.render(scene, this.camera);
     for (const o of culled) o.frustumCulled = true;
+    for (const o of hidden) o.visible = false;
     scene.remove(s.group);
   }
 
@@ -193,6 +197,7 @@ export class Game {
   get space() { return this.spaces[this.spaceId]; }
 
   enter(id, spawn, moodSeconds = 0) {
+    this.events.stop();
     if (this.spaceId) this.scene.remove(this.space.group);
     this.spaceId = id;
     const s = this.space;
@@ -210,6 +215,7 @@ export class Game {
     if (this.mode !== 'play') return;
     const { to, style, locked } = this.spaces[spaceId].doors.find((d) => d.id === doorId).def;
     if (locked) { this.say(locked); return; }
+    this.events.stop();
     this.mode = 'door';
     this.ui.setPrompt(null);
     this.audio.play('door_open', {});
@@ -230,6 +236,7 @@ export class Game {
 
   /** Put the whole house into the state the save describes. */
   _restore() {
+    this.events.reset();
     for (const s of Object.values(LAYOUT)) for (const p of s.props) {
       const on = this.state.switches[p.id] ?? p.opts?.on;
       if (on !== undefined) this.setOn(p.id, on, { remember: false });
@@ -240,7 +247,7 @@ export class Game {
 
   /** On the way back to the title: the picture fades, and nothing in the house can be started or finished any more. */
   leave() {
-    this.mode = 'scene'; this.pose = null;
+    this.mode = 'scene'; this.pose = null; this.events.reset();
     this.timers = []; this.tweens = [];
   }
 
@@ -330,6 +337,7 @@ export class Game {
   _play(dt) {
     this.player.update(dt, this.input, this.space);
     if (this.input.pressed('journal')) { this.ui.setPrompt(null); this.ui.caption(null); this.onJournal?.(); return; }
+    this.events.update(dt);
     this._pick();
     if (this.target && this.input.pressed('interact')) { this.input.rumble(0.1, 40); Promise.resolve(this.target.action.run(this)).catch((e) => console.error(e)); }
   }
