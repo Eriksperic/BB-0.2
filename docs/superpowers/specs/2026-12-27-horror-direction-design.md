@@ -146,7 +146,7 @@ Once this is approved:
 
 Asked for by the owner after the first piece was built (27 December 2026). One game, two ways to play it:
 
-- **Exploration Mode**, the plain link: just the house, without horror, puzzles or story. The default, and what the public sees.
+- **Exploration Mode**, the plain link: just the house, without horror, puzzles or story. The notes you find and the short thoughts stay (owner). The default, and what the public sees.
 - **Story Mode**, with the keyword in the link (`?story`): everything in this document. Its journal is its own.
 - Whatever is added belongs to the story unless it is marked for exploring, so that nothing frightening slips into the other by mistake.
 - Later the title screen offers both, and the keyword goes.
