@@ -1,16 +1,9 @@
 // What stands round the house: the red cottage straight ahead of the porch, the well, the neighbours, the steps up to the front
 // door, and the apple tree that has lain down. Same directions as in outside.js; every one of them is where the air photograph has it.
 import { Shaper, PI, TAU, lerp, rand, dim } from '../props/shapes.js';
+import { groundY } from './terrain.js';
 
 const WHITE = 0xe4e0d8, GLASS = 0x2c3850, TILE = { tex: 'roof_tile' };
-
-/** How far down the ground is. It is flat behind the house, and falls away towards the road. Straight between z = -4, -8, -10 and -20. */
-const SLOPE = [[-4, 0], [-8, -0.35], [-10, -0.6], [-20, -1.2]];
-export function groundY(z) {
-  if (z >= SLOPE[0][0]) return 0;
-  for (let i = 1; i < SLOPE.length; i++) if (z >= SLOPE[i][0]) return lerp(SLOPE[i - 1][1], SLOPE[i][1], (z - SLOPE[i - 1][0]) / (SLOPE[i][0] - SLOPE[i - 1][0]));
-  return SLOPE.at(-1)[1];
-}
 
 /** A wall with a gable, on z = 0 facing +z. */
 const gable = (b, w, eave, ridge, o) => b.poly([[-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, eave, 0], [0, ridge, 0], [-w / 2, eave, 0]], o);
@@ -100,34 +93,34 @@ export function playhouse({ b }) {
     const run = w / 2 + 0.24, y0 = eave - 0.16, A = [[s * run, y0, front + 0.2], [s * run, y0, back - 0.2], [0, ridge, back - 0.2], [0, ridge, front + 0.2]], G = s > 0 ? A : [A[1], A[0], A[3], A[2]], len = Math.hypot(run, ridge - y0);
     b.face(G, { w: front - back + 0.4, h: len, seg: [6, 3], matrix: m, ...TILE, color: 0x7c6c54 }); b.face([G[1], G[0], G[3], G[2]].map(([x, y, z]) => [x, y - 0.07, z]), { w: 1, h: 1, matrix: m, color: K }); b.box({ size: [len, 0.15, 0.04], at: [(s * run) / 2, (y0 + ridge) / 2 - 0.12, front + 0.2], rot: [0, 0, -s * Math.atan2(ridge - y0, run)], matrix: m, color: K });
     for (let i = 0; i < 4; i++) b.box({ size: [0.025, 0.6, 0.13], at: [s * (w / 2 - 0.02), F + 0.02, face + 0.16 + i * 0.16], faces: 'xXzZ', matrix: m, color: dim(GREY, 0.8 + 0.3 * rand(i + s)) }); for (let i = 0; i < 3; i++) b.box({ size: [0.15, 0.6, 0.025], at: [s * (w / 2 - 0.13 - i * 0.17), F + 0.02, front - 0.04], faces: 'xXzZ', matrix: m, color: dim(GREY, 0.8 + 0.3 * rand(i * 3 + s)) });
-    b.box({ size: [0.09, 0.05, front - face], at: [s * (w / 2 - 0.02), F + 0.62, (front + face) / 2], faces: 'xXYZ', matrix: m, color: GREY }); b.box({ size: [0.5, 0.05, 0.09], at: [s * (w / 2 - 0.27), F + 0.62, front - 0.04], faces: 'xXYzZ', matrix: m, color: GREY });
+    b.box({ size: [0.09, 0.05, front - face], at: [s * (w / 2 - 0.02), F + 0.62, (front + face) / 2], faces: 'xXYZ', matrix: m, color: GREY }); b.box({ size: [0.5, 0.05, 0.09], at: [s * (w / 2 - 0.27), F + 0.623, front - 0.04], faces: 'xXYzZ', matrix: m, color: GREY });
   }
   b.box({ size: [0.78, 1.4, 0.03], at: [0, F, face + 0.015], faces: 'xXYZ', matrix: m, color: K }); b.box({ size: [0.62, 1.32, 0.02], at: [0, F + 0.01, face + 0.035], faces: 'xXYZ', matrix: m, color: 0x3c94d0 }); for (let i = 1; i < 5; i++) b.quad({ size: [0.62, 0.012], at: [0, F + i * 0.27, face + 0.058], matrix: m, color: 0x2c6ca0 });
   for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.75 * Math.sqrt(rand(i)), x = 17.55 + Math.cos(a) * r, z = -9.6 + Math.sin(a) * r * 0.8, y = 0.5 * (1 - r / 0.85), t = rand(i + 40) * TAU; b.quad({ size: [0.75, 0.05], at: [x, y, z], rot: [-0.7, t, 0.25 * (rand(i + 8) - 0.5)], doubleSide: true, color: dim(0x94603c, 0.7 + 0.5 * rand(i + 3)) }); } // twigs somebody raked together
 }
 
 /** The big red house next door, its grey roof bent once on the way up, and a smaller building by the road. */
-export function neighbours({ b, box, blob }) {
-  { const m = Shaper.matrix([33.4, 0, -10.4], [0, -0.644, 0]), l = 8.6, w = 5.8, wood = { tex: 'timber_red' }, P = [[w / 2 + 0.3, 2.75], [w / 2 - 0.75, 5.1], [0, 6.3]];
+export function neighbours({ b, blob }, stand) {
+  stand(33.4, -10.4, 3, () => { const m = Shaper.matrix([33.4, 0, -10.4], [0, -0.644, 0]), l = 8.6, w = 5.8, wood = { tex: 'timber_red' }, P = [[w / 2 + 0.3, 2.75], [w / 2 - 0.75, 5.1], [0, 6.3]];
     b.box({ size: [l, 3, w], at: [0, 0, 0], faces: 'xXzZ', matrix: m, ...wood });
     for (const s of [-1, 1]) {
       for (let i = 0; i < 2; i++) { const [[z0, y0], [z1, y1]] = [P[i], P[i + 1]], A = [[-l / 2 - 0.3, y0, s * z0], [l / 2 + 0.3, y0, s * z0], [l / 2 + 0.3, y1, s * z1], [-l / 2 - 0.3, y1, s * z1]]; b.face(s > 0 ? A : [A[1], A[0], A[3], A[2]], { w: l, h: Math.hypot(z1 - z0, y1 - y0), seg: [6, 2], matrix: m, tex: 'roof_corrugated', color: 0xc0b4ac }); }
       const e = [[s * l / 2, 3, w / 2], [s * l / 2, 3, -w / 2], [s * l / 2, 5.0, -w / 2 + 0.75], [s * l / 2, 6.2, 0], [s * l / 2, 5.0, w / 2 - 0.75]]; b.poly(s > 0 ? e : e.reverse(), { matrix: m, ...wood });
       const end = m.clone().multiply(Shaper.matrix([(s * l) / 2, 0, 0], [0, (s * PI) / 2, 0])); pane(b, 0, 3.5, 0.95, 1.2, 2, 3, end); for (const x of [-1.5, 1.5]) pane(b, x, 1.1, 1.0, 1.3, 2, 3, end);
     }
-    for (const x of [-2.9, 2.9]) pane(b, x, 1.1, 1.0, 1.3, 2, 3, m.clone().multiply(Shaper.matrix([0, 0, w / 2]))); b.box({ size: [0.7, 1.5, 0.6], at: [0.6, 5.6, 0], matrix: m, color: 0xa4583c }); }
-  for (const [x, z, r, w, h, l, roof] of [[29, -20.2, 0.5, 3, 2.3, 4.4, 0x7c7470]]) {
+    for (const x of [-2.9, 2.9]) pane(b, x, 1.1, 1.0, 1.3, 2, 3, m.clone().multiply(Shaper.matrix([0, 0, w / 2]))); b.box({ size: [0.7, 1.5, 0.6], at: [0.6, 5.6, 0], matrix: m, color: 0xa4583c });
+  });
+  for (const [x, z, r, w, h, l, roof] of [[29, -20.2, 0.5, 3, 2.3, 4.4, 0x7c7470]]) stand(x, z, 2, () => {
     const m = Shaper.matrix([x, 0, z], [0, r, 0]), up = h + w * 0.28; b.box({ size: [w, h, l], at: [0, 0, 0], faces: 'xXzZ', matrix: m, tex: 'timber_red' });
     for (const s of [-1, 1]) { b.box({ size: [w * 0.66, 0.07, l + 0.3], at: [s * w * 0.29, h + w * 0.1, 0], rot: [0, 0, -s * 0.5], matrix: m, color: roof }); const T = [[-w / 2, h, (s * l) / 2], [w / 2, h, (s * l) / 2], [0, up, (s * l) / 2]]; b.poly(s > 0 ? T : T.reverse(), { matrix: m, tex: 'timber_red' }); b.box({ size: [0.06, 0.07, 0.03], at: [0, up - 0.1, s * (l / 2 + 0.16)], matrix: m, color: WHITE }); }
-  }
-  blob(14.8, 1.0, -12.3, 1.7, 1.2, 0x8c9474, { cards: 9, card: 1.1 }); blob(18.6, 0.7, -13.8, 1.1, 0.8, 0xa08c74, { cards: 6, card: 0.9 });
-  box(4.4, 0.06, 8.6, 18.8, 0, -20.6, 0x74604c, { rot: [0, 0.75, 0] }); // a vegetable patch
+  });
+  stand(14.8, -12.3, 0, () => blob(14.8, 1.0, -12.3, 1.7, 1.2, 0x8c9474, { cards: 9, card: 1.1 })); stand(18.6, -13.8, 0, () => blob(18.6, 0.7, -13.8, 1.1, 0.8, 0xa08c74, { cards: 6, card: 0.9 }));
 }
 
 const FRONT = { x0: -10.05, x1: -6.7, mid: -8.35, z0: -8.32, z1: -10.0, floor: 0.32 };
 /** The steps up to the front door: a grey landing, white railings, a window box, and a tiled roof on three thin posts. */
 export function entrance({ b, box }) {
-  const { x0, x1, mid, z0, z1, floor: F } = FRONT, w = x1 - x0, cx = (x0 + x1) / 2, G = groundY(z1), y = 2.72, back = 3.12, Z = z1 - 0.25, GREY = 0x6c6c74, BROWN = 0x4c3830;
+  const { x0, x1, mid, z0, z1, floor: F } = FRONT, w = x1 - x0, cx = (x0 + x1) / 2, G = groundY(mid, z1), y = 2.72, back = 3.12, Z = z1 - 0.25, GREY = 0x6c6c74, BROWN = 0x4c3830;
   box(w, 0.26, z0 - z1, cx, F - 0.26, (z0 + z1) / 2, GREY, { faces: 'xXyYzZ' }); box(0.35, F - 0.26 - G + 0.1, 0.35, x0 + 0.25, G - 0.1, z1 + 0.22, GREY); box(0.35, F - 0.26 - G + 0.1, 0.35, mid - 0.1, G - 0.1, z1 + 0.22, GREY);
   const Q = [[x0 - 0.25, y, Z], [x1 + 0.25, y, Z], [x1 + 0.25, back, z0], [x0 - 0.25, back, z0]]; b.face([Q[1], Q[0], Q[3], Q[2]], { w: w + 0.5, h: 2, seg: [6, 3], tex: 'roof_tile' }); b.face(Q.map(([x, h, z]) => [x, h - 0.12, z]), { w, h: 2, seg: [6, 3], color: 0xb8b4ac, shade: (p) => 0.86 + 0.14 * Math.sign(Math.sin(p.z * 9)) });
   box(w + 0.54, 0.2, 0.05, cx, y - 0.16, Z - 0.03, WHITE); for (const x of [x0 - 0.27, x1 + 0.27]) b.face([[x, y - 0.16, Z], [x, back - 0.16, z0], [x, back + 0.02, z0], [x, y + 0.02, Z]], { w: 2, h: 0.18, doubleSide: true, color: WHITE });
@@ -137,7 +130,7 @@ export function entrance({ b, box }) {
     b.tube([at(0, 0.9), at(1, 0.9)], 0.045, { sides: 4, color: WHITE });
   };
   fence([mid, F, z1 + 0.07], [x0, F, z1 + 0.07], 11); fence([x0, F, z1 + 0.07], [x0, F, z0], 10); fence([x1, F, z1 + 0.07], [x1, F, z0], 10);
-  const foot = z1 - 1.35, H = groundY(foot); for (const x of [mid, x1]) { fence([x, F, z1 + 0.02], [x, H + 0.05, foot], 9); b.box({ size: [0.09, 0.95, 0.09], at: [x, H, foot - 0.04], color: BROWN }); b.tube([[x, F - 0.06, z1], [x, H, foot]], 0.07, { sides: 4, color: BROWN }); }
+  const foot = z1 - 1.35, H = groundY(mid, foot); for (const x of [mid, x1]) { fence([x, F, z1 + 0.02], [x, H + 0.05, foot], 9); b.box({ size: [0.09, 0.95, 0.09], at: [x, H, foot - 0.04], color: BROWN }); b.tube([[x, F - 0.06, z1], [x, H, foot]], 0.07, { sides: 4, color: BROWN }); }
   for (let i = 1; i < 6; i++) { const t = i / 6; box(x1 - mid - 0.12, 0.05, 0.27, (x1 + mid) / 2, lerp(F, H, t), lerp(z1, foot, t) - 0.05, BROWN); }
   box(1.1, 0.16, 0.18, (mid + x0) / 2 - 0.05, F + 0.72, z1 - 0.06, 0x1c1c24); for (let i = 0; i < 5; i++) b.quad({ size: [0.24, 0.2], at: [-8.75 - i * 0.24, F + 0.95, z1 - 0.06 + 0.01 * i], rot: [0, i, 0], tex: 'leaf_spray', uv: 'fit', alphaTest: 0.5, doubleSide: true, color: i % 2 ? 0xb890e0 : 0x9ca888 });
 }

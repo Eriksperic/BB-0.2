@@ -201,6 +201,7 @@ test('no two surfaces share a plane where they overlap (z-fighting)', () => {
         a.fromBufferAttribute(pos, idx.getX(i)).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(pos, idx.getX(i + 1)).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(pos, idx.getX(i + 2)).applyMatrix4(o.matrixWorld);
         n.subVectors(b, a).cross(c.clone().sub(a)); if (n.length() < 1e-9) continue; n.normalize();
         const ax = Math.abs(n.x) > 0.99 ? 'x' : Math.abs(n.y) > 0.99 ? 'y' : Math.abs(n.z) > 0.99 ? 'z' : null; if (!ax) continue;
+        if (o.parent.name === 'garden' && Math.max(Math.abs(b[ax] - a[ax]), Math.abs(c[ax] - a[ax])) > 0.002) continue; // land slopes: only what is truly level can share a plane
         const [u, v] = ax === 'x' ? ['y', 'z'] : ax === 'y' ? ['x', 'z'] : ['x', 'y'];
         const tri = [[a[u], a[v]], [b[u], b[v]], [c[u], c[v]]]; if (area(tri) < 0) tri.reverse();
         const key = `${ax}${Math.sign(n[ax])}`; if (!planes.has(key)) planes.set(key, []);

@@ -37,4 +37,4 @@ node tools/audio-check.mjs    # renders and measures every sound (slow; --fast)
 - `CLAUDE.md`: status, decisions and pitfalls, for picking the work up again
 - `docs/superpowers/`: design and plan
 
-Third-party: three.js (MIT), DotGothic16 and a face derived from Nanum Pen Script (OFL). Licences sit next to the files.
+Terrain and tree data: © Lantmäteriet, CC BY 4.0, processed. Third-party: three.js (MIT), DotGothic16 and a face derived from Nanum Pen Script (OFL). Licences sit next to the files.

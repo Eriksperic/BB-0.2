@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { Shaper, PI, TAU, lerp, smooth, rand, dim } from '../props/shapes.js';
 import { LightRig } from '../ps1/material.js';
-import { cottage, entrance, groundY, ironwork, leaningTree, neighbours, stone, well, pearTree, engine, playhouse } from './outbuildings.js';
+import { groundY, TREES } from './terrain.js';
+import { cottage, entrance, ironwork, leaningTree, neighbours, stone, well, pearTree, engine, playhouse } from './outbuildings.js';
 
 const EYE = [26.9, 6.6, 10.25], YAW = 1.46, PITCH = -0.122, FOCAL = 1756, WIDE = 59.3; // the photograph is 2000 x 923; WIDE is degrees across
 const L = 13.65, W = 8.25, EAVE = 3.17, RIDGE = 5.0, OUT = 0.47, SIDE = 0.37, MID = -W / 2;
@@ -49,14 +50,44 @@ function ground({ b, fine, keep }) {
     const [x0, x1, z0, z1] = [xs[i], xs[i + 1], zs[j], zs[j + 1]], x = (x0 + x1) / 2, z = (z0 + z1) / 2;
     if (near && (Math.hypot(x - DOME[0], z - DOME[1]) > 48 || !keep(x, z) || (x < 0 && z < -1 && z > -8))) continue; // not to be seen from any window
     const field = z < roadAt(x) - 6, under = smooth(12, 15, z + 0.12 * x) * smooth(16, 8, x);
-    b.face([[x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0]], { w: x1 - x0, h: z1 - z0, tex: field ? 'grass_field' : 'grass_lawn', uvRect: [x0 / 2.2, -z1 / 2.2, x1 / 2.2, -z0 / 2.2], color: field ? 0xffffff : 0xe0e8c8, shade: (p) => (0.86 + 0.14 * Math.sin(p.x * 0.7 + Math.sin(p.z * 0.5) * 2)) * (1 - 0.6 * under) });
+    b.face([[x0, groundY(x0, z1), z1], [x1, groundY(x1, z1), z1], [x1, groundY(x1, z0), z0], [x0, groundY(x0, z0), z0]], { w: x1 - x0, h: z1 - z0, tex: field ? 'grass_field' : 'grass_lawn', uvRect: [x0 / 2.2, -z1 / 2.2, x1 / 2.2, -z0 / 2.2], color: field ? 0xffffff : 0xe0e8c8, shade: (p) => (0.86 + 0.14 * Math.sin(p.x * 0.7 + Math.sin(p.z * 0.5) * 2)) * (1 - 0.6 * under) });
   }
 }
 
-/** Everything put down so far follows the ground as it falls towards the road. What belongs to the house is built afterwards, and stays level. */
+/** Everything put down so far is laid on the land, point by point: for what is small, flat or growing. */
 function settle({ b, crowns }) {
-  for (const { pos } of b.batches.values()) for (let i = 0; i < pos.length; i += 3) pos[i + 1] += groundY(pos[i + 2]);
-  for (const c of crowns) c[1] += groundY(c[2]);
+  for (const { pos } of b.batches.values()) for (let i = 0; i < pos.length; i += 3) pos[i + 1] += groundY(pos[i], pos[i + 2]);
+  for (const c of crowns) c[1] += groundY(c[0], c[2]);
+}
+
+/** What must stay upright: built as if on level ground, then set down where the land is lowest within r of [x, z]. */
+function standing({ b, crowns }, x, z, r, build) {
+  const from = new Map([...b.batches.values()].map((batch) => [batch, batch.pos.length])), n = crowns.length;
+  build();
+  const h = Math.min(...[[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([i, j]) => groundY(x + i, z + j)));
+  for (const batch of b.batches.values()) for (let i = (from.get(batch) ?? 0) + 1; i < batch.pos.length; i += 3) batch.pos[i] += h;
+  for (const c of crowns.slice(n)) c[1] += h;
+}
+
+/** The cottage, and, for whoever can see that far, what stands on the road side. */
+function buildings(p, road) {
+  const stand = (x, z, r, build) => standing(p, x, z, r, build);
+  stand(17.4, 9.65, 2, () => cottage(p));
+  if (!road) return;
+  neighbours(p, stand); stand(12.6, -7.25, 1, () => well(p)); stand(14.75, -8.4, 0, () => pearTree(p)); stand(16.6, -7.2, 1, () => engine(p)); stand(20.2, -10.8, 1.2, () => playhouse(p));
+}
+
+const BUILT = [[17.4, 9.65, 4], [12.6, -7.25, 2.5], [16.6, -7.2, 2], [20.2, -10.8, 3], [33.4, -10.4, 6], [29, -20.2, 4]]; // where no tree can have stood
+/** The trees round about, each where it stood. `near` says which are worth drawing. */
+function woods(p, near) {
+  TREES.forEach(([x, z, h, r, conifer], i) => {
+    if (!near(x, z) || !p.keep(x, z) || Math.abs(z - roadAt(x) + 3) < 4 || BUILT.some(([a, c, d]) => Math.hypot(x - a, z - c) < d)) return;
+    standing(p, x, z, 0, () => {
+      p.b.tube([[x, -0.3, z], [x, h * 0.55, z]], lerp(0.08, 0.2, h / 24), { sides: 3, color: conifer ? 0x4c4038 : 0x6c645c, caps: false });
+      if (conifer) p.b.lathe([[0, h * 0.2], [r * 1.1, h * 0.25], [r * 0.45, h * 0.6], [r * 0.6, h * 0.62], [0, h]], { sides: 6, at: [x, 0, z], phase: i, tex: 'leaf_mass', color: 0x7c9c84 });
+      else { const ry = Math.min(h * 0.32, r * 1.5); p.blob(x, h - ry, z, r, ry, [0x9cac84, 0xb0bc84, 0x8ca47c, 0xa8a878][i % 4], { sides: 6, rings: 4, cards: 4, card: r * 0.9 }, i); }
+    });
+  });
 }
 
 // ---- the house, from outside
@@ -120,10 +151,10 @@ function yard({ b, box }) {
 // ---- the side the living room and the front door are on: a path, fruit trees, the road, and then fields
 function front(p) {
   const { b, box, blob, tree, fine } = p, strip = (from, to, wide, y, color, n, o = {}) => { // a flat band along the ground, wide on either side of the line
-    const dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), nx = (-dz / l) * wide, nz = (dx / l) * wide; b.face([[from[0] + nx, y, from[1] + nz], [to[0] + nx, y, to[1] + nz], [to[0] - nx, y, to[1] - nz], [from[0] - nx, y, from[1] - nz]], { w: l, h: wide * 2, seg: [n, 1], color, shade: (q) => 0.88 + 0.12 * Math.sin(q.x * 3.1 + q.z * 2.3), ...o });
+    const dx = to[0] - from[0], dz = to[1] - from[1], l = Math.hypot(dx, dz), nx = (-dz / l) * wide, nz = (dx / l) * wide; b.face([[from[0] + nx, y, from[1] + nz], [to[0] + nx, y, to[1] + nz], [to[0] - nx, y, to[1] - nz], [from[0] - nx, y, from[1] - nz]], { w: l, h: wide * 2, seg: [n, Math.ceil(wide * 2)], color, shade: (q) => 0.88 + 0.12 * Math.sin(q.x * 3.1 + q.z * 2.3), ...o });
   };
-  const x0 = -44, x1 = 36, mid = (x) => roadAt(x) - 3; strip([x0, mid(x0)], [x1, mid(x1)], 3, 0.08, 0xa0989c, 20);
-  for (const e of [0.35, 5.65]) for (let x = x0; x < x1; x += 3) strip([x, roadAt(x) - e], [x + 1.4, roadAt(x + 1.4) - e], 0.07, 0.1, 0xe8e4e0, 1); // broken lines along both edges
+  const x0 = -44, x1 = 36, mid = (x) => roadAt(x) - 3; strip([x0, mid(x0)], [x1, mid(x1)], 3, 0.12, 0xa0989c, 40);
+  for (const e of [0.35, 5.65]) for (let x = x0; x < x1; x += 3) strip([x, roadAt(x) - e], [x + 1.4, roadAt(x + 1.4) - e], 0.07, 0.15, 0xe8e4e0, 1); // broken lines along both edges
   strip([-7.4, -10.3], [-7.9, -24.2], 0.85, 0.05, 0xb89c90, 12); for (const s of [-1, 1]) strip([-7.4 + s * 0.95, -10.8], [-7.9 + s * 0.95, -24], 0.1, 0.07, 0x7c5c50, 10); // from the front door to the road
   for (let i = 0; i < 9; i++) { const t = i / 8, x = lerp(-9.6, -19, t); b.box({ size: [i > 4 ? 0.6 : 1.35, 0.085, 1.2], at: [x, 0.01 + i * 0.006 + (i > 4 ? 0.05 * (i - 4) : 0), -10.4 + 3.2 * t * t], rot: [0, 0.35 * t, 0], color: 0xd0ccc0 }); } // pale stones round the corner, and a few steps
   const phlox = (x, z, r) => { for (let i = 0; i < 26; i++) { const a = i * 2.4, k = r * 0.97 * Math.sqrt((i + 0.5) / 26), s = 0.2 + 0.14 * rand(i); b.quad({ size: [s, s * 0.8], at: [x + Math.sin(a) * k, 0.17 + 0.27 * Math.sqrt(1 - (k / r) ** 2), z + Math.cos(a) * k], rot: [-PI / 2 + 0.35 * rand(i + 4), 0, i], color: dim(i % 4 ? 0xf078e4 : 0xffa0f0, 0.62 + 0.3 * rand(i + z)) }); } };
@@ -134,8 +165,7 @@ function front(p) {
   blob(-9.2, 0.25, -11.7, 0.42, 0.38, 0xa88864, { sides: 6, rings: 3, cards: 6, card: 0.5 }); // last year's grass, tied up
   for (const [x, z, r] of [[-13.2, -14, 0.4], [-15.8, -13.7, 0.4]]) { b.cylinder({ r, h: 0.09, sides: 9, at: [x, 0, z], color: 0x6c4c40 }); blob(x, 0.22, z, r * 0.7, 0.25, 0xa0a880, { sides: 6, rings: 3, cards: 3, card: 0.45 }); } // round flower beds
   for (let i = 0; i < 7; i++) if (i !== 4) blob(-0.4 + i * 1.35, 0.7, -13.4 + 0.5 * Math.sin(i * 2), 0.95, 0.75 + 0.35 * rand(i + 4), 0x7c9874, { cards: 6, card: 0.9 }); // a hedge that lost one of its bushes
-  if (fine > 0.5) return; // the rest is out of the title picture
-  neighbours(p); well(p); pearTree(p); engine(p); playhouse(p);
+  if (fine <= 0.5) box(4.4, 0.06, 8.6, 18.8, 0, -20.6, 0x74604c, { rot: [0, 0.75, 0], seg: 1.5 }); // a vegetable patch
 }
 
 // ---- trees and bushes, each where the photograph has it
@@ -146,14 +176,10 @@ const BUSHES = [ // px, py, half width and half height in pixels, metres away, c
 ];
 const EDGE = [[14, 20], [9, 22], [3, 21], [-3, 20], [-9, 19], [-15, 18], [-21, 16], [-27, 12], [-31, 6], [-33, 0], [-33, -6], [-32, -12], [-30, -17], [-28, -22]]; // where the forest starts
 function plants(p) {
-  const { b, blob, tree, spruce, fine } = p;
+  const { b, blob, fine } = p;
   for (const [px, py, w, h, d, color, gold] of BUSHES) { const [x, y, z] = seen(px, py, d), k = d / FOCAL; blob(x, y, z, w * k, h * k, color, { gold: !!gold, cards: 13, card: Math.min(1.5, 0.45 + w * k * 0.5) }); if (y > 2.5 && p.keep(x, z)) b.tube([[x, 0, z], [x + 0.1, y, z]], 0.07, { sides: 4, color: 0x5c5048, caps: false }); }
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; blob(-2.7 + Math.sin(a) * 1.0, 0.75 + 0.22 * (i % 3), 9.7 + Math.cos(a) * 0.95, 1.05, 0.62, 0x7ca484, { cards: 8, card: 0.9 }); } // a juniper, wider than it is high
-  EDGE.forEach(([x, z], i) => {
-    const h = lerp(20, 12, smooth(9, 13, i)) * (0.9 + 0.25 * rand(i + 3)), birch = i % 3 === 1;
-    tree(x, z, h, 3.4 + rand(i), [0x9cac84, 0xb0bc84, 0x8ca47c, 0xa8a878][i % 4], { trunk: birch ? 0xc8c8c0 : 0x74685c, thick: birch ? 0.7 : 1, n: fine > 0.5 ? 5 : 4 });
-    if (fine > 0.5) tree(x * 1.13 - 2, z * 1.1 + 5, h * 1.05, 4, 0x788c6c, { n: 4, from: 0.3 }); blob(x * 0.95 + rand(i) * 2, 0.9, z * 0.95 - 0.6, 2.1 + rand(i + 1), 1.5 + 1.6 * rand(i + 2), [0xa0b890, 0xb8c498, 0x8ca884][i % 3], { cards: 7, card: 1.5 }); if (i % 2) spruce(x * 1.04 - 1, z * 1.04 + 3, h * 0.62, 2.3);
-  });
+  EDGE.forEach(([x, z], i) => blob(x * 0.95 + rand(i) * 2, 0.9, z * 0.95 - 0.6, 2.1 + rand(i + 1), 1.5 + 1.6 * rand(i + 2), [0xa0b890, 0xb8c498, 0x8ca884][i % 3], { cards: 7, card: 1.5 })); // undergrowth
   // behind them it is only dark
   for (let i = 0; i + 1 < EDGE.length; i++) { const [P, Q] = [EDGE[i], EDGE[i + 1]].map(([x, z]) => [x * 1.16 - 2, z * 1.16 + 4]), top = (j) => (j > 11 ? 9 : j > 10 ? 12 : 17); b.face([[P[0], 0, P[1]], [Q[0], 0, Q[1]], [Q[0], top(i + 1), Q[1]], [P[0], top(i), P[1]]], { w: 7, h: 17, seg: [2, 3], doubleSide: true, tex: 'leaf_mass', color: 0x788878 }); }
   // the big pine and its neighbours, close by on the left
@@ -165,7 +191,7 @@ function plants(p) {
   const tx = 8.3, tz = -3.1, S = 1.3, across = [Math.cos(1.1), -Math.sin(1.1)], at = (s, y, t = 0) => [tx + (across[0] * s + Math.sin(1.1) * t) * S, y * S, tz + (across[1] * s + Math.cos(1.1) * t) * S];
   for (const P of [[at(0, 0), at(-0.1, 0.7), at(-0.9, 1.4), at(-2, 1.9)], [at(-0.1, 0.65), at(0.6, 1.3), at(2, 1.7), at(3, 1.8)], [at(-0.1, 0.7), at(0.1, 1.7), at(0.3, 2.6)], [at(-0.05, 0.7), at(0.5, 1.1, 0.8), at(0.7, 1.7, 1.7)], [at(-0.1, 0.7), at(-0.5, 1.2, -0.7), at(-0.7, 1.9, -1.5)]]) b.tube(P, (t) => lerp(0.2, 0.07, t), { sides: 6, color: 0x6c5c50, caps: false });
   for (const [s, y, t, r, ry] of [[-2.1, 1.6, 0.1, 0.95, 0.75], [-1.4, 2.1, -0.4, 1.0, 0.8], [-1.1, 1.35, 0.5, 0.9, 0.7], [-0.3, 2.3, 0.1, 1.05, 0.8], [0.2, 1.65, 0.7, 1.0, 0.75], [0.8, 2.35, -0.3, 0.95, 0.75], [1.5, 1.95, 0.3, 1.05, 0.85], [2.4, 1.75, 0, 1.0, 0.75], [2.95, 1.45, 0.2, 0.75, 0.6]]) blob(...at(s, y, t), r * S, ry * S, s < 0 ? 0xb4c89c : 0xa8c08c, { cards: 13, card: 0.95 });
-  for (let i = 0; i < Math.round(130 * lerp(0.4, 1, fine)); i++) { const x = lerp(2, 13, rand(i)), z = lerp(-6, 9, rand(i + 200) ** 1.4); if (x > PORCH.x || z > 0.5) b.quad({ size: [0.1, 0.07], at: [x, 0.02, z], rot: [-PI / 2, 0, rand(i + 50) * 6], color: i % 3 ? 0xe0c860 : 0xc89848 }); }
+  for (let i = 0; i < Math.round(130 * lerp(0.4, 1, fine)); i++) { const x = lerp(2, 13, rand(i)), z = lerp(-6, 9, rand(i + 200) ** 1.4); if (x > PORCH.x || z > 0.5) b.quad({ size: [0.1, 0.07], at: [x, 0.06, z], rot: [-PI / 2, 0, rand(i + 50) * 6], color: i % 3 ? 0xe0c860 : 0xc89848 }); }
 }
 
 const SKY = (v, u = 0) => { const t = Math.min(1, v ** 1.2 * 1.7), streak = 0.05 * Math.max(0, Math.sin(v * 26 + u * 5)) * (1 - v), m = (a, c) => Math.round(255 * Math.min(1, lerp(a, c, t) + streak)); return (m(0.2, 0.035) << 16) | (m(0.26, 0.05) << 8) | m(0.42, 0.14); };
@@ -175,10 +201,12 @@ const still = (o) => o.traverse((m) => { m.matrixAutoUpdate = false; m.updateMat
 /** The title picture: the whole house, from where the photograph was taken. */
 export function buildOutside() {
   const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 34, fogFar: 190 }), p = plot(rig, [EYE[0], EYE[2]], 1), sky = new Shaper(rig), { b, tree, blob } = p;
-  ground(p); yard(p); plants(p); front(p); settle(p); house(p); porch(p); entrance(p);
+  yard(p); plants(p); front(p);
   for (const [px, py, d, w, c] of [[1545, 70, 64, 3, 0x88a07c], [1640, 165, 64, 3.6, 0xb09878], [1715, 205, 66, 3.6, 0xa89c78], [1775, 235, 86, 4, 0x98a47c], [1850, 262, 82, 5, 0x98ac84], [1905, 285, 80, 5, 0xa4ac84], [1965, 270, 78, 5, 0x8ca47c], [2030, 280, 74, 5, 0x98a87c]]) { const [x, h, z] = seen(px, py, d); tree(x, z, h, w, c, { from: 0.2, n: 5 }); }
   for (let i = 0; i < 12; i++) { const [x, , z] = seen(1700 + i * 34, 461, 90 + 3 * rand(i)); blob(x, 1.4, z, 2.8, 2 + rand(i), 0x8c9c74, { sides: 6, rings: 3, cards: 2, card: 2 }); } // the hedge beyond the field
   for (let i = 0; i < 12; i++) { const q = seen(1300 + i * 75, 238, 135), r = seen(1375 + i * 75, 238, 135); b.face([[q[0], 0, q[2]], [r[0], 0, r[2]], [r[0], q[1], r[2]], [q[0], q[1], q[2]]], { w: 1, h: 1, tex: 'tree_line', uvRect: [i * 0.5, 0, i * 0.5 + 0.5, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
+  settle(p); ground(p); house(p); porch(p); entrance(p);
+  woods(p, (x, z) => Math.hypot(x - EYE[0], z - EYE[2]) > 14);
   const heaven = (a, y) => [EYE[0] - Math.sin(a) * 190, y, EYE[2] - Math.cos(a) * 190], span = 1.5;
   sky.surf(20, 9, (u, v) => heaven(YAW + span - u * span * 2, lerp(-6, 150, v ** 1.6)), { w: 1, h: 1, ...GLOW, color: (u, v) => SKY(v, u) });
   for (let i = 0; i < 170; i++) { const a = YAW + (rand(i) - 0.5) * 2.2, [x, , z] = heaven(a, 0), y = 9 + 75 * rand(i + 300) ** 2.2, s = 0.4 + 0.3 * rand(i + 90) ** 5; sky.quad({ size: [s, s], at: [lerp(EYE[0], x, 0.96), y, lerp(EYE[2], z, 0.96)], rot: [0, a, 0], ...GLOW, color: dim([0xe8ecff, 0xffffff, 0xfff0dc][i % 3], 0.35 + 0.65 * rand(i + 40)) }); }
@@ -207,13 +235,12 @@ export function gardenView(kind = 'kitchen') {
   const road = kind === 'living';
   if (!views[kind]) {
     const rig = new LightRig({ ambient: 0xffffff, fogColor: 0x18203a, fogNear: 14, fogFar: 75 }), p = plot(rig, [-3, road ? -5 : 0], 0, road ? (x, z) => x > -2 || z < -8 : (x, z) => z > -3), sky = new Shaper(rig), C = DOME, R = 48, around = (a, r = R) => [C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r];
-    ground(p); yard(p); plants(p); cottage(p); if (road) { front(p); ironwork(p); }
-    for (const [x, z, h, c] of [[25, 14.5, 15, 0xb0b87c], [28, 9.5, 17, 0x8ca47c], [27, 4.5, 14, 0xb8c484], [30.5, 0, 15, 0x98ac84], [21, 18.5, 14, 0x8ca47c], [23, 11.5, 11, 0x98ac74], [25, 6.5, 12, 0xa8b87c]]) p.tree(x, z, h, 3.4, c, { from: 0.3, n: 3 }); // the wood begins again behind the cottage
-    for (const [x, z, r, c] of [[23.5, 14, 2.2, 0xc8d084], [25, 11, 2.4, 0xa8bc7c], [24.5, 5.5, 2.3, 0xd0d088], [26.5, 2, 2.4, 0xa0b880], [21, 16.5, 2.2, 0xb0c084], [28, 7.5, 3.4, 0x90ac78]]) p.blob(x, r * 0.95, z, r, r * 1.15, c, { cards: 10, card: 1.5 }); // young birch and hazel under it
-    settle(p); porch(p); if (road) entrance(p);
+    yard(p); plants(p); if (road) { front(p); ironwork(p); }
+    settle(p); ground(p); buildings(p, road); porch(p); if (road) entrance(p);
+    woods(p, (x, z) => Math.hypot(x - DOME[0], z - DOME[1]) < 44);
     const [from, to] = road ? [-0.1, 5.1] : [-1.6, 2], n = 14, high = (a) => (a > 2.4 ? 3.6 : 7); // low beyond the fields
-    for (let i = 0; i < n; i++) { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n), [x0, z0] = around(c, R - 2), [x1, z1] = around(a, R - 2); p.b.face([[x0, 0, z0], [x1, 0, z1], [x1, high((a + c) / 2), z1], [x0, high((a + c) / 2), z0]], { w: 1, h: 1, doubleSide: true, tex: 'tree_line', uvRect: [i * 0.6, 0, i * 0.6 + 0.6, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
-    sky.surf(16, 6, (u, v) => { const e = 1.5 * v ** 1.5, [x, z] = around(lerp(to, from, u), R * Math.cos(e)); return [x, R * Math.sin(e) - 1, z]; }, { w: 1, h: 1, ...GLOW, doubleSide: true, color: (u, v) => SKY(v, u) });
+    for (let i = 0; i < n; i++) { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n), [x0, z0] = around(c, R - 2), [x1, z1] = around(a, R - 2); p.b.face([[x0, -5, z0], [x1, -5, z1], [x1, high((a + c) / 2), z1], [x0, high((a + c) / 2), z0]], { w: 1, h: 1, doubleSide: true, tex: 'tree_line', uvRect: [i * 0.6, 0, i * 0.6 + 0.6, 1], alphaTest: 0.5, color: 0xa8bca4 }); }
+    sky.surf(16, 6, (u, v) => { const e = 1.5 * v ** 1.5, [x, z] = around(lerp(to, from, u), R * Math.cos(e)); return [x, R * Math.sin(e) - (v ? 1 : 5), z]; }, { w: 1, h: 1, ...GLOW, doubleSide: true, color: (u, v) => SKY(v, u) });
     for (let i = 0; i < 90; i++) { const a = lerp(from, to, rand(i)), e = 0.13 + 0.7 * rand(i + 300) ** 1.5, [x, z] = around(a, (R - 1) * Math.cos(e)), s = 0.12 + 0.12 * rand(i + 9) ** 4; sky.quad({ size: [s, s], at: [x, (R - 1) * Math.sin(e), z], rot: [0, a + PI, 0], ...GLOW, color: dim(0xe8ecff, 0.4 + 0.6 * rand(i + 40)) }); }
     const land = p.b.build(); moonlight(land, p.crowns, { moon: road ? [-0.25, 0.8, 0.4] : [-0.3, 0.8, -0.42], light: [0.6, 0.8, 1.15], night: [0.13, 0.175, 0.31] });
     views[kind] = [...sky.build().children, ...land.children];
