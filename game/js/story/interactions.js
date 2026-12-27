@@ -30,11 +30,17 @@ const tap = (id) => appliance(id, 'the tap', 'faucet_squeak', async (g, on) => {
 
 const LAMP = ['lamp_on', 'lamp_off']; // the recorded button: the wall switches for the ceiling lamps, but not in the bathroom or the smaller bedroom
 
-/** One drawer of a piece of furniture, by 'prop/part'. The slide takes as long as its sound. */
-const drawer = (id) => ({
-  verb: (g) => (g.isOpen(id) ? 'Close' : 'Open'), label: 'the drawer', priority: 0.1, slides: true,
-  run: (g) => { const open = !g.isOpen(id); g.audio.play(open ? 'drawer_out' : 'drawer_in', { position: g.worldPos(id) }); g.setOpen(id, open, 0.85); },
-});
+/**
+ * One drawer of a piece of furniture, by 'prop/part'. The slide takes as long as its sound. `item` and `name`: something
+ * lying in it, which is offered before the drawer can be shut again, because it is easily overlooked from where you stand.
+ */
+const drawer = (id, item = null, name = '') => {
+  const holds = (g) => item && g.isOpen(id) && !g.state.carries(item);
+  return {
+    verb: (g) => (holds(g) ? 'Take' : g.isOpen(id) ? 'Close' : 'Open'), label: (g) => (holds(g) ? name : 'the drawer'), priority: 0.1, slides: true,
+    run: (g) => { if (holds(g)) return g.take(item); const open = !g.isOpen(id); g.audio.play(open ? 'drawer_out' : 'drawer_in', { position: g.worldPos(id) }); g.setOpen(id, open, 0.85); },
+  };
+};
 
 /** Something lying in an open drawer, or anywhere else, that can be carried. */
 const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => !g.state.carries(id) && g.isOpen(within), run: (g) => g.take(id) });
@@ -55,7 +61,7 @@ export const PROP_ACTIONS = {
   old_cat: remark('the cat', 'I think it was facing the other way.', { priority: 0.5 }),
   old_poster: remark('the poster', 'I was never there. I remember how loud it was.'),
   old_sideboard: remark('the screen', 'It is off. It is still warm.'),
-  'old_sideboard/drawer_0': drawer('old_sideboard/drawer_0'), 'old_sideboard/drawer_1': drawer('old_sideboard/drawer_1'), 'old_sideboard/drawer_2': drawer('old_sideboard/drawer_2'),
+  'old_sideboard/drawer_0': drawer('old_sideboard/drawer_0'), 'old_sideboard/drawer_1': drawer('old_sideboard/drawer_1', 'dog_whistle', 'the whistle'), 'old_sideboard/drawer_2': drawer('old_sideboard/drawer_2'),
   'old_sideboard/whistle': takeable('dog_whistle', 'the whistle', 'old_sideboard/drawer_1'),
   old_pantry: remark('the shelves', 'Enough for a long winter.'),
   old_chair_b: remark('the jacket', 'Somebody will be back for it.'),

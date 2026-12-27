@@ -106,13 +106,13 @@ const scenarios = {
     await page.use('old_coats'); await page.sleep(1500); check(await has(page, 'old_coats'), 'coats');
     await page.use('old_table'); await page.sleep(1500); check(await has(page, 'old_kitchen'), 'the other kitchen'); await page.sleep(3000); await page.shot('old_table');
     for (const id of ['old_fridge', 'old_clock', 'old_cat', 'old_poster', 'old_sideboard', 'old_chair_b', 'old_portrait_b', 'old_dresser', 'old_ball']) { await page.use(id); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), id); }
+    await page.evaluate(() => { game.state.take('dog_whistle'); game._restore(); }); // an empty drawer, like the others
     for (const i of [0, 1, 2]) { // the drawers under the screen: out, all the way, and in again
       const id = `old_sideboard/drawer_${i}`, at = () => page.evaluate((d) => ({ level: game._openLevel?.[d] ?? 0, verb: game._verb, target: game.target?.id, others: Object.entries(game._openLevel ?? {}).filter(([k, v]) => k !== d && v > 0).length }), id);
       await page.use(id); await page.sleep(350); const part = (await at()).level; await page.sleep(1000); const out = await at(); if (i === 1) await page.shot('old_drawer');
       check(part > 0 && part < 1 && out.level === 1 && out.others === 0, `drawer ${i} slides out (${part.toFixed(2)} on the way)`); check(out.target === id && out.verb === 'Close', `drawer ${i} can be closed from where you stand (${out.target}, ${out.verb})`);
       await page.tap('KeyE'); await page.sleep(1300); check((await at()).level === 0, `drawer ${i} slides in`);
     }
-    await page.evaluate(() => { game.state.take('dog_whistle'); game._restore(); });
     const lost = await page.evaluate(() => { // from everywhere one can stand: whichever drawer E would open, the same look closes it again
       const g = game, bad = []; let tried = 0; const doors = {};
       for (let x = 0.75; x < 1.6; x += 0.2) for (let z = 0.7; z < 2.4; z += 0.2) for (let yaw = 0.7; yaw < 2.5; yaw += 0.12) for (let pitch = -1; pitch < -0.2; pitch += 0.1) {
@@ -132,6 +132,16 @@ const scenarios = {
     const page = await open(), id = 'old_sideboard/whistle', kitchen = () => page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.start(); await kitchen();
     check((await page.face(id)).err !== undefined, 'a whistle in a shut drawer cannot be taken');
     await page.use('old_sideboard/drawer_1'); await page.sleep(1300); await page.shot('whistle_drawer'); await page.evaluate(async () => { (await import('/game/js/ps1/material.js')).globals.uWobble.value = 4; }); await page.waitForTimeout(200); await page.shot('whistle_drawer_jitter');
+    const missed = await page.evaluate(() => { // from everywhere one can stand: the look that opened the drawer finds the whistle
+      const g = game, prop = g.prop('old_sideboard').userData, bad = []; let tried = 0;
+      for (let x = 0.75; x < 1.6; x += 0.2) for (let z = 0.7; z < 2.4; z += 0.2) for (let yaw = 0.7; yaw < 2.5; yaw += 0.12) for (let pitch = -1; pitch < -0.2; pitch += 0.1) {
+        g.openState.set('old_sideboard/drawer_1', false); prop.set('drawer_1', 0); g.camera.position.set(x, 1.55, z); g.camera.rotation.set(pitch, yaw, 0); g.camera.updateMatrixWorld(true); g._pick(); if (g.target?.id !== 'old_sideboard/drawer_1') continue;
+        g.openState.set('old_sideboard/drawer_1', true); prop.set('drawer_1', 1); g._pick(); tried++; if (g._verb !== 'Take') bad.push(`${g._verb} ${g._label}`);
+      }
+      g.openState.set('old_sideboard/drawer_1', true); prop.set('drawer_1', 1); // as it was
+      return { tried, bad: bad.length, some: bad.slice(0, 3) };
+    });
+    check(missed.tried > 100 && missed.bad === 0, `whoever opens the drawer is offered the whistle, from ${missed.tried} places ${missed.bad ? JSON.stringify(missed) : ''}`);
     await page.use(id); await page.waitForTimeout(700); await page.shot('whistle_held');
     check(await page.evaluate(() => game.ui.modal && JSON.parse(localStorage['the-house/home']).items.join() === 'dog_whistle'), 'held up to look at, and already kept');
     await page.reload(); await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 60000 }); await page.waitForTimeout(800); await page.start(); await kitchen();

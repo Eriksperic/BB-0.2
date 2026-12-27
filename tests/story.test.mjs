@@ -107,3 +107,16 @@ test('blowing the whistle is silent, is remembered, and is answered differently 
   state.remember('event/wolf_at_window'); ITEMS.dog_whistle.use.run(g);
   assert.equal(said.length, 2); assert.notEqual(said[0], said[1]); for (const s of said) assert.doesNotMatch(s, /wolf|dog|window/i);
 });
+
+test('the drawer with the whistle in it offers the whistle first, and only then to be shut', async () => {
+  const state = new GameState(memory()), taken = [], open = new Set(), a = PROP_ACTIONS['old_sideboard/drawer_1'], val = (v, g) => (typeof v === 'function' ? v(g) : v);
+  const g = { state, isOpen: (id) => open.has(id), setOpen: (id, on) => (on ? open.add(id) : open.delete(id)), take: (id) => { taken.push(id); state.take(id); }, audio: { play() {} }, worldPos: () => [0, 0, 0] }, says = () => `${val(a.verb, g)} ${val(a.label, g)}`;
+  assert.equal(says(), 'Open the drawer'); await a.run(g); assert.equal(says(), 'Take the whistle'); await a.run(g); assert.deepEqual([taken, open.size], [['dog_whistle'], 1]);
+  assert.equal(says(), 'Close the drawer'); await a.run(g); assert.equal(open.size, 0); assert.equal(says(), 'Open the drawer');
+  const other = PROP_ACTIONS['old_sideboard/drawer_0']; open.add('old_sideboard/drawer_0'); assert.equal(val(other.verb, g), 'Close');
+});
+
+test('blowing it while something is happening is not answered as if nothing were', () => {
+  const state = new GameState(memory()), said = [], g = { state, say: (t) => said.push(t), events: { hold() {}, running: 'wolf_at_window' } }; state.remember('event/wolf_at_window');
+  ITEMS.dog_whistle.use.run(g); assert.equal(said.length, 1); assert.doesNotMatch(said[0], /^Nothing/);
+});
