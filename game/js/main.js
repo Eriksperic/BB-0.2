@@ -7,7 +7,6 @@ import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings } from './ui/settings.js';
 import { Game } from './game.js';
 import { GameState } from './story/state.js';
-import { HOUSES } from './house/layout.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,10 +16,9 @@ async function boot() {
   const input = new Input({ surface: canvas, touchRoot: $('touch'), settings });
   const ui = new UI($('ui'), { input, settings });
   const audio = new AudioEngine();
-  // ?room=old_cellar starts in that room, once: a shortcut for looking at something new. ?house=first opens the house that was put away.
+  // ?room=old_cellar starts in that room, once: a shortcut for looking at something new.
   const query = new URLSearchParams(location.search), wanted = query.get('room');
-  const house = query.get('house') === 'first' || (HOUSES.first.spaces.includes(wanted) && !HOUSES.home.spaces.includes(wanted)) ? HOUSES.first : HOUSES.home;
-  const state = new GameState(undefined, house.save);
+  const state = new GameState();
   // Painting every texture takes a few seconds on a phone. Do it in slices so the loading text can move.
   const names = Object.keys(TEXTURE_METRES), loading = $('loading');
   for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); loading.textContent = `Loading${'.'.repeat(1 + ((i / 6) % 3))}`; }
@@ -32,7 +30,7 @@ async function boot() {
     game.player.settings.bob = settings.bob;
     audio.setMasterVolume(settings.volume);
   };
-  const game = new Game({ ps1, audio, input, ui, settings, state, house });
+  const game = new Game({ ps1, audio, input, ui, settings, state });
   apply();
   ui.onSettings = apply;
   ui.onSound = (name) => audio.play(name, {});
@@ -48,7 +46,7 @@ async function boot() {
     input.setTouchVisible(false);
     game.showTitle();
     ui.fade(0, 2.5, '#000');
-    const choice = await ui.title({ hasSave: state.begun, backdrop: false, outside: house.outside });
+    const choice = await ui.title({ hasSave: state.begun, backdrop: false, outside: true });
     audio.start();
     input.setTouchVisible(true);
     const start = room; room = null;

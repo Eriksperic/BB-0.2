@@ -1,6 +1,6 @@
 // Screenshot a page headlessly and report console errors.
 //   node tools/shot.mjs <path-with-query> <out.png> [--w 960] [--h 432] [--wait 1500] [--eval "js"] [--touch]
-// Example: node tools/shot.mjs "game/dev/props.html?prop=couch" .shots/couch.png
+// Example: node tools/shot.mjs "game/dev/props.html?prop=home_sofa" .shots/sofa.png
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';

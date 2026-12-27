@@ -1,5 +1,5 @@
 // Measures every sound in the game, since nobody here can listen.
-//   node tools/audio-check.mjs [--png .shots/audio] [--wav .shots/audio] [--only fridge,tv,paper] [--fast]
+//   node tools/audio-check.mjs [--png .shots/audio] [--wav .shots/audio] [--only fridge,faucet,paper] [--fast]
 // Renders voices, one-shots and whole spaces through OfflineAudioContext in headless Chromium, prints level tables,
 // writes spectrograms, and fails if something clicks, clips, drifts off centre, or is in the wrong ear.
 import { createRequire } from 'node:module';
@@ -141,7 +141,7 @@ const ONE = `if (t < 0) { state.e = engine.addEmitter({ id: args.kind, kind: arg
 await tab.evaluate(async () => { const { TONES } = await import('/game/js/audio/rooms.js'); window.TONES = TONES; window.keep = structuredClone(TONES); window.mute = (m) => { for (const k in TONES) TONES[k].wet = m ? 0 : window.keep[k].wet; }; });
 await tab.evaluate(() => window.mute(true));
 
-const STEADY = new Set(['fridge', 'tv', 'ceiling_fan', 'stand_fan', 'exhaust_fan', 'faucet', 'fluorescent', 'baby_monitor', 'small_fridge']);
+const STEADY = new Set(['fridge', 'faucet', 'fluorescent', 'small_fridge']);
 console.log('VOICES at 1 m, volume 1, no room (dBFS; phone = A-weighted through a small speaker)');
 console.log('voice           peak    rms  A-wtd  phone  >200Hz 2-5kHz crest  sway | on: worst jump  off: worst jump  gone after');
 for (const kind of names.voices.filter(wanted)) {
@@ -162,7 +162,7 @@ for (const kind of names.voices.filter(wanted)) {
   check(bite < 0.25, `${kind}: ${(bite * 100).toFixed(0)}% in 2-5 kHz`);
   check(gone / SR < 27.5, `${kind}: never stops`);
   check(sw.stats.at(-1).voices === 0, `${kind}: nodes left behind after switching off`);
-  await picture(`voice-${kind}`, cut(audio[0], 2, kind.endsWith('clock') || kind === 'drip' ? 12 : 34)); await picture(`switch-${kind}`, y);
+  await picture(`voice-${kind}`, cut(audio[0], 2, kind.endsWith('clock') ? 12 : 34)); await picture(`switch-${kind}`, y);
 }
 
 // ---------------------------------------------------------------- one-shots
@@ -191,16 +191,16 @@ if (!only) {
 
   console.log('\nWALKING AWAY from each emitter (A-weighted dBFS)\nmetres       ' + [0.5, 1, 2, 3, 4, 5, 6, 8].map((d) => String(d).padStart(6)).join(''));
   await quiet(true);
-  for (const [kind, reach] of [['fridge', 6], ['tv', 5.5], ['faucet', 8], ['ceiling_fan', 4.5], ['fluorescent', 3.5]]) {
+  for (const [kind, reach] of [['fridge', 6], ['small_fridge', 10], ['faucet', 8], ['fluorescent', 3.5]]) {
     const row = [];
     for (const d of [0.5, 1, 2, 3, 4, 5, 6, 8]) row.push(level(cut((await render({ seconds: 4, script: ONE.replace('[0, 1.5, -1]', `[0, 1.5, -${d}]`), args: { kind, on: true, reach } })).audio[0], 1.5, 4)));
     console.log(kind.padEnd(13) + row.map((v) => (v < -140 ? '     -' : f1(v))).join(''));
     for (let i = 1; i < row.length; i++) check(row[i] < row[i - 1] - 0.4 || row[i] < -140, `${kind}: not quieter further away`);
   }
 
-  console.log('\nEARS (left / right RMS, dBFS): the TV due east (+X) of the listener');
+  console.log('\nEARS (left / right RMS, dBFS): a tap due east (+X) of the listener');
   for (const [text, yaw, want] of [['facing north (yaw 0): on the right', 0, 1], ['facing south: on the left', Math.PI, -1], ['facing east (yaw -90): ahead', -Math.PI / 2, 0], ['facing west (yaw 90): behind', Math.PI / 2, 0]]) {
-    const { audio } = await render({ seconds: 4, script: ONE.replace('[0, 1.5, -1]', '[2, 1.5, 0]').replace('[0, 1.5, 0], 0', `[0, 1.5, 0], ${yaw}`), args: { kind: 'tv', on: true } });
+    const { audio } = await render({ seconds: 4, script: ONE.replace('[0, 1.5, -1]', '[2, 1.5, 0]').replace('[0, 1.5, 0], 0', `[0, 1.5, 0], ${yaw}`), args: { kind: 'faucet', on: true } });
     const [l, r] = audio.map((x) => dB(rms(cut(x, 1.5, 4)))), diff = r - l;
     console.log(`  ${text.padEnd(38)} ${f1(l)} / ${f1(r)}   ${diff > 0 ? '+' : ''}${diff.toFixed(1)} dB`);
     check(want === 0 ? Math.abs(diff) < 0.5 : diff * want > 5, `pan wrong: ${text}`);
@@ -210,11 +210,11 @@ if (!only) {
   // Whole spaces, with the emitters from placement.js, through volume and limiter.
   const HOUSE = `if (t < 0) { for (const e of window.houseEmitters()) state[e.id] = engine.addEmitter(e); state.go = (s, p, yaw) => { engine.setSpace(s, state.LAYOUT[s].tone); engine.setListener(p, yaw); }; }`;
   await tab.evaluate(async () => { window.houseEmitters = (await import('/game/js/audio/placement.js')).houseEmitters; });
-  console.log('\nWHOLE SPACES at volume 1, through the limiter (dBFS)\nwhere                          peak    rms  A-wtd  phone |  L-R  voices nodes  render cost');
+  console.log('\nWHOLE SPACES at volume 1, through the limiter (dBFS)\nwhere                               peak    rms  A-wtd  phone |  L-R  voices nodes  render cost');
   const places = [
-    ['main: on the couch', 'main', [2.75, 1.55, 2.4], Math.PI / 2], ['main: at the TV', 'main', [1.3, 1.55, 2.4], Math.PI / 2], ['main: archway to kitchen', 'main', [4.6, 1.55, 0.4], 0],
-    ['main: at the fridge', 'main', [0.9, 1.55, -3], 0], ['main: at the sink', 'main', [2.6, 1.55, -3.4], 0], ['main: hall, living end', 'main', [7, 1.55, 2.5], Math.PI / 2], ['main: hall, far end', 'main', [16, 1.55, 2.5], -Math.PI / 2],
-    ['bath: at the mirror', 'bath', [1.2, 1.55, 0.9], 0], ['bed: middle', 'bed', [2.5, 1.45, 2.4], 0], ['stairs: halfway', 'stairs', [0.65, 2.7, 3], 0], ['hall2: middle', 'hall2', [6, 1.15, 0.8], Math.PI / 2], ['bed2: middle', 'bed2', [2.5, 1.15, 2.4], 0], ['empty: middle', 'empty', [3, 1.55, 2.5], 0],
+    ['old: at the fridge', 'old', [2, 1.55, 1.3], 0], ['old: at the sink', 'old', [2.2, 1.55, 3.2], Math.PI], ['old: hall, far end', 'old', [-1.2, 1.55, 6.5], 0],
+    ['old_living: on the sofa', 'old_living', [-1.75, 1.02, -2.5], Math.PI], ['old_living: at the small fridge', 'old_living', [2.7, 1.55, -1.1], Math.PI], ['old_bath: middle', 'old_bath', [-3, 1.55, 6.2], 0],
+    ['old_bedroom: middle', 'old_bedroom', [1.5, 1.55, 7], 0], ['old_small: middle', 'old_small', [-1.5, 1.55, 8.3], 0], ['old_cellar: at the fuses', 'old_cellar', [0.3, -0.9, 2.9], 0],
   ];
   const heard = {};
   for (const [text, space, pos, yaw] of places) {
@@ -222,14 +222,14 @@ if (!only) {
     const [l, r] = audio.map((x) => cut(x, 3, 16)), s = spectrum(l), sr = spectrum(r), both = Float64Array.from(s, (v, i) => (v + sr[i]) / 2);
     sane(text, l); sane(text, r);
     heard[text] = dB(weighted(both, aWeight));
-    console.log(text.padEnd(28), f1(dB(Math.max(peak(l), peak(r)))), f1(dB(Math.hypot(rms(l), rms(r)) / Math.SQRT2)), f1(heard[text]), f1(dB(weighted(both, phoneA))), '|', f1(dB(rms(l)) - dB(rms(r))), String(stats.at(-1).voices).padStart(5), String(stats.at(-1).nodes).padStart(6), `${(ms / 160).toFixed(1)}% of one core`.padStart(18));
+    console.log(text.padEnd(33), f1(dB(Math.max(peak(l), peak(r)))), f1(dB(Math.hypot(rms(l), rms(r)) / Math.SQRT2)), f1(heard[text]), f1(dB(weighted(both, phoneA))), '|', f1(dB(rms(l)) - dB(rms(r))), String(stats.at(-1).voices).padStart(5), String(stats.at(-1).nodes).padStart(6), `${(ms / 160).toFixed(1)}% of one core`.padStart(18));
     if (pngDir) await picture(`space-${text.replace(/\W+/g, '-')}`, l);
   }
-  for (const [a, b] of [['main: at the fridge', 'main: on the couch'], ['main: at the TV', 'main: hall, far end'], ['empty: middle', 'hall2: middle']]) check(heard[a] > heard[b] + 4, `${a} should be clearly louder than ${b}`);
+  for (const [a, b] of [['old: at the fridge', 'old: hall, far end'], ['old_living: at the small fridge', 'old_living: on the sofa'], ['old_bath: middle', 'old_small: middle']]) check(heard[a] > heard[b] + 4, `${a} should be clearly louder than ${b}`);
 
-  check(heard['main: hall, far end'] < -80, 'the far end of the hall should be silent');
+  for (const quiet of ['old_bedroom: middle', 'old_small: middle']) check(heard[quiet] < -80, `${quiet} should be silent`);
   console.log('\nROOMS with nothing in them');
-  for (const tone of ['day', 'tile', 'stairwell', 'night', 'empty']) {
+  for (const tone of ['day', 'tile', 'stairwell', 'night']) {
     const { audio } = await render({ seconds: 4, script: "if (t < 0) engine.setSpace('nowhere', args.tone)", args: { tone } });
     console.log(' ', tone.padEnd(10), 'peak', f1(dB(peak(audio[0])))); check(peak(audio[0]) < 1e-6 && peak(audio[1]) < 1e-6, `${tone}: an empty room is not silent`);
   }
@@ -243,21 +243,14 @@ if (!only) {
     if (turns[1]) await picture('fridge-starts', cut(x, turns[1] - 3, turns[1] + 9));
   }
   {
-    const { audio, stats } = await render({ seconds: 40, script: "if (t < 0) return; if (t >= 1 && !state.a) { state.a = 1; engine.setInnerHum(1); } if (t >= 26 && !state.b) { state.b = 1; engine.setInnerHum(0); }" });
-    const x = cut(audio[0], 5, 25), s = spectrum(x);
-    console.log('\nINNER HUM at 1: rms', f1(dB(rms(x))), ' A-wtd', f1(dB(weighted(s, aWeight))), ' phone', f1(dB(weighted(s, phoneA))), ` >200Hz ${(100 * band(s, 200, 12000) / band(s, 20, 12000)).toFixed(0)}%  left = right: ${audio[0].every((v, i) => Math.abs(v - audio[1][i]) < 1e-6)}`);
-    sane('inner hum', x); seam('inner hum start', audio[0], 1); seam('inner hum stop', audio[0], 26); check(stats.at(-1).sources === 0, 'inner hum leaves nodes behind');
-    await picture('inner-hum', audio[0]);
-  }
-  {
-    const { audio } = await render({ seconds: 16, args: {}, script: `${HOUSE} if (t < 0) state.go('main', [2.6, 1.55, -3.2], 0); if (t >= 5 && !state.a) { state.a = 1; engine.duck(0.9, 1.5); }` });
+    const { audio } = await render({ seconds: 16, args: {}, script: `${HOUSE} if (t < 0) state.go('old_living', [2.7, 1.55, -1.1], 0); if (t >= 5 && !state.a) { state.a = 1; engine.duck(0.9, 1.5); }` });
     const at = (t) => dB(rms(audio[0], t * SR, (t + 0.4) * SR));
     console.log('DUCK by 0.9 for 1.5 s at 5 s: before', f1(at(4.4)), ' at 6 s', f1(at(6)), ' at 8 s', f1(at(8)), ' at 12 s', f1(at(12)));
     check(at(6) < at(4.4) - 14, 'duck does not go quiet'); check(Math.abs(at(12) - at(4.4)) < 3, 'duck does not come back'); seam('duck', audio[0], 5);
   }
 
   console.log('\nTHROUGH THE DOORS (clicks and level jumps at setSpace; roughness relative to usual)');
-  const tour = [['main', [9.2, 1.55, 2.3], 0], ['bath', [0.75, 1.55, 1.85], 0], ['main', [9.2, 1.55, 2.45], Math.PI], ['bed', [1, 1.45, 3.6], 0], ['empty', [1, 1.55, 4.2], 0], ['stairs', [0.65, 1.45, 5.2], 0], ['hall2', [10.2, 1.15, 0.8], Math.PI / 2], ['bed2', [1, 1.15, 3.6], 0], ['main', [4.6, 1.55, -1], 0]];
+  const tour = [['old', [-1.2, 1.55, 3], 0], ['old_bath', [-2.8, 1.55, 6.2], 0], ['old', [2, 1.55, 1.3], Math.PI], ['old_living', [-1.2, 1.55, 1.4], 0], ['old_cellar', [0.3, 1.5, 4.9], 0], ['old', [2, 1.55, 3], 0], ['old_bedroom', [1.5, 1.55, 6.3], 0], ['old_small', [-1.5, 1.55, 8], 0], ['old', [2.6, 1.55, 1], 0]]; // not beside the clock: its tick would pass for a click
   {
     const { audio, stats } = await render({ seconds: 4 * tour.length, raw: false, args: { tour }, script: `${HOUSE} const i = Math.max(0, Math.floor(t / 4)); if (state.i !== i && args.tour[i]) { state.i = i; state.go(...args.tour[i]); }` });
     for (let i = 1; i < tour.length; i++) {
@@ -270,20 +263,20 @@ if (!only) {
   { // Twenty minutes of restless playing: a door every 7 s, a step every 0.6 s, switches flicked. Nothing may pile up.
     const long = args.includes('--fast') ? 180 : 1200;
     const { audio, stats, ms } = await render({ seconds: long, raw: false, args: { tour }, script: `${HOUSE} if (t < 0) return;
-      const i = Math.floor(t / 7) % args.tour.length, [s, p, yaw] = args.tour[i]; if (state.i !== i) { state.i = i; state.go(s, p, yaw); engine.play('door_close', { position: p }); engine.setInnerHum(i % 3 / 2); }
+      const i = Math.floor(t / 7) % args.tour.length, [s, p, yaw] = args.tour[i]; if (state.i !== i) { state.i = i; state.go(s, p, yaw); engine.play('door_close', { position: p }); }
       engine.setListener([p[0] + Math.sin(t) * 0.8, p[1], p[2] + Math.cos(t * 0.7) * 0.8], yaw + Math.sin(t * 0.5));
-      const k = Math.floor(t / 0.6); if (state.k !== k) { state.k = k; engine.play('step_carpet', { position: [p[0], 0, p[2]] }); const f = state[(k % 3 ? 'main/fridge' : 'bed/stand_fan')]; if (k % 5 === 0) f.setOn(k % 2 === 0); }` });
+      const k = Math.floor(t / 0.6); if (state.k !== k) { state.k = k; engine.play('step_lino', { position: [p[0], 0, p[2]] }); const f = state[(k % 3 ? 'old/old_fridge' : 'old_living/old_short_fridge')]; if (k % 5 === 0) f.setOn(k % 2 === 0); }` });
     const n = stats.map((s) => s.nodes), half = n.length >> 1, early = Math.max(...n.slice(0, half)), late = Math.max(...n.slice(half));
     console.log(`\nRESTLESS ${long / 60} minutes: most nodes in first half ${early}, in second half ${late}; ${(ms / long / 10).toFixed(1)}% of one core`);
     check(late < early * 1.25, 'nodes pile up over time'); sane('long run', audio[0]);
   }
 
   { // Everything at once, far too loud: the ceiling holds.
-    const { audio } = await render({ seconds: 6, raw: false, args: { kinds: names.voices }, script: "if (t < 0) { for (const k of args.kinds) for (let i = 0; i < 3; i++) engine.addEmitter({ id: k + i, kind: k, space: 'x', position: [0, 0, -0.3], volume: 5 }); engine.setListener([0, 0, 0], 0); engine.setSpace('x', 'empty'); } else for (const n of ['door_close', 'fridge_close', 'switch']) engine.play(n, { volume: 8 });" });
+    const { audio } = await render({ seconds: 6, raw: false, args: { kinds: names.voices }, script: "if (t < 0) { for (const k of args.kinds) for (let i = 0; i < 3; i++) engine.addEmitter({ id: k + i, kind: k, space: 'x', position: [0, 0, -0.3], volume: 5 }); engine.setListener([0, 0, 0], 0); engine.setSpace('x', 'stairwell'); } else for (const n of ['door_close', 'drawer_in', 'switch']) engine.play(n, { volume: 8 });" });
     const top = Math.max(peak(audio[0]), peak(audio[1])); console.log(`LIMITER with everything 5 to 8 times too loud: peak ${top.toFixed(3)}`); check(top <= 0.985, 'limiter lets peaks through');
   }
   { // The limiter must be transparent at normal levels.
-    const run = (raw) => render({ seconds: 6, raw, args: {}, script: `${HOUSE} if (t < 0) state.go('main', [2.75, 1.55, 2.4], 1.57);` }), a = level(cut((await run(true)).audio[0], 2, 6)), b = level(cut((await run(false)).audio[0], 2, 6));
+    const run = (raw) => render({ seconds: 6, raw, args: {}, script: `${HOUSE} if (t < 0) state.go('old_living', [2.7, 1.55, -1.1], 1.57);` }), a = level(cut((await run(true)).audio[0], 2, 6)), b = level(cut((await run(false)).audio[0], 2, 6));
     console.log(`MASTER CHAIN gain at volume 1: ${(b - a).toFixed(2)} dB`); check(Math.abs(b - a) < 1, 'master chain changes the level');
   }
 
@@ -294,7 +287,7 @@ if (!only) {
   await page.route('**/blank.html', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><link rel="icon" href="data:,"><body>touch me<script type="module">
     import { AudioEngine } from '/game/js/audio/engine.js'; import { houseEmitters } from '/game/js/audio/placement.js';
     window.boot = (async () => { const a = window.a = new AudioEngine(), before = a.running; // a script of the page itself: Playwright's own calls count as gestures
-      a.emitters = houseEmitters().map((e) => a.addEmitter(e)); a.setListener({ x: 2.7, y: 1.5, z: 2.4 }, 0); a.setSpace('main', 'day'); a.play('switch'); a.duck(1, 1); a.setInnerHum(0.5); a.setMasterVolume(0.8); a.emitters[0].setOn(false); a.emitters[0].setPosition([1, 1, 1]);
+      a.emitters = houseEmitters().map((e) => a.addEmitter(e)); a.setListener({ x: 1.5, y: 1.5, z: 1.8 }, 0); a.setSpace('old', 'day'); a.play('switch'); a.duck(1, 1); a.setMasterVolume(0.8); a.emitters[0].setOn(false); a.emitters[0].setPosition([1, 1, 1]);
       await a.suspend(); await a.resume(); a.tick(); await a.start(); await a.start(); return [before, a.running]; })();
   </script>` }));
   await page.goto(`${url}/blank.html`);
@@ -304,7 +297,7 @@ if (!only) {
   await page.evaluate(() => { document.body.addEventListener('pointerdown', () => { window.p = window.a.start(); }); });
   await page.click('body');
   await live('start() from the next gesture', async () => { await window.p; await new Promise((r) => setTimeout(r, 400)); return window.a.running; });
-  await live('voices and one-shots alive', async () => { window.a.play('door_open', { position: [1, 1, 5] }); const s = window.a.stats(); return s.voices > 3 && s.shots === 1; });
+  await live('voices and one-shots alive', async () => { window.a.play('door_open', { position: [1, 1, 3] }); const s = window.a.stats(); return s.voices >= 2 && s.shots === 1; }); // the fridge and the clock
   await live('suspend()', async () => { await window.a.suspend(); return window.a.running; }, false);
   await live('one-shots while suspended are dropped', () => { const n = window.a.stats().shots; window.a.play('switch'); return window.a.stats().shots === n; });
   await live('resume()', async () => { await window.a.resume(); return window.a.running; });
@@ -312,7 +305,7 @@ if (!only) {
   await live('tab hidden', hide(true), false); await live('tab shown again', hide(false), true);
   await live('hidden during suspend(), shown, still suspended', `(async () => { await window.a.suspend(); await ${hide(true)}; await ${hide(false)}; return window.a.running; })()`, false);
   await live('suspend and resume in quick succession', async () => { window.a.suspend(); window.a.resume(); window.a.suspend(); window.a.resume(); await new Promise((r) => setTimeout(r, 500)); return window.a.running; });
-  await live('no AudioContext at all', async () => { const { AudioEngine } = await import('/game/js/audio/engine.js'); delete window.AudioContext; delete window.webkitAudioContext; const b = new AudioEngine(); b.setSpace('bath', 'tile'); await b.start(); b.play('paper'); b.tick(); return b.running; }, false);
+  await live('no AudioContext at all', async () => { const { AudioEngine } = await import('/game/js/audio/engine.js'); delete window.AudioContext; delete window.webkitAudioContext; const b = new AudioEngine(); b.setSpace('old_bath', 'tile'); await b.start(); b.play('paper'); b.tick(); return b.running; }, false);
   await strict.close();
 }
 

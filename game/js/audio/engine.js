@@ -9,7 +9,7 @@ import { Samples } from './samples.js';
 import { Bank, Scope } from './kit.js';
 import { VOICES } from './voices.js';
 import { SHOTS } from './shots.js';
-import { TONES, toneOf, head } from './rooms.js';
+import { TONES, toneOf } from './rooms.js';
 import { distanceGain, panFor, behindness, airCutoff, cornerGain, Doorways } from './acoustics.js';
 
 const TICK = 0.1, LOOKAHEAD = 0.7, MOVE_EVERY = 0.03, MAX_SHOTS = 14, SHOT_REACH = 11;
@@ -28,7 +28,7 @@ export class AudioEngine {
   #emitters = []; #samples; #ctx = null; #bank; #volume = 1; #wanted = false; #live = false; #hidden = false; #turn = 0; #timer = null;
   #space = null; #tone = 'day'; #doorways = new Map(); #scene = null; #fading = []; #bin = [];
   #ear = { x: 0, y: 0, z: 0, yaw: 0 }; #heard = { x: 0, y: 0, z: 0, yaw: 0, at: -1 }; #way = { x: 0, z: 0, distance: 0, bend: 0 };
-  #hum = 0; #head = null; #headIdle = Infinity; #shots = new Set(); #lastTake = new Map(); #r;
+  #shots = new Set(); #lastTake = new Map(); #r;
 
   /** seed makes every random choice repeatable; only the checks use it. */
   constructor({ seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
@@ -118,7 +118,6 @@ export class AudioEngine {
     this.house = chain(ctx.createGain(), this.sum);
     this.touch = chain(ctx.createGain(), this.sum); // one-shots: never ducked
     if (this.#space !== null) this.#openScene();
-    if (this.#hum > 0) this.setInnerHum(this.#hum);
   }
 
   /** Housekeeping, about ten times a second: schedule what voices do next, wake and retire them, sweep up. */
@@ -131,7 +130,6 @@ export class AudioEngine {
     for (const e of this.#emitters) if (e.rig && this.#sweep(e.rig, now)) e.rig = null;
     for (let i = this.#bin.length; i--;) if (this.#sweep(this.#bin[i], now)) this.#bin.splice(i, 1);
     for (let i = this.#fading.length; i--;) if (this.#fading[i].endsAt < now) { this.#closeScene(this.#fading[i]); this.#fading.splice(i, 1); }
-    if (this.#headIdle < now) { this.#head.close(now); this.#bin.push({ scopes: [this.#head], nodes: [] }); this.#head = null; this.#headIdle = Infinity; }
   }
 
   /** What exists right now. For the checks and the dev page. */
@@ -140,7 +138,6 @@ export class AudioEngine {
     const scope = (s) => { nodes += s.nodes.length; sources += s.sources.length; };
     for (const rig of [...this.#bin, ...this.#emitters.map((e) => e.rig).filter(Boolean)]) { nodes += rig.nodes.length; for (const s of rig.scopes) { voices++; scope(s); } }
     for (const s of [this.#scene, ...this.#fading]) if (s) nodes += s.nodes.length;
-    if (this.#head) scope(this.#head);
     return { voices, nodes, sources, shots: this.#shots.size, scenes: this.#fading.length + (this.#scene ? 1 : 0) };
   }
 
@@ -308,19 +305,6 @@ export class AudioEngine {
     this.#shots.add(src);
     src.onended = () => { this.#shots.delete(src); for (const n of nodes) n.disconnect(); };
     src.start();
-  }
-
-  setInnerHum(amount) {
-    this.#hum = clamp01(amount);
-    const ctx = this.#ctx;
-    if (!ctx || (!this.#hum && !this.#head)) return;
-    const now = ctx.currentTime;
-    if (!this.#head) {
-      this.#head = new Scope(ctx, this.#bank, rng(Math.floor(this.#r() * 2 ** 31)), now);
-      head(this.#head); this.#head.out.connect(this.sum);
-    }
-    this.#head.out.gain.setTargetAtTime(this.#hum ** 1.5, now, 0.5);
-    this.#headIdle = this.#hum ? Infinity : now + 5; // tick() clears it away once it has faded
   }
 
   /** The house holds its breath: down by `amount` (0..1), quiet for `seconds`, then slowly back. */

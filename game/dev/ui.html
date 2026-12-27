@@ -60,7 +60,7 @@ if (q.get('mock') !== '0') {
   const rig = new LightRig({ ambient: 0x8a7a78, fogColor: 0xe6cdb4, fogNear: 2.5, fogFar: 13 });
   rig.addLight({ id: 'window', position: [1.6, 1.7, -1.5], color: 0xffd9a0, intensity: 1, radius: 6 });
   const b = new MeshBuilder(rig);
-  b.quad({ size: [8, 12], rot: [-Math.PI / 2, 0, 0], at: [0, 0, -4], seg: [10, 14], tex: 'carpet_living', uv: 'tile', color: 0xb08a80 });
+  b.quad({ size: [8, 12], rot: [-Math.PI / 2, 0, 0], at: [0, 0, -4], seg: [10, 14], tex: 'parquet', uv: 'tile', color: 0xb08a80 });
   b.quad({ size: [8, 12], rot: [Math.PI / 2, 0, 0], at: [0, 2.45, -4], seg: [10, 14], color: 0xd8c8b8 });
   b.quad({ size: [8, 2.45], at: [0, 1.22, -5], seg: [10, 4], color: 0xc8a890 });
   b.quad({ size: [12, 2.45], at: [-3, 1.22, -4], rot: [0, Math.PI / 2, 0], seg: [14, 4], color: 0xb89888 }).quad({ size: [12, 2.45], at: [3, 1.22, -4], rot: [0, -Math.PI / 2, 0], seg: [14, 4], color: 0xb89888 });

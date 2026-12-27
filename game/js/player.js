@@ -22,12 +22,12 @@ export class Player {
     this.eyeHeight = 1.55; // eases toward the current space's
     this.enabled = true;
     this.settings = { bob: 1 }; // true/false or 0..1
-    /** Called with the surface underfoot: 'carpet' | 'lino' | 'tile'. */
+    /** Called with the surface underfoot: 'lino' | 'tile'. */
     this.onStep = () => {};
     this._vx = 0; this._vz = 0;
     this._phase = 0.5; // in footsteps; a foot lands at each whole number
     this._gait = 0; // 0 standing .. 1 walking
-    this._slope = 0; this._surface = 'carpet'; this._breath = 0;
+    this._slope = 0; this._surface = 'lino'; this._breath = 0;
     this._next = { x: 0, z: 0 };
   }
 

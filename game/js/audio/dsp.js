@@ -223,7 +223,6 @@ export const ROOMS = {
   tile: { length: 0.62, bright: 7000, dark: 2600, early: [0.005, 0.009, 0.0123, 0.0171], flutter: 0.25 },
   stairwell: { length: 2.4, bright: 4200, dark: 700, early: [0.0081, 0.0163, 0.029, 0.041], flutter: 0.35 },
   night: { length: 0.8, bright: 1700, dark: 500, early: [0.011, 0.023], flutter: 0 },
-  empty: { length: 2.0, bright: 5200, dark: 1100, early: [0.0142, 0.0177, 0.031, 0.036], flutter: 0.2 },
 };
 
 /** Stereo impulse response [left, right] with unit energy per channel. */

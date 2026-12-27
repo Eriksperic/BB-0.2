@@ -1,6 +1,6 @@
 // The rest of the other house, piece by piece: what stood in the hall, the bathroom, the living room, the bedrooms and the cellar.
 // Everything is built facing +Z with its back at -Z, like every other prop. Every export here is a prop.
-import { Shaper, finish, rounded, dim, lerp, smooth, rand, PI, TAU } from './shapes.js';
+import { Shaper, finish, dim, lerp, smooth, rand, PI, TAU } from './shapes.js';
 import { lamp } from './fixtures.js';
 import { old_radiator } from './old.js';
 

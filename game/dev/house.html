@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>house</title>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 <canvas></canvas><pre style="position:fixed;left:8px;top:8px;margin:0;color:#fff;font:12px monospace;text-shadow:0 1px 2px #000"></pre>
-<!-- ?space=main&cam=x,y,z&look=yaw,pitch   a fixed view
-     ?space=main&door=bath                  walk from a door: WASD, arrows or drag to look, or a gamepad
-     &stretch=0..1  the night hallway       &window=0..1  daylight       &solids  show the footprints of the furniture, &props the furniture itself
+<!-- ?space=old&cam=x,y,z&look=yaw,pitch   a fixed view
+     ?space=old&door=bath                   walk from a door: WASD, arrows or drag to look, or a gamepad
+     &solids  show the footprints of the furniture, &props the furniture itself
      &clay  no textures, to judge the light
      await findLeaks(n)  in the console: looks around from n random places for pixels where nothing was drawn -->
 <script type="module">
@@ -14,19 +14,17 @@ import { buildSpace } from '../js/house/space.js';
 import { propFootprint } from '../js/house/layout.js';
 import { Player } from '../js/player.js';
 
-const id = params.get('space') ?? 'main', space = buildSpace(id), out = document.querySelector('pre');
+const id = params.get('space') ?? 'old', space = buildSpace(id), out = document.querySelector('pre');
 const { scene, camera, ps1, onUpdate } = createViewer({ rig: space.rig });
 scene.add(space.group);
-if (params.has('stretch')) space.setStretch(Number(params.get('stretch')));
-if (params.has('window')) space.setWindowLight(Number(params.get('window')));
 if (params.has('solids')) {
   const b = new MeshBuilder(space.rig);
   for (const p of space.layout.props) { const f = propFootprint(p); if (f) b.box({ size: [f[1] - f[0], 0.75, f[3] - f[2]], at: [(f[0] + f[1]) / 2, 0, (f[2] + f[3]) / 2], color: 0x9a8a80 }); }
   scene.add(b.build());
 }
 if (params.has('clay')) {
-  const tone = { ceiling: 0xf0ece4, curtain: 0xf0e4d0, baseboard: 0xf4efe6, brass: 0xc8a050, door_white: 0xf0eadc, door_front: 0x9a6a44, door_closet: 0xe4d4bc, wood_dark: 0x6a4630, lino_kitchen: 0xd0c8a8, tile_floor_bath: 0xb8c4c0, tile_bath: 0xe0e8e4, wallpaper_kitchen: 0xe8dcae, wallpaper_living: 0xd8bc98, wallpaper_hall: 0xd8c8a0, wallpaper_hall_b: 0xc8c0a8, wallpaper_bed: 0xb8c4d0, carpet_living: 0xb08c70, carpet_hall: 0x9a6a5c, carpet_bed: 0xa89ca8, stair_carpet: 0x9a5c54, window_day: 0xfff0d0, window_night: 0x5068a8, window_frosted: 0xe8f4f8 };
-  space.group.traverse((o) => { if (o.isMesh && o.userData.tex) { o.material.uniforms.uHasMap.value = 0; o.material.uniforms.uColor.value.set(tone[o.userData.tex] ?? 0xff00ff); } });
+  const tone = { ceiling: 0xf0ece4, baseboard: 0xf4efe6, brass: 0xc8a050, door_white: 0xf0eadc, wallpaper_old: 0xe8dcae, wallpaper_old_hall: 0xd8c8a0, plaster_pink: 0xd8bc98, pine_floor: 0xb08c70, parquet: 0xa89c80, pine_ceiling: 0xd0b890, window_forest: 0x5068a8, window_frosted: 0xe8f4f8 };
+  space.group.traverse((o) => { if (o.isMesh && o.userData.tex) { o.material.uniforms.uHasMap.value = 0; o.material.uniforms.uColor.value.set(tone[o.userData.tex] ?? 0xc0b8b0); } });
 }
 window.findLeaks = async (n = 200) => {
   const { slide } = await import('../js/house/collide.js'), { width: w, height: h } = ps1, px = new Uint8Array(w * h * 4), leaks = [];
@@ -64,7 +62,6 @@ const has = (...k) => (k.some((c) => keys.has(c)) ? 1 : 0), dead = (v) => (Math.
 onUpdate((dt, t) => {
   const { calls, triangles } = ps1.renderer.info.render; ps1.renderer.info.reset();
   window.stats = { calls: calls - 1, triangles: triangles - 2 }; // without the upscale
-  space.update(dt, t);
   for (const g of props) g.userData.update?.(dt, t);
   space.cull(camera.position.x, camera.position.z);
   if (player) {

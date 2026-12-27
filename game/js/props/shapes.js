@@ -234,16 +234,3 @@ export function rounded(w, h, r, { base = false, steps = 1, top = r, bottom = r 
 export const tint = (mesh, k) => { (mesh.userData.baseColor ??= new THREE.Color()).setScalar(k); mesh.material.uniforms.uColor.value.setScalar(k); };
 export const glow = (mesh, emissive, k = 1) => { mesh.material.uniforms.uEmissive.value = emissive; tint(mesh, k); };
 
-/** Speed that follows its target with inertia; frame-rate independent. */
-export class Spinner {
-  constructor(max, up = 1.2, down = 2.6) { this.max = max; this.up = up; this.down = down; this.speed = 0; this.angle = 0; this.on = false; }
-  set(on, instant = false) { this.on = !!on; if (instant) this.speed = this.on ? this.max : 0; }
-  update(dt) {
-    const target = this.on ? this.max : 0;
-    this.speed += (target - this.speed) * (1 - Math.exp(-dt / (this.on ? this.up : this.down)));
-    if (!this.on && this.speed < this.max * 0.012) this.speed = 0;
-    this.angle = (this.angle + this.speed * dt) % TAU;
-    return this.angle;
-  }
-  get level() { return this.speed / this.max; }
-}

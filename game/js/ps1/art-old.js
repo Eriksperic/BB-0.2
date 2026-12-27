@@ -61,7 +61,6 @@ export function wallpaper_old_hall() { // beige, and a little darker than the ki
   p.each((c, x, y) => add(c, slow(x / 64, y / 64) * 7 + n(x / 64, y / 64) * 4 + (r() - 0.5) * 4, 1, 0.92, 0.8));
   return p.out({ colors: 12, dither: 0.6 });
 }
-export const ceiling_hall = () => { const r = rng('halltop'), p = new Px(32, 32, 0x4c4030, { wrap: true }), n = noise(r, 6); p.each((c, x, y) => add(c, n(x / 32, y / 32) * 6)); return p.out({ colors: 8, dither: 0.6 }); };
 
 export function gingham() {
   const p = new Px(32, 32, 0xe4d2c4, { wrap: true });

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>door</title>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 <canvas></canvas>
-<!-- ?style=front|white|closet&toward=<space>  loops;  &time=1.2 holds still at that moment -->
+<!-- ?style=white|old|pine|glass|cellar  loops;  &time=1.2 holds still at that moment -->
 <script type="module">
 import { params } from './viewer.js';
 import { PS1Renderer } from '../js/ps1/renderer.js';
@@ -9,8 +9,8 @@ import { DoorTransition } from '../js/house/transition.js';
 const canvas = document.querySelector('canvas');
 Object.assign(document.body.style, { margin: 0, background: '#000' });
 Object.assign(canvas.style, { width: '100vw', height: '100vh', display: 'block', imageRendering: 'pixelated' });
-const ps1 = new PS1Renderer(canvas), door = new DoorTransition(), style = params.get('style') ?? 'white', toward = params.get('toward') ?? undefined;
-const begin = () => door.start(style, { toward });
+const ps1 = new PS1Renderer(canvas), door = new DoorTransition(), style = params.get('style') ?? 'white';
+const begin = () => door.start(style);
 begin();
 if (params.has('time')) door.update(Number(params.get('time')));
 let last = performance.now(), pause = 0;

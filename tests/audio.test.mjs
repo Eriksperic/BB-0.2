@@ -16,8 +16,8 @@ const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${
 const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] ** 2; return Math.sqrt(s / (b - a)); };
 
 test('every sound the plan names exists', () => {
-  for (const k of 'fridge tv ceiling_fan stand_fan exhaust_fan faucet fluorescent clock baby_monitor drip pipes small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
-  for (const k of 'step_carpet step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in faucet_squeak fridge_open fridge_close drawer door_open door_close door_rattle paper photo_flip tv_on tv_off machine_beep machine_tape bed_creak wipe_glass ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
+  for (const k of 'fridge faucet fluorescent clock small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
+  for (const k of 'step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in faucet_squeak door_open door_close door_rattle paper photo_flip ui_move ui_select fragment'.split(' ')) assert.ok(SHOTS[k], k);
 });
 
 test('loudness falls all the way to silence at reach, and stays bounded up close', () => {
@@ -54,20 +54,20 @@ test('sound is duller behind, further and round corners', () => {
 });
 
 test('sound from another room comes through the archway', () => {
-  const doors = new Doorways(LAYOUT.main), way = { x: 0, z: 0, distance: 0, bend: 0 };
-  doors.route(0.8, 1, 0.75, -4, way); // living room, fridge right behind the wall
-  assert.ok(way.x > 3.89 && way.x < 5.31 && way.z > -0.2 && way.z < 0.05, `heard from the archway, not ${way.x}, ${way.z}`);
-  assert.ok(way.bend > 2 && way.distance > 7);
-  doors.route(4.6, 1, 4.6, -3, way); near(way.bend, 0); near(way.distance, 4); // straight through
-  doors.route(1, 1, 3, 3, way); near(way.bend, 0); // same room
-  doors.route(9, 2.5, 0.75, -4, way); assert.ok(way.distance > 10 && way.x > 5.9, 'hall to kitchen passes both archways');
+  const doors = new Doorways(LAYOUT.old), way = { x: 0, z: 0, distance: 0, bend: 0 };
+  doors.route(-0.6, 6.5, 2.4, 4.1, way); // the far end of the hall, and the tap in the kitchen
+  assert.ok(way.x > -0.2 && way.x < 0.05 && way.z > 2.5 && way.z < 3.45, `heard from the archway, not ${way.x}, ${way.z}`);
+  assert.ok(way.bend > 1 && way.distance > 5);
+  doors.route(-1, 2.98, 2, 2.98, way); near(way.bend, 0); near(way.distance, 3); // straight through
+  doors.route(1, 1, 2, 3, way); near(way.bend, 0); // same room
+  doors.route(-3.8, 3.4, 2, 0.3, way); assert.ok(way.distance > 6.5 && way.x < -2.2, 'cloakroom to kitchen passes both archways');
   new Doorways(undefined).route(0, 0, 3, 4, way); near(way.distance, 5); // a space nobody described
 });
 
 test('no jump in loudness or direction anywhere on a walk through the house', () => {
-  const doors = new Doorways(LAYOUT.main), a = { x: 0, z: 0, distance: 0, bend: 0 };
-  const path = [[1, 1], [4.2, 1], [4.6, -1], [1.5, -3.2], [4.6, -0.8], [4.6, 1.2], [5.5, 2.4], [10, 2.6]];
-  for (const e of houseEmitters().filter((x) => x.space === 'main')) {
+  const doors = new Doorways(LAYOUT.old), a = { x: 0, z: 0, distance: 0, bend: 0 };
+  const path = [[1, 1], [0.6, 2.9], [-0.6, 3], [-1.2, 5.5], [-1.4, 3.9], [-3.4, 3.9], [-1, 3], [1, 3]];
+  for (const e of houseEmitters().filter((x) => x.space === 'old')) {
     let last = null, pan = 0;
     for (let i = 1; i < path.length; i++) for (let k = 0; k < 400; k++) {
       const x = path[i - 1][0] + ((path[i][0] - path[i - 1][0]) * k) / 400, z = path[i - 1][1] + ((path[i][1] - path[i - 1][1]) * k) / 400;
@@ -110,9 +110,8 @@ test('no hum is a synth: every cycle differs from the last', () => {
 });
 
 test('some places are simply quiet', () => {
-  const all = houseEmitters(), hums = (space) => all.filter((e) => e.space === space && e.on && !['clock', 'drip', 'pipes'].includes(e.kind));
-  assert.deepEqual(hums('stairs'), []); assert.deepEqual(hums('hall2'), []);
-  assert.deepEqual(hums('main').filter((e) => Math.hypot(e.position[0] - 10, e.position[2] - 2.5) < e.reach), [], 'nothing reaches the middle of the hall');
+  const all = houseEmitters(), hums = (space) => all.filter((e) => e.space === space && e.on && !/clock/.test(e.kind));
+  for (const space of ['old_bath', 'old_bedroom', 'old_small']) assert.deepEqual(hums(space), [], space);
   assert.ok(!all.some((e) => /lamp|light_/.test(e.id)), 'bulbs do not sing');
 });
 
@@ -128,7 +127,7 @@ test('noise loops join up', () => {
   assert.ok(ratio > 0.7 && ratio < 1.4, 'no dip or swell where the loop folds over');
 });
 
-test('echoes: unit energy, short rooms are short, the stairwell and the empty room ring', () => {
+test('echoes: unit energy, short rooms are short, the stairwell rings', () => {
   const ring = {};
   for (const tone of Object.keys(ROOMS)) {
     const [l, r] = impulse(tone, SR);
@@ -136,7 +135,7 @@ test('echoes: unit energy, short rooms are short, the stairwell and the empty ro
     let e = 0, i = 0; while (e < 0.95) e += l[i++] ** 2;
     ring[tone] = i / SR;
   }
-  assert.ok(ring.stairwell > 2 * ring.day && ring.empty > 2 * ring.day && ring.empty > ring.tile, JSON.stringify(ring));
+  assert.ok(ring.stairwell > 2 * ring.day && ring.stairwell > ring.tile, JSON.stringify(ring));
 });
 
 test('drift stays within -1..1', () => { for (const v of driftCurve(4096, rng(2))) assert.ok(Math.abs(v) <= 1.0001); });
@@ -149,18 +148,18 @@ test('emitters from the layout: known kinds, unique ids, inside their space', ()
     const inside = LAYOUT[e.space].rooms.some(({ bounds: b }) => e.position[0] >= b[0] && e.position[0] <= b[1] && e.position[2] >= b[2] && e.position[2] <= b[3]);
     assert.ok(inside, `${e.id} is outside its rooms`);
   }
-  for (const id of ['main/fridge', 'main/tv', 'main/faucet', 'main/ceiling_fan', 'bed/stand_fan', 'bath/exhaust_fan']) assert.ok(all.find((e) => e.id === id)?.on, id);
-  assert.equal(all.find((e) => e.id === 'bath/bath_faucet').on, false);
+  for (const id of ['old/old_fridge', 'old_living/old_short_fridge']) assert.ok(all.find((e) => e.id === id)?.on, id);
+  assert.equal(all.find((e) => e.id === 'old/old_tap').on, false);
 });
 
 test('without any AudioContext (as here) everything is a quiet no-op', async () => {
   const a = new AudioEngine();
-  const e = a.addEmitter({ id: 'f', kind: 'fridge', space: 'main', position: [0, 0, 0], on: true });
+  const e = a.addEmitter({ id: 'f', kind: 'fridge', space: 'old', position: [0, 0, 0], on: true });
   assert.equal(e.id, 'f');
-  a.setSpace('main', 'day'); a.setListener([0, 1, 0], 0); a.setListener({ x: 1, y: 1, z: 1 }, 1);
+  a.setSpace('old', 'day'); a.setListener([0, 1, 0], 0); a.setListener({ x: 1, y: 1, z: 1 }, 1);
   e.setOn(false); e.setOn(true); e.setPosition([1, 2, 3]);
   await a.start(); await a.start(); await a.suspend(); await a.resume();
-  a.play('switch', { position: [1, 1, 1] }); a.setInnerHum(1); a.duck(1, 2); a.setMasterVolume(0.5); a.tick();
+  a.play('switch', { position: [1, 1, 1] }); a.duck(1, 2); a.setMasterVolume(0.5); a.tick();
   assert.equal(a.running, false);
 });
 
@@ -206,7 +205,7 @@ test('the recorded lamp button is on the wall switches, but not in two rooms, no
   for (const id of ['old_switch', 'old_hall_switch', 'old_living_switch', 'old_dining_switch', 'old_bedroom_switch']) {
     assert.equal(await pressed(id, false), 'lamp_on', id); assert.equal(await pressed(id, true), 'lamp_off', id);
   }
-  for (const id of ['old_bath_switch', 'old_small_switch', 'old_floor_lamp', 'old_bedside_a', 'old_bedside_b', 'kitchen_switch']) assert.equal(await pressed(id, false), 'switch', id);
+  for (const id of ['old_bath_switch', 'old_small_switch', 'old_floor_lamp', 'old_bedside_a', 'old_bedside_b']) assert.equal(await pressed(id, false), 'switch', id);
 });
 
 test('the dining room fridge and the bathroom clock have voices of their own', () => {

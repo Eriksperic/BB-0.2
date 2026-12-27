@@ -38,7 +38,7 @@ test('every space has the contracted shape', () => {
     assert.deepEqual(s.rig.lights.map((l) => l.id), LAYOUT[id].lights.map((l) => l.id));
     assert.deepEqual(s.doors.map((d) => d.id), LAYOUT[id].doors.map((d) => d.id));
     for (const c of s.colliders) assert.ok(c.maxX > c.minX && c.maxZ > c.minZ && typeof c.id === 'string', JSON.stringify(c));
-    for (const f of ['floorY', 'roomAt', 'setStretch', 'setWindowLight', 'update', 'cull']) assert.equal(typeof s[f], 'function', f);
+    for (const f of ['floorY', 'roomAt', 'cull']) assert.equal(typeof s[f], 'function', f);
   }
 });
 
@@ -68,14 +68,14 @@ test('every solid prop has a collider matching its footprint', () => {
 test('walls: walking straight at any wall from inside any room stops inside the room, except through archways', () => {
   for (const id of IDS) for (const r of LAYOUT[id].rooms) {
     const walls = spaces[id].colliders.filter((c) => c.id.startsWith('wall'));
-    const [a, b, c, d] = r.bounds, end = id === 'hall2' ? 0 : a;
+    const [a, b, c, d] = r.bounds;
     for (let i = 0; i <= 60; i++) {
-      const x = end + R + ((b - end - 2 * R) * i) / 60, z = c + R + ((d - c - 2 * R) * i) / 60, mx = (end + b) / 2, mz = (c + d) / 2;
+      const x = a + R + ((b - a - 2 * R) * i) / 60, z = c + R + ((d - c - 2 * R) * i) / 60, mx = (a + b) / 2, mz = (c + d) / 2;
       const inArch = (axis, v) => LAYOUT[id].arches.some((q) => !q.sill && q.between.includes(r.id) && q.axis === axis && Math.abs(v - q.center) < q.width / 2);
       for (const [px, pz, dx, dz, axis, v] of [[x, mz, 0, -50, 'z', x], [x, mz, 0, 50, 'z', x], [mx, z, -50, 0, 'x', z], [mx, z, 50, 0, 'x', z]]) {
         if (inArch(axis, v)) continue;
         const p = slide({ x: px, z: pz }, dx, dz, walls, R);
-        assert.ok(p.x >= end + R - 1e-6 && p.x <= b - R + 1e-6 && p.z >= c + R - 1e-6 && p.z <= d - R + 1e-6, `${id}/${r.id} leaked to ${p.x},${p.z}`);
+        assert.ok(p.x >= a + R - 1e-6 && p.x <= b - R + 1e-6 && p.z >= c + R - 1e-6 && p.z <= d - R + 1e-6, `${id}/${r.id} leaked to ${p.x},${p.z}`);
       }
     }
   }
@@ -107,102 +107,50 @@ test('random walks with random step sizes never leave the rooms or enter a colli
   const rand = rng(3);
   for (const id of IDS) {
     const s = spaces[id];
-    for (const stretch of id === 'hall2' ? [0, 0.37, 1] : [0]) {
-      s.setStretch(stretch);
-      for (const start of starts(id)) {
-        let p = { x: start.pos[0], z: start.pos[2] }, heading = 0;
-        for (let i = 0; i < 4000; i++) {
-          if (rand() < 0.1) heading = rand() * Math.PI * 2;
-          const len = rand() < 0.03 ? rand() * 40 : rand() * 0.4;
-          p = slide(p, Math.cos(heading) * len, Math.sin(heading) * len, s.colliders, R);
-          assert.ok(s.roomAt(p.x, p.z), `${id}: outside every room at ${p.x},${p.z}`);
-          for (const c of s.colliders) assert.ok(distance(p.x, p.z, c) >= R - 1e-6, `${id}: inside ${c.id}`);
-        }
+    for (const start of starts(id)) {
+      let p = { x: start.pos[0], z: start.pos[2] }, heading = 0;
+      for (let i = 0; i < 4000; i++) {
+        if (rand() < 0.1) heading = rand() * Math.PI * 2;
+        const len = rand() < 0.03 ? rand() * 40 : rand() * 0.4;
+        p = slide(p, Math.cos(heading) * len, Math.sin(heading) * len, s.colliders, R);
+        assert.ok(s.roomAt(p.x, p.z), `${id}: outside every room at ${p.x},${p.z}`);
+        for (const c of s.colliders) assert.ok(distance(p.x, p.z, c) >= R - 1e-6, `${id}: inside ${c.id}`);
       }
     }
-    s.setStretch(0);
   }
 });
 
 test('roomAt names the room, covers the archways, and is null outside', () => {
-  const m = spaces.main;
-  assert.equal(m.roomAt(3, 2).id, 'living'); assert.equal(m.roomAt(3, -2).id, 'kitchen'); assert.equal(m.roomAt(10, 2.5).id, 'hall');
-  assert.equal(m.roomAt(4.6, -0.02).id, 'living'); assert.equal(m.roomAt(4.6, -0.14).id, 'kitchen');
-  assert.equal(m.roomAt(6.02, 2.5).id, 'living'); assert.equal(m.roomAt(6.13, 2.5).id, 'hall');
-  assert.equal(m.roomAt(10, 0.5), null); assert.equal(m.roomAt(1, -0.07), null);
-  assert.equal(m.roomAt(3, 2).step, 'carpet');
+  const m = spaces.old;
+  assert.equal(m.roomAt(1, 2).id, 'old_kitchen'); assert.equal(m.roomAt(-1, 5).id, 'old_hall'); assert.equal(m.roomAt(-3, 4).id, 'old_cloakroom');
+  assert.equal(m.roomAt(-0.02, 2.98).id, 'old_kitchen'); assert.equal(m.roomAt(-0.13, 2.98).id, 'old_hall');
+  assert.equal(m.roomAt(1, 6), null); assert.equal(m.roomAt(-0.07, 1), null);
+  assert.equal(m.roomAt(1, 2).step, 'lino');
 });
 
-test('floorY rises smoothly up the stairs and is flat elsewhere', () => {
-  const s = spaces.stairs;
-  near(s.floorY(0.6, 5.5), 0); near(s.floorY(0.6, 0.5), 2.6); near(s.floorY(0.6, 3), 1.3);
-  let prev = s.floorY(0.6, 6);
-  for (let z = 6; z >= 0; z -= 0.01) { const y = s.floorY(0.6, z); assert.ok(y - prev >= -1e-9 && y - prev < 0.012, `jump at ${z}`); prev = y; }
-  for (const d of s.doors) near(s.floorY(d.spawn.pos[0], d.spawn.pos[2]), d.spawn.pos[1], 1e-6, d.id);
-  for (const id of IDS) if (id !== 'stairs' && id !== 'old_cellar') assert.equal(spaces[id].floorY(1, 1), 0);
-});
-
-test('setStretch slides the end wall, its door, spawn, collider and light together', () => {
-  const s = buildSpace('hall2'), door = s.doors.find((d) => d.id === 'bed'), light = s.rig.light('hall2_door'), other = s.doors.find((d) => d.id === 'stairs');
-  const { position, spawn, object } = door;
-  for (const t of [0, 0.25, 0.5, 1, 0.3, 0]) {
-    s.setStretch(t);
-    const x = -7 * t;
-    assert.ok(door.position === position && door.spawn === spawn && door.object === object, 'references stay valid');
-    near(door.position.x, x); near(door.spawn.pos[0], x + 0.75); near(light.position.x, x + 0.9);
-    near(s.rig.uniforms.uLightPos.value[s.rig.lights.indexOf(light)].x, x + 0.9, 1e-6, 'uniform');
-    s.group.updateMatrixWorld(true);
-    const ray = new THREE.Raycaster(new THREE.Vector3(8, 1.2, 0.8), new THREE.Vector3(-1, 0, 0));
-    const h = ray.intersectObject(object, true)[0]; assert.ok(h && Math.abs(h.point.x - x) < 0.12, `door mesh at ${h?.point.x}, wall at ${x}`);
-    near(slide({ x: 8, z: 0.8 }, -100, 0, s.colliders, R).x, x + R, 1e-3);
-    assert.equal(s.roomAt(x - 0.2, 0.8), null); assert.equal(s.roomAt(x + 0.2, 0.8).id, 'hall2');
-    near(other.position.x, 11);
-  }
-  s.setStretch(5); near(door.position.x, -7); s.setStretch(-1); near(door.position.x, 0);
-});
-
-test('the end wall pushes a player along rather than swallowing them', () => {
-  const s = buildSpace('hall2'); s.setStretch(1);
-  let p = { x: -6, z: 0.8 };
-  s.setStretch(0); p = slide(p, 0, 0, s.colliders, R);
-  assert.ok(p.x >= R - 1e-6, `left at ${p.x}`);
-});
-
-test('setWindowLight scales window lights only, always relative to the layout', () => {
-  const s = buildSpace('main'), base = (id) => LAYOUT.main.lights.find((l) => l.id === id).intensity;
-  s.setWindowLight(0.5); near(s.rig.light('living_window').intensity, base('living_window') * 0.5); near(s.rig.light('kitchen_window').intensity, base('kitchen_window') * 0.5);
-  near(s.rig.light('living_lamp').intensity, base('living_lamp'));
-  s.setWindowLight(1); near(s.rig.light('living_window').intensity, base('living_window'));
-});
-
-test('update runs, moves the curtains only slightly, and leaves everything else alone', () => {
-  const s = buildSpace('main');
-  const snap = () => { const m = new Map(); s.group.traverse((o) => { if (o.isMesh) m.set(o, Float32Array.from(o.geometry.attributes.position.array)); }); return m; };
-  s.update(0.016, 0); const a = snap(); s.update(0.016, 2.1); const b = snap();
-  let moved = 0, most = 0;
-  for (const [o, pa] of a) { const pb = b.get(o); let any = 0; for (let i = 0; i < pa.length; i++) any = Math.max(any, Math.abs(pa[i] - pb[i])); if (any) { moved++; assert.equal(o.userData.tex, 'curtain'); most = Math.max(most, any); } }
-  assert.equal(moved, 3); assert.ok(most > 0.002 && most < 0.06, `${most}`);
+test('the floor is at the feet of whoever comes in, and flat everywhere but on the cellar stairs', () => {
+  for (const id of IDS) for (const d of spaces[id].doors) near(spaces[id].floorY(d.spawn.pos[0], d.spawn.pos[2]), d.spawn.pos[1], 0.02, `${id}/${d.id}`);
+  for (const id of IDS) if (id !== 'old_cellar') assert.equal(spaces[id].floorY(1, 1), 0);
 });
 
 test('cull hides rooms that cannot be seen, and never one that can', () => {
-  const s = buildSpace('main'), rand = rng(5), eye = new THREE.Vector3(), dir = new THREE.Vector3(), seen = (id) => s.roomGroups[id].visible;
+  const s = buildSpace('old'), rand = rng(5), eye = new THREE.Vector3(), dir = new THREE.Vector3(), seen = (id) => s.roomGroups[id].visible;
   s.group.updateMatrixWorld(true);
-  s.cull(12, 2.5); assert.ok(seen('hall') && seen('living') && !seen('kitchen'), 'deep in the hall');
-  s.cull(1, 4); assert.ok(seen('living') && seen('kitchen') && seen('hall'), 'living room');
-  s.cull(1, -4); assert.ok(seen('kitchen') && seen('living'));
+  s.cull(1, 0.5); assert.ok(seen('old_kitchen') && seen('old_hall') && !seen('old_cloakroom'), 'deep in the kitchen');
+  s.cull(-1, 4); assert.ok(seen('old_kitchen') && seen('old_hall') && seen('old_cloakroom'), 'hall');
   for (let i = 0; i < 400; i++) {
-    const r = LAYOUT.main.rooms[i % 3], [a, b, c, d] = r.bounds; // more often near the archways, where it matters
-    eye.set(r.id === 'hall' ? a + 0.1 + rand() * rand() * 6 : a + 0.1 + rand() * (b - a - 0.2), 1.55, c + 0.1 + rand() * (d - c - 0.2));
+    const r = LAYOUT.old.rooms[i % 3], [a, b, c, d] = r.bounds;
+    eye.set(a + 0.1 + rand() * (b - a - 0.2), 1.55, c + 0.1 + rand() * (d - c - 0.2));
     s.cull(eye.x, eye.z); const visible = Object.fromEntries(Object.keys(s.roomGroups).map((k) => [k, seen(k)]));
     for (const g of Object.values(s.roomGroups)) g.visible = true;
     for (let j = 0; j < 40; j++) {
       const q = rand() * Math.PI * 2; dir.set(Math.cos(q), rand() * 0.5 - 0.3, Math.sin(q)).normalize();
-      const h = new THREE.Raycaster(eye, dir).intersectObject(s.group, true).find((x) => x.object.name !== 'beams'); let o = h.object; while (!s.roomGroups[o.name]) o = o.parent;
+      const h = new THREE.Raycaster(eye, dir).intersectObject(s.group, true)[0]; let o = h.object; if (o.parent.name === 'garden') continue; while (!s.roomGroups[o.name]) o = o.parent;
       assert.ok(visible[o.name], `${o.name} hidden but visible from ${eye.x.toFixed(2)},${eye.z.toFixed(2)}`);
     }
   }
-  s.cull(4.6, -0.07); assert.ok(seen('hall') && seen('living') && seen('kitchen'), 'standing in an archway');
-  const bath = buildSpace('bath'); bath.cull(1, 1); assert.ok(bath.roomGroups.bath.visible);
+  s.cull(-0.07, 2.98); assert.ok(Object.keys(s.roomGroups).every(seen), 'standing in an archway');
+  const bath = buildSpace('old_bath'); bath.cull(-3, 6); assert.ok(bath.roomGroups.old_bath.visible);
 });
 
 // ---- the geometry itself
@@ -212,9 +160,8 @@ function firstHit(s, ray) { hitList.length = 0; ray.intersectObject(s.group, tru
 
 test('the shell is watertight and right side out: every sight line from inside meets a front face', () => {
   const rand = rng(11), dir = new THREE.Vector3(), eye = new THREE.Vector3();
-  for (const id of IDS) for (const stretch of id === 'hall2' ? [0, 0.5, 1] : [0]) {
-    const s = buildSpace(id); s.setStretch(stretch); s.group.updateMatrixWorld(true);
-    s.group.getObjectsByProperty('name', 'beams').forEach((o) => o.removeFromParent()); // only light
+  for (const id of IDS) {
+    const s = buildSpace(id); s.group.updateMatrixWorld(true);
     s.group.traverse((o) => { if (o.isMesh) { o.userData.two = o.material.side === THREE.DoubleSide; o.material.side = THREE.DoubleSide; } });
     const cells = flood(s, s.doors[0].spawn.pos, 0.2);
     for (let i = 0; i < 1200; i++) {
@@ -222,7 +169,7 @@ test('the shell is watertight and right side out: every sight line from inside m
       eye.set(c.x, s.floorY(c.x, c.z) + 1 + rand() * 0.6, c.z);
       dir.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize();
       const h = firstHit(s, new THREE.Raycaster(eye, dir));
-      const where = `${id} t=${stretch} from ${eye.toArray().map((v) => v.toFixed(2))} toward ${dir.toArray().map((v) => v.toFixed(3))}`;
+      const where = `${id} from ${eye.toArray().map((v) => v.toFixed(2))} toward ${dir.toArray().map((v) => v.toFixed(3))}`;
       assert.ok(h, `sees out of the house: ${where}`);
       if (!h.object.userData.two) assert.ok(h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(dir) < 0, `sees the back of a face (${h.object.userData.tex}) at ${h.point.toArray().map((v) => v.toFixed(3))}: ${where}`);
     }
@@ -279,5 +226,5 @@ test('cheap: few draw calls per room, few triangles, and separate meshes per roo
     assert.ok(calls <= 14 * LAYOUT[id].rooms.length, `${id}: ${calls} draw calls`);
     assert.ok(tris < 4500 * LAYOUT[id].rooms.length, `${id}: ${tris} triangles`);
   }
-  for (const m of spaces.main.group.children) { m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3()); assert.ok(size.x < 12 && size.z < 6, `${m.name} spans rooms: ${size.toArray()}`); }
+  for (const m of spaces.old.group.children) { if (m.name === 'garden') continue; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3()); assert.ok(size.x < 12 && size.z < 6, `${m.name} spans rooms: ${size.toArray()}`); }
 });

@@ -5,16 +5,18 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 ## Status
 
 - Live, playable and still being developed. No work is half done (26 December 2026). Suggest things freely, but build a new feature only when the owner has said yes.
-- **The current house has no ending.** You wake on the sofa and explore. The ending described in the design document (12 fragments, evening, lying down in a bed) belongs to the first house.
+- **The game is turning towards horror** (27 December 2026). Read `docs/superpowers/specs/2026-12-27-horror-direction-design.md` before anything else: it replaces much of the first design's tone.
+- **There is no ending yet.** You wake on the sofa and explore. There will be one ending, the same whatever the player does on the way.
+- **The first house has been removed.** The game began with another house, with a hallway that stretched, a mirror with a faceless figure, an evening and an ending in a bed. The last version with it is commit `0afd1c7`; look there for how those were done. Much of the first design document describes that house.
 - The front door, the porch door and the green cellar door are locked. What they are for is undecided.
-- The current house has its own journal, with fewer notes than the first house had. `game/js/story/fragments.js` holds both, with the rules for writing more at the top.
+- `game/js/story/fragments.js` holds the journal, with the rules for writing more at the top.
 - The repository was renamed to `BB-0.2` (December 2026). The game is at https://eriksperic.github.io/BB-0.2/ and its title is still "The House". See "Renaming" below.
 - GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
 ## This repository is public
 
-The current house (`?room=old…` in the code) is modelled on private reference material. Never commit:
+The house (`?room=old…` in the code) is modelled on private reference material. Never commit:
 
 - scans, photos, or textures or screenshots made from them
 - addresses, place names, or map images
@@ -33,13 +35,14 @@ A second, private game set in the same house is made elsewhere. Its material doe
 - Sounds fade evenly with distance, not steeply as in reality. The small fridge in the dining room is meant to be heard all through the living room.
 - No music, only things that hum. Hums must not sound like synth tones, and not every room should hum.
 - The game never explains who you are.
-- You start in the living room. Only the newer house is part of the game; the first one is kept behind `?house=first`.
+- You start in the living room.
+- What the player does (blowing the whistle or not) may change what happens later. The ending is the same.
 - Vertex jitter stays at 1 by default and can be changed in the settings.
 - It must work with a controller in Android Chrome, with touch as the fallback.
 
 ## Ideas suggested, none chosen or built
 
-The owner has begun to sense a direction for the game but has not described it yet. Ask about it before choosing from these:
+The owner has since chosen horror; see the design document named under Status. These are older ideas, from before that:
 
 1. A light in one window on the title screen, in a different room each time you come back
 2. The locked front door as the goal: finding the key, or deciding not to leave
@@ -53,7 +56,7 @@ The owner has begun to sense a direction for the game but has not described it y
 
 - **The game's title, "The House",** is in `index.html`, `game/index.html`, `game/manifest.webmanifest`, `game/js/ui/screens.js` (twice) and `README.md`. The title screen has its own pixel font, so check that a new title fits on a phone.
 - **The repository's name** can only be changed by the owner, in GitHub under Settings, General. Pages then moves to a new address and the old one stops working. Afterwards update the Play link in `README.md`, the name in `package.json` and `package-lock.json`, and this file. Keep the name discreet: it must not point to where the real house is.
-- **Leave the save names alone** (`the-house/home`, `the-house/save`, `the-house.settings`). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
+- **Leave the save names alone** (`the-house/home`, `the-house.settings`; `the-house/save` belonged to the first house and must not be used for anything else). Players never see them, and changing them erases journals and settings. They belong to the web address before the first slash, so they survive a new repository name.
 
 ## Before pushing
 
@@ -64,7 +67,7 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 ## Where things are
 
 - `game/js/house/layout.js` is the source of truth for every position: metres, +X east, +Z south, +Y up. "North" is north on the plan, not on a compass.
-- The ids of the current house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`.
+- The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`.
 - Its objects are in `game/js/props/old.js` and `home.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
 - Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
 - The three drawers in the kitchen sideboard open and close one by one, and are empty for now. The owner plans to record their sound (`drawer_out` and `drawer_in`); until then it is generated. A part of a prop can be used on its own: give it a name in the prop's `parts`, a state of the same name, and an action called `prop/part` in `interactions.js`.

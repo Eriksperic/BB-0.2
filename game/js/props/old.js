@@ -1,7 +1,7 @@
 // The other kitchen: furniture measured from a 3D scan of a real room, rebuilt as plain low-poly shapes.
 // Where the scan had holes (under the table, behind the glass, the ceiling) this is a guess.
 import { Shaper, finish, rounded, dim, lerp, rand, smooth, PI, TAU } from './shapes.js';
-import { mug } from './living.js';
+import { mug } from './fixtures.js';
 import { pantry_shelves } from '../ps1/art-old.js';
 
 const PANTRY = pantry_shelves.boards;

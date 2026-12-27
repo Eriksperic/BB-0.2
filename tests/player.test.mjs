@@ -7,7 +7,7 @@ import { LAYOUT } from '../game/js/house/layout.js';
 
 const near = (a, b, eps = 1e-3, msg = '') => assert.ok(Math.abs(a - b) < eps, `${msg} ${a} is not ${b}`);
 /** Endless flat floor, so walking can be measured. */
-const field = (step = 'carpet', eyeHeight = 1.55) => ({ layout: { eyeHeight }, colliders: [], floorY: () => 0, roomAt: () => ({ step }) });
+const field = (step = 'lino', eyeHeight = 1.55) => ({ layout: { eyeHeight }, colliders: [], floorY: () => 0, roomAt: () => ({ step }) });
 const NONE = { x: 0, y: 0 };
 const make = (at = { pos: [0, 0, 0], yaw: 0 }) => { const camera = new THREE.PerspectiveCamera(), p = new Player(camera); p.teleport(at); return p; };
 const walk = (p, seconds, move, space = field(), fps = 60) => { for (let i = 0; i < Math.round(seconds * fps); i++) p.update(1 / fps, { move, look: NONE }, space); };
@@ -71,7 +71,7 @@ test('head bob is gentle and can be turned off', () => {
 });
 
 test('eye height eases to that of the space you are in', () => {
-  const p = make(), low = field('carpet', 1.15); p.settings.bob = false;
+  const p = make(), low = field('lino', 1.15); p.settings.bob = false;
   walk(p, 3, NONE, field()); near(p.eyeHeight, 1.55, 0.01); near(p.camera.position.y, 1.55, 0.01);
   p.teleport({ pos: [0, 0, 0], yaw: 0 }); walk(p, 0.1, NONE, low);
   assert.ok(p.eyeHeight < 1.55 && p.eyeHeight > 1.35, `${p.eyeHeight}`);
@@ -98,17 +98,18 @@ test('a frozen tab does not fling the player', () => {
   assert.ok(Number.isFinite(p.position.z) && Number.isFinite(p.camera.position.y));
 });
 
-test('climbs the real stairs from door to door', () => {
-  const s = buildSpace('stairs'), bottom = s.doors.find((d) => d.id === 'bottom'), top = s.doors.find((d) => d.id === 'top');
-  const p = make(bottom.spawn); let prev = p.position.y, biggest = 0;
-  for (let i = 0; i < 60 * 5; i++) { p.update(1 / 60, { move: { x: 0, y: 1 }, look: NONE }, s); biggest = Math.max(biggest, Math.abs(p.position.y - prev)); prev = p.position.y; }
-  near(p.position.y, 2.6, 0.01); assert.ok(p.position.z < top.spawn.pos[2]); assert.ok(biggest < 0.03);
+test('climbs the real cellar stairs, all the way up to the door', () => {
+  const s = buildSpace('old_cellar'), [up, deep] = ['up', 'deep'].map((id) => s.doors.find((d) => d.id === id).spawn), p = make(deep); let prev = p.position.y, biggest = 0;
+  for (const [x, z] of [[1.3, 3.2], [1.3, 4.6], [1.1, 4.9], [up.pos[0], up.pos[2]]]) for (let i = 0; i < 60 * 8 && Math.hypot(p.position.x - x, p.position.z - z) > 0.04; i++) {
+    p.yaw = Math.atan2(-(x - p.position.x), -(z - p.position.z)); p.update(1 / 60, { move: { x: 0, y: 1 }, look: NONE }, s); biggest = Math.max(biggest, Math.abs(p.position.y - prev)); prev = p.position.y;
+  }
+  walk(p, 1, NONE, s); near(p.position.y, up.pos[1], 0.05); assert.ok(biggest < 0.05, `jumps ${biggest}`);
 });
 
-test('walks from the couch through the archway to the end of the hall, hearing carpet all the way', () => {
-  const s = buildSpace('main'), p = make(LAYOUT.main.spawns.start), heard = new Set(); p.onStep = (n) => heard.add(n);
-  for (const [x, z] of [[2.7, 1], [5, 1], [5.5, 2.5], [16.5, 2.5]]) for (let i = 0; i < 60 * 12 && Math.hypot(p.position.x - x, p.position.z - z) > 0.1; i++) {
+test('walks from the sofa into the dining room, hearing the floor all the way', () => {
+  const s = buildSpace('old_living'), p = make(LAYOUT.old_living.spawns.start), heard = new Set(); p.onStep = (n) => heard.add(n);
+  for (const [x, z] of [[-0.9, -0.65], [0.5, -0.65]]) for (let i = 0; i < 60 * 12 && Math.hypot(p.position.x - x, p.position.z - z) > 0.1; i++) {
     p.yaw = Math.atan2(-(x - p.position.x), -(z - p.position.z)); p.update(1 / 60, { move: { x: 0, y: 1 }, look: NONE }, s);
   }
-  assert.ok(p.position.x > 16.3, `stopped at ${p.position.toArray()}`); assert.deepEqual([...heard], ['carpet']);
+  assert.ok(p.position.x > 0.3, `stopped at ${p.position.toArray()}`); assert.deepEqual([...heard], ['lino']);
 });

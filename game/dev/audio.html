@@ -13,7 +13,6 @@
 </style>
 <button id="start">Start sound</button><button id="stop">Suspend</button><button id="hush">Hush the house</button>
 <label><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" value="1"></label>
-<label><span>Inner hum</span><input id="hum" type="range" min="0" max="1" step="0.01" value="0"></label>
 <div id="state">Tap anywhere to start.</div>
 
 <h2>One voice at a time, one metre in front of you</h2>
@@ -48,7 +47,6 @@ $('start').onclick = () => { $('stop').held = false; audio.start(); };
 $('stop').onclick = () => { $('stop').held = true; audio.suspend(); };
 $('hush').onclick = () => audio.duck(0.95, 2.5);
 $('volume').oninput = (e) => audio.setMasterVolume(e.target.value);
-$('hum').oninput = (e) => audio.setInnerHum(e.target.value);
 
 // ---- single voices, in a space of their own
 const solo = Object.keys(VOICES).map((kind) => {
@@ -107,5 +105,5 @@ cv.onpointermove = (e) => { if (!drag) return; const [x, z] = at(e); if (drag.mo
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 
 setInterval(() => { const s = audio.stats(); $('state').textContent = `${audio.running ? 'running' : 'silent: tap to start'}   voices ${s.voices}   nodes ${s.nodes}   one-shots ${s.shots}   at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`; }, 250);
-go('main'); draw();
+go('old'); draw();
 </script>

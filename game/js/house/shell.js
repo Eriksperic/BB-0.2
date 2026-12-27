@@ -131,23 +131,22 @@ export function skirting(b, side, plane, from, to, y = 0, o = {}) {
 
 /**
  * The four walls, floor and ceiling of a rectangular room.
- * openings: [{ side, u0, u1, y0, y1 }] in world coordinates. walls: which sides to build.
+ * openings: [{ side, u0, u1, y0, y1 }] in world coordinates.
  */
-export function buildShell(b, room, openings, { walls = 'NSEW', floor = true, skirt = true, rail = null, trim = 0xffffff, grounded = true } = {}) {
+export function buildShell(b, room, openings, { trim = 0xffffff } = {}) {
   const [x0, x1, z0, z1] = room.bounds, h = room.height, on = (s) => openings.filter((o) => o.side === s);
   const xs = cuts(x0, x1, [...on('N'), ...on('S')].flatMap((o) => [o.u0, o.u1]));
   const zs = cuts(z0, z1, [...on('E'), ...on('W')].flatMap((o) => [o.u0, o.u1]));
-  const base = skirt ? SKIRTING.height - TUCK : 0;
+  const base = SKIRTING.height - TUCK;
   const ys = cuts(base, h, openings.flatMap((o) => [o.y0, o.y1]).filter((y) => y > base));
-  const shade = roomShade(room.bounds, h, grounded);
-  for (const side of walls) {
+  const shade = roomShade(room.bounds, h);
+  for (const side of 'NSEW') {
     const alongX = side === 'N' || side === 'S', us = alongX ? xs : zs, at = { N: z0, S: z1, W: x0, E: x1 }[side];
     wall(b, { side, plane: at, us, ys, openings: on(side), tex: room.walls?.[side] ?? room.wall, shade: shade.wall(side) });
     const low = on(side).filter((o) => o.y0 <= 0);
-    if (skirt) for (const [a, c] of runs(us[0], us[us.length - 1], low)) skirting(b, side, at, a, c, 0, { color: trim, shade: shade.trim });
-    if (rail) moulding(b, side, at, us[0], us[us.length - 1], rail, rail + 0.03, 0.018, { faces: 'ZYy', color: trim, shade: (p) => 0.9 * shade.ceiling(p) });
+    for (const [a, c] of runs(us[0], us[us.length - 1], low)) skirting(b, side, at, a, c, 0, { color: trim, shade: shade.trim });
   }
-  if (floor) plane(b, { xs, zs, y: 0, up: true, tex: room.floor, shade: shade.floor });
+  plane(b, { xs, zs, y: 0, up: true, tex: room.floor, shade: shade.floor });
   plane(b, { xs, zs, y: h, up: false, tex: room.ceiling, shade: shade.ceiling });
   return { xs, zs, ys, shade };
 }

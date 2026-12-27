@@ -5,13 +5,13 @@ import { TEXTURE_METRES } from '../game/js/ps1/textures.js';
 
 const inRoom = (space, x, z, pad = 0) => space.rooms.some(({ bounds: [a, b, c, d] }) => x >= a - pad && x <= b + pad && z >= c - pad && z <= d + pad);
 
-test('every door leads to a door that exists', () => {
-  for (const s of Object.values(LAYOUT)) for (const d of s.doors) assert.ok(LAYOUT[d.to.space].doors.some((x) => x.id === d.to.door), `${d.id} -> ${JSON.stringify(d.to)}`);
+test('every door is locked, or leads to a door that exists', () => {
+  for (const s of Object.values(LAYOUT)) for (const d of s.doors) assert.ok(d.locked ? !d.to : LAYOUT[d.to.space].doors.some((x) => x.id === d.to.door), `${d.id} -> ${JSON.stringify(d.to)}`);
 });
 
-test('ids are unique across the house, except the two bedrooms, which mirror each other', () => {
+test('ids are unique across the house', () => {
   const seen = new Set();
-  for (const [sid, s] of Object.entries(LAYOUT)) { if (sid === 'bed2') continue; for (const p of s.props) { assert.ok(!seen.has(p.id), p.id); seen.add(p.id); } }
+  for (const s of Object.values(LAYOUT)) for (const p of s.props) { assert.ok(!seen.has(p.id), p.id); seen.add(p.id); }
 });
 
 test('props are inside a room and door/start spawns are standable', () => {

@@ -1,6 +1,6 @@
 // One-shots: small things under your hands and feet. Each recipe draws a short mono sound into an array (24 kHz, peak 1).
 // `peak` is how loud it is meant to be, `takes` how many different versions are made.
-import { SR, seconds, finish, mode, puff, creak, white, pink, sweepBand, biquad, level, between } from './dsp.js';
+import { SR, seconds, finish, mode, puff, creak, pink, sweepBand, level, between } from './dsp.js';
 
 const TAU = Math.PI * 2;
 const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
@@ -25,16 +25,8 @@ function rub(r, dur, ends) {
   return finish(x, { hi: 1900 });
 }
 const knock = (x, r, at, modes, amp, attack = 0.002) => { for (const [f, d, g] of modes) mode(x, at, f * between(r, 0.96, 1.04), d, g * amp, { attack }); };
-const jars = (x, r, at, n, amp) => { for (let i = 0; i < n; i++) { const f = between(r, 1250, 2300), t = at + r() * 0.22; mode(x, t, f, 0.022, amp * between(r, 0.3, 1)); mode(x, t, f * 1.51, 0.012, amp * 0.3); } };
 
 export const SHOTS = {
-  step_carpet: { peak: 0.075, takes: 5, make(r) { // heel, then the rest of the foot
-    const x = seconds(0.34);
-    puff(x, r, 0, { attack: 0.012, decay: 0.028, lo: 180, hi: 560, amp: 1 }); mode(x, 0.006, between(r, 125, 145), 0.022, 0.16, { attack: 0.008 });
-    puff(x, r, between(r, 0.075, 0.1), { attack: 0.02, decay: 0.032, lo: 220, hi: 1000, amp: 0.6 });
-    puff(x, r, 0.05, { attack: 0.05, decay: 0.03, lo: 900, hi: 2600, amp: 0.12 });
-    return finish(x, { hi: 2600 });
-  } },
   step_lino: { peak: 0.08, takes: 5, make(r) {
     const x = seconds(0.3);
     puff(x, r, 0, { attack: 0.004, decay: 0.016, lo: 120, hi: 900, amp: 1 }); mode(x, 0.003, between(r, 180, 215), 0.026, 0.55, { attack: 0.003 }); mode(x, 0.003, between(r, 410, 460), 0.012, 0.3);
@@ -67,30 +59,6 @@ export const SHOTS = {
     swish(x, r, 0, dur, { band: () => 1500, amp: (t) => 0.7 * hill(dur)(t) });
     knock(x, r, dur * 0.95, [[420, 0.016, 0.5], [890, 0.009, 0.4]], 0.5);
     return finish(x, { hi: 3600 });
-  } },
-  fridge_open: { peak: 0.2, takes: 3, make(r) { // the rubber seal lets go, bottles remember it
-    const x = seconds(0.95);
-    puff(x, r, 0, { attack: 0.03, decay: 0.012, lo: 250, hi: 1400, amp: 0.7 });
-    knock(x, r, 0.05, [[110, 0.035, 0.5], [245, 0.035, 0.9], [430, 0.022, 0.6]], 0.9, 0.004);
-    swish(x, r, 0.06, 0.6, { band: (t) => 420 + 500 * t, amp: (t) => 0.55 * Math.exp(-t / 0.16) * smooth(t / 0.03) });
-    jars(x, r, 0.16, 5, 0.09);
-    return finish(x, { hi: 4000 });
-  } },
-  fridge_close: { peak: 0.24, takes: 3, make(r) {
-    const x = seconds(0.85);
-    swish(x, r, 0, 0.12, { band: () => 500, amp: (t) => 0.3 * smooth(t / 0.1) });
-    knock(x, r, 0.1, [[98, 0.045, 0.6], [225, 0.045, 1], [365, 0.032, 0.75], [610, 0.014, 0.3]], 1, 0.004);
-    puff(x, r, 0.1, { attack: 0.004, decay: 0.022, lo: 120, hi: 900, amp: 0.8 });
-    jars(x, r, 0.13, 7, 0.1);
-    return finish(x, { hi: 3800 });
-  } },
-  drawer: { peak: 0.15, takes: 3, make(r) {
-    const x = seconds(1.0), dur = between(r, 0.5, 0.62);
-    swish(x, r, 0, dur, { band: (t) => 300 + 260 * smooth(t / dur), q: 0.7, amp: (t) => hill(dur, 0.6)(t) * 0.7 });
-    creak(x, r, 0.02, dur - 0.04, { rate: (u) => 55 + 45 * Math.sin(Math.PI * u), modes: [[260, 0.012, 0.7], [470, 0.008, 0.5], [820, 0.005, 0.25]], amp: 0.28 });
-    knock(x, r, dur, WOOD, 0.6);
-    puff(x, r, dur, { attack: 0.002, decay: 0.012, lo: 150, hi: 1400, amp: 0.5 });
-    return finish(x, { hi: 3000 });
   } },
   // Old wood in old wood, no rails: a dry, low rub that follows the hand, with the grain in it. Kept quiet.
   drawer_out: { peak: 0.075, takes: 4, make: (r) => rub(r, between(r, 0.78, 0.86), (x, end) => { knock(x, r, 0.004, WOOD, 0.16, 0.005); knock(x, r, end, WOOD, 0.3, 0.006); }) },
@@ -129,60 +97,6 @@ export const SHOTS = {
     mode(x, at, between(r, 340, 390), 0.018, 0.6, { attack: 0.001 }); mode(x, at, between(r, 760, 850), 0.01, 0.4);
     puff(x, r, at, { decay: 0.006, lo: 400, hi: 3200, amp: 0.7 }); puff(x, r, at + 0.09, { attack: 0.01, decay: 0.015, lo: 300, hi: 1800, amp: 0.2 });
     return finish(x, { hi: 4600 });
-  } },
-  tv_on: { peak: 0.2, takes: 2, make(r) { // knob, coil, and static gathering on the glass
-    const x = seconds(1.3);
-    knock(x, r, 0.005, [[300, 0.018, 0.7], [760, 0.01, 0.5], [1500, 0.005, 0.25]], 0.9);
-    for (const [k, a] of [[1, 0.28], [2, 0.5], [3, 0.26], [4, 0.18]]) mode(x, 0.05, 119 * k, 0.16, a, { attack: 0.02 });
-    for (let i = 0; i < 38; i++) { const t = 0.12 + r() ** 1.6 * 0.9; puff(x, r, t, { decay: 0.0015, lo: 900, hi: 4200, amp: 0.25 * r() * Math.exp(-t * 2) }); }
-    return finish(x, { hi: 4600 });
-  } },
-  tv_off: { peak: 0.2, takes: 2, make(r) { // the picture falls into a dot
-    const x = seconds(1.1);
-    knock(x, r, 0.005, [[260, 0.02, 0.8], [690, 0.01, 0.5], [1400, 0.005, 0.25]], 1);
-    let ph = 0;
-    for (let i = 0; i < 0.5 * SR; i++) { const t = i / SR; ph += (TAU * (1700 * Math.exp(-t / 0.07) + 150)) / SR; x[i] += 0.16 * Math.sin(ph) * smooth(t / 0.01) * Math.exp(-t / 0.09); }
-    for (let i = 0; i < 26; i++) { const t = 0.08 + r() ** 1.8 * 0.8; puff(x, r, t, { decay: 0.0014, lo: 900, hi: 3800, amp: 0.2 * r() * Math.exp(-t * 3) }); }
-    return finish(x, { hi: 4200 });
-  } },
-  machine_beep: { peak: 0.1, takes: 2, make(r) { // through a worn little speaker, a touch flat
-    const x = seconds(0.6), f = between(r, 925, 940);
-    for (let i = 0; i < 0.5 * SR; i++) { const t = i / SR, w = TAU * f * t + 0.6 * Math.sin(TAU * 5.3 * t); x[i] = Math.tanh(1.5 * Math.sin(w)) * smooth(t / 0.012) * smooth((0.47 - t) / 0.05); }
-    biquad(x, 'bandpass', 900, 0.8);
-    swish(x, r, 0, 0.55, { band: () => 1300, q: 0.5, amp: (t) => 0.12 * hill(0.55, 0.4)(t) });
-    return finish(x, { lo: 300, hi: 2800 });
-  } },
-  machine_tape: { peak: 0.13, takes: 2, make(r) { // heads drop, wheels take up the slack, then only tape
-    const x = seconds(2.4), dur = 2.3;
-    knock(x, r, 0.01, [[215, 0.03, 0.8], [480, 0.016, 0.7], [1050, 0.008, 0.4]], 1); puff(x, r, 0.01, { decay: 0.006, lo: 300, hi: 2500, amp: 0.6 });
-    knock(x, r, 0.13, [[330, 0.014, 0.5], [900, 0.007, 0.3]], 0.6);
-    let ph = 0;
-    for (let i = 0; i < dur * SR; i++) {
-      const t = i / SR, f = 118 * (0.45 + 0.55 * smooth((t - 0.12) / 0.4)) * (1 + 0.006 * Math.sin(TAU * 4.3 * t)), a = smooth((t - 0.12) / 0.3) * smooth((dur - t) / 0.7);
-      ph += (TAU * f) / SR;
-      x[i] += 0.1 * a * (Math.sin(2 * ph) + 0.7 * Math.sin(3 * ph + 1) + 0.6 * Math.sin(5 * ph + 2) + 0.25 * Math.sin(8 * ph));
-    }
-    swish(x, r, 0.15, dur - 0.15, { band: () => 1700, q: 0.4, amp: (t) => 0.42 * smooth(t / 0.4) * smooth((dur - 0.15 - t) / 0.8), colour: white });
-    return finish(x, { hi: 3600 });
-  } },
-  bed_creak: { peak: 0.13, takes: 4, make(r) { // cloth, then a few tired springs
-    const x = seconds(1.3);
-    swish(x, r, 0, 0.7, { band: () => 480, q: 0.5, amp: (t) => 0.5 * hill(0.7, 1.5)(t) });
-    for (let i = 0; i < 3; i++) {
-      const f = between(r, 210, 330), at = 0.08 + i * between(r, 0.17, 0.27);
-      creak(x, r, at, between(r, 0.16, 0.3), { rate: (u) => 34 + 30 * u + i * 9, modes: [[f, 0.045, 0.6], [f * 1.47, 0.03, 0.5], [f * 2.76, 0.018, 0.3], [f * 4.1, 0.008, 0.1]], amp: between(r, 0.18, 0.36) });
-    }
-    return finish(x, { hi: 2600 });
-  } },
-  wipe_glass: { peak: 0.13, takes: 3, make(r) { // two passes of a sleeve, with a little drag
-    const x = seconds(1.15);
-    for (const [at, dur, a] of [[0, 0.46, 1], [between(r, 0.5, 0.56), 0.42, 0.75]]) {
-      swish(x, r, at, dur, { band: (t) => 700 + 900 * Math.sin((Math.PI * t) / dur), q: 0.7, amp: (t) => 0.7 * a * hill(dur)(t) });
-      const f = between(r, 610, 700); let ph = 0;
-      const n = Math.floor(dur * SR), s = Math.floor(at * SR);
-      for (let i = 0; i < n && s + i < x.length; i++) { const t = i / SR, u = t / dur; ph += (TAU * f * (1 + 0.3 * u + 0.04 * Math.sin(TAU * 17 * t))) / SR; x[s + i] += 0.07 * a * Math.sin(ph) * smooth((u - 0.45) * 4) * smooth((1 - u) * 5); }
-    }
-    return finish(x, { lo: 180, hi: 3800 });
   } },
   ui_move: { peak: 0.08, takes: 3, make(r) {
     const x = seconds(0.09);
