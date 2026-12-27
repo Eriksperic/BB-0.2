@@ -51,7 +51,7 @@ faucet left running, a fridge door covered in notes, a calendar stuck on one dat
 
 ## Development workflow
 
-- Work happens in cloud sessions driven from the Claude app on the phone. Changes are committed and pushed to `claude/friendly-cannon-qi47zz`.
+- Work happens in cloud sessions driven from the Claude app on the phone. Changes are committed and pushed to `main`.
 - Review happens on the phone through a GitHub Pages preview of `game/` from that branch. The repository owner has to enable Pages in the repo settings before the preview works.
 - Automated checks run in a headless browser, and the controller can be simulated in code.
 - Feel and comfort (stick dead zones, camera speed, fog density) can only be judged with the real controller on the real phone.

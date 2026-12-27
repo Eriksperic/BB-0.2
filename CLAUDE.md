@@ -9,7 +9,7 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - The front door, the porch door and the green cellar door are locked. What they are for is undecided.
 - The current house has its own journal, with fewer notes than the first house had. `game/js/story/fragments.js` holds both, with the rules for writing more at the top.
 - The repository was renamed to `BB-0.2` (December 2026). The game is at https://eriksperic.github.io/BB-0.2/ and its title is still "The House". See "Renaming" below.
-- GitHub Pages serves the default branch, `claude/friendly-cannon-qi47zz`, so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
+- GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
 ## This repository is public
