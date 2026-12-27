@@ -1,10 +1,10 @@
 # Towards horror: the dog whistle and the wolf
 
-Status: **draft.** The owner has approved the whistle and the scare; the groundwork below was widened afterwards and is waiting for their yes. Nothing here is built. "Owner" marks what the owner has asked for; everything else is a proposal.
+Status: **draft.** The owner has approved the whistle and the scare; and the first five points of the groundwork, and the first house is gone. Points 6 to 8, and what the game may become, were added afterwards and are waiting for their yes. Nothing else here is built. "Owner" marks what the owner has asked for; everything else is a proposal.
 
 ## Why
 
-The owner's vision has moved from walking around to horror (27 December 2026). They want an inventory, being hurt shown without a bar, perhaps puzzles, and wolves at the windows. This document covers the first playable piece, and the groundwork that the rest needs.
+The owner's vision has moved from walking around to horror (27 December 2026). They want an inventory, being hurt shown without a bar, perhaps puzzles, and wolves at the windows. What the player does along the way, such as blowing the whistle or not, changes what happens later, but the ending is the same. There will be many more scares and creatures, and surreal parts, like a dream. This document covers the first playable piece, and the groundwork that the rest needs.
 
 ## The first piece, as the player meets it
 
@@ -52,10 +52,14 @@ The rule: make room for what is likely, build only what the whistle and the wolf
 
 1. **New features get their own files.** Items, events and later health do not go into `game.js`, which only calls them. Their rules can be tested without a browser.
 2. **The save is the truth.** Everything that lasts is in the save, and the house is set up from it in one place. Each feature brings its own "set up from the save", used alike by starting, continuing, waking up again and, later, blacking out. Fields are added without changing the save's version or name, so existing journals survive.
-3. **Two kinds of memory.** "For good" (items, notes, what the story has done) and "until you wake up again" (lamps, drawers). Today every flag is wiped when you sleep, so there is no safe place for "the whistle has been taken".
+3. **Two kinds of memory.** "For good" (items, notes, and every choice that may matter later, such as having blown the whistle) and "until you wake up again" (lamps, drawers). Today there is one kind for everything.
 4. **Things that happen by themselves.** One list of events, each with a condition, what it does, and which kind of memory it uses. Only one big event at a time. They run on game time, so the journal pauses them, and they clean up after themselves when you leave the room or the game returns to the title.
 5. **A creature is separate from its scare.** The wolf knows how to stand, bark, pound and move aside; the event decides when and where. Another event can use the same wolf elsewhere.
-6. **Effects on the player are layers.** Tint, dark edges, walking speed and sway are worked out from the room plus whatever is acting on you. The wolf needs only vibration, so for now this is a rule for later pieces and not code.
+6. **How the world looks is separate from what it is.** Tint, dark edges, bending walls, a mirrored or upside-down picture are layers over a room, never changes to the room itself. Taking the layer away gives the ordinary room back, exactly. Being hurt is such a layer too.
+7. **Your body is a set of numbers in one place:** eye height, width, speed, length of step, reach. Today some are fixed in the code. Being hurt, small as a mouse, or heavy in a dream is another set.
+8. **Anything can take you anywhere.** Today only a door moves you to another part of the house. A mirror, a dream or a blackout must be able to do the same, and to bring you back to where you were.
+
+The whistle and the wolf need 1 to 5, and those are built now. 6 to 8 are rules that nothing built now may break; each is built with the first feature that uses it.
 
 Carrying something is enough for "Continue" to be offered. "Continue" still wakes you on the sofa.
 
@@ -67,7 +71,8 @@ Carrying something is enough for "Continue" to be offered. "Continue" still wake
 | More scares, scares that build on each other | 4 | Now |
 | More animals or people | 5 | Now |
 | Using items on things, unlocking doors | Items and what has been unlocked are in the save (2). An action can ask what you carry. | Room now, built with the first puzzle |
-| Being hurt, fear, tiredness | 6 | Rule now, built later |
+| Being hurt, fear, tiredness | 6 and 7 | Rule now, built later |
+| Choices that matter later, one ending | 3 and 4: an event can ask what you have done | Now |
 | Continuing where you left off | Your place in the house is one more field in the save (2) | Later, cheap |
 | Darkness, a power cut, a flashlight | "The switch is on" must become separate from "the lamp is lit" | Later, only touches the lights |
 | Noises from another room | Today you hear only the part of the house you are in; doors cut everything off | Later, only touches the sound |
@@ -75,16 +80,32 @@ Carrying something is enough for "Continue" to be offered. "Continue" still wake
 | **Something that hunts you indoors** | Finding its way round furniture, and existing in parts of the house you are not in. Every door is a loading scene. | Later, **expensive whatever we do now** |
 | **Walking in the garden** | The garden is only scenery: nothing to bump into, and lit for the view from the windows | Later, **expensive whatever we do now** |
 
+### The surreal parts
+
+The owner's examples (27 December 2026) are directions, not features to build. Three were tried in a throwaway copy, to see what the game can already do.
+
+| Idea | What was found | Size |
+| --- | --- | --- |
+| Walls that bend or breathe | **Tried, works.** Everything in the house is drawn by the same few lines of code, so one change bends it all, and the walls held together. What you bump into stays straight, which is fine for gentle bending. | Small |
+| A corridor that keeps stretching | The first house had one, and it can be brought back from commit `0afd1c7`. | Small to medium |
+| A mirrored house | Turn the finished picture around, and left and right in the controls and the ears with it. The rooms need no change. Not tried yet. | Small |
+| An upside-down house, seen | **Tried, works.** | Small |
+| An upside-down house, walked on the ceiling | What you bump into is made for the floor: the furniture would block you though it hangs above, and the doors start high up. | Medium |
+| Small as a mouse | **Tried, looks right** from seven centimetres up. But a table blocks you as one solid box, so you could not run between its legs. Needs its own map of what is in the way, at that size. | Medium |
+| Chased by a mouse | Hard in the whole house, for the reason above. Much easier in one closed place made for it, with routes laid out by hand and no loading doors. | Medium to large |
+
+So the dream parts are best made as **places of their own, or as a layer over a room we have**, and not as special cases inside the ordinary house. Bending and turning pictures can make people feel sick, so each needs a gentler version when the phone asks for less motion.
+
 ### The first house
 
-About 70 of the 571 lines in `game.js` deal with things only the first house has (its evening, bed, mirror, photographs and growing hallway), and several playtests exist for it. Every change to saving, waking up and events has to work for both houses. **Proposal, for the owner to decide:** remove it before the groundwork, in a step of its own. It stays in the git history, with a tag to find it by. Rooms of the current house are untouched. If it stays, the groundwork still works, but its code is moved out of `game.js` into a file of its own first.
+Removed on 27 December 2026, with the owner's yes. The last version with it is commit `0afd1c7`. The shapes, textures, lights and sounds of the current house were compared before and after, and are the same.
 
 ## Later, each with its own design
 
 | Piece | What it needs |
 | --- | --- |
 | Darkness | Rooms are fully readable with every lamp off. They need a darker night, and the living room already uses all 8 of its lights. |
-| A key puzzle | Doors that can be unlocked. The front door and the cellar door lead to rooms of the first house, which are not loaded, and going through gets the game stuck. |
+| A key puzzle | Doors that can be unlocked. The front door and the cellar door lead nowhere yet, so there has to be something behind them. |
 | Being hurt | Slower steps, heavier breathing, darker edges, on a layer of its own so that changing rooms does not reset it. **First something has to be able to hurt you.** The window does not break, so the wolf cannot. |
 | More wolves | Eyes at the tree line, the kitchen and living room windows. |
 
@@ -100,7 +121,7 @@ About 70 of the 571 lines in `game.js` deal with things only the first house has
 How to run the scare:
 
 1. **Recommended: an event with a real wolf on the porch.** The small event list above, and a wolf you can see from any angle through either window. Later wolves reuse both.
-2. **Write it straight into `game.js`.** Quickest for one scare, but the next one starts from nothing and that file is already the hardest to change.
+2. **Write it straight into `game.js`.** Quickest for one scare, but the next one starts from nothing and that file should only run the game.
 3. **A flat picture of a wolf on the window.** Least work, but you can walk sideways at that window and it would show.
 
 Where to keep the inventory: a page in the journal (recommended), or a screen of its own, which needs a new button and one more thing on the touch screen.
