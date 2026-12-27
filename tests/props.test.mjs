@@ -179,3 +179,14 @@ test('the whistle lies in the middle drawer and moves with it', () => {
   const w = bounds(parts.whistle), d = bounds(parts.drawer_1); assert.ok(w.min.x > d.min.x && w.max.x < d.max.x && w.max.y < d.max.y, 'inside the drawer');
   assert.ok(w.getSize(new THREE.Vector3()).length() < 0.09);
 });
+
+test('the wolf stands as high as the window, moves its parts, and goes out of sight', () => {
+  const g = buildProp('wolf', rig(), { up: false }), { set, parts, update, reset } = g.userData, go = (s) => { for (let t = 0; t < s; t += 1 / 60) update(1 / 60, t); }, middle = () => bounds(g).getCenter(new THREE.Vector3()).x;
+  assert.ok(bounds(g).isEmpty(), 'down to begin with'); set('up', true); go(0.2);
+  const b = bounds(g); assert.ok(b.max.y > 1.6 && b.max.y < 2 && Math.abs(b.max.z - 0.38) < 0.06 && b.max.x - b.min.x < 0.75, JSON.stringify(b));
+  const jaw = parts.jaw.rotation.x; set('bark', 1); go(0.08); assert.ok(Math.abs(parts.jaw.rotation.x - jaw) > 0.25); go(0.4); assert.ok(Math.abs(parts.jaw.rotation.x - jaw) < 0.02);
+  const paw = () => bounds(parts.paw_l).max.z, rest = paw(); set('pound', -1); go(0.1); assert.ok(paw() < rest - 0.08, 'the paw draws back'); go(0.3); assert.ok(Math.abs(paw() - rest) < 0.02, 'and is on the glass again');
+  const x = middle(); set('side', 0.68); go(0.3); const mid = middle() - x; assert.ok(mid > 0.2 && mid < 0.5, `slides, does not jump: ${mid}`); go(0.8); assert.ok(Math.abs(middle() - x - 0.68) < 0.05);
+  assert.ok(Math.abs(bounds(parts.paw_l).max.z - 0.38) < 0.08, 'paws stay on the glass');
+  set('up', false); go(0.5); assert.ok(bounds(g).isEmpty()); set('up', true); go(0.2); reset(); assert.ok(bounds(g).isEmpty());
+});

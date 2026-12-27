@@ -11,7 +11,7 @@ import * as outside from './art-outside.js';
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
   ceiling: 1.2, baseboard: 1, wood_dark: 0.8, door_white: 1,
-  fabric_couch: 0.6, fabric_blanket_b: 0.8, sheet: 0.8, pillow: 0.5, towel: 0.4,
+  wolf_fur: 0.3, fabric_couch: 0.6, fabric_blanket_b: 0.8, sheet: 0.8, pillow: 0.5, towel: 0.4,
   metal_fridge: 1, plastic_white: 0.5, counter: 0.6, brass: 0.3, porcelain: 0.6, glass: 1,
   window_frosted: 1,
   item_whistle: 1,

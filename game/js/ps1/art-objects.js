@@ -73,6 +73,15 @@ export function book_spines() {
   return p.out({ colors: 28, dither: 0.3 });
 }
 
+// ---------------------------------------------------------------- fur
+
+export function wolf_fur() { // coarse hair hanging down, undyed: the props tint it
+  const r = rng('wolf'), p = new Px(32, 32, 0xb4b0a8, { wrap: true }), n = noise(r, 4, 3);
+  for (let i = 0; i < 150; i++) { const x = r() * 32, y = r() * 32, h = 4 + r() * 8, c = r.pick([0x8c8880, 0x9c988e, 0xccc8c0, 0xdcd8d0, 0x787470]); p.line(x, y, x + (r() - 0.5) * 2.4, y + h, c, 0.55); }
+  p.each((c, x, y) => add(c, n(x / 32, y / 32) * 12));
+  return p.out({ colors: 12, dither: 0.4 });
+}
+
 // ---------------------------------------------------------------- things to carry, as you hold them up
 
 export function item_whistle() { // steel, somebody's teeth have been at the thin end

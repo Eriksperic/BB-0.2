@@ -10,7 +10,7 @@ import { DustMotes } from '../game/js/ps1/motes.js';
 
 const NAMES = Object.keys(TEXTURE_METRES);
 const ALPHA = ['leaf_spray', 'spray_gold', 'tree_line'];
-const TILING = ['ceiling', 'wood_dark', 'fabric_couch', 'fabric_blanket_b', 'sheet', 'towel',
+const TILING = ['ceiling', 'wolf_fur', 'wood_dark', 'fabric_couch', 'fabric_blanket_b', 'sheet', 'towel',
   'metal_fridge', 'plastic_white', 'counter', 'glass', 'brass', 'porcelain', 'glass', 'water', 'pine_floor', 'pine_boards', 'pine_orange', 'tile_green', 'wallpaper_old', 'gingham', 'pine_ceiling', 'seat_cloth', 'wall_border', 'wallpaper_old_hall', 
   'floor_tile_brown', 'floor_chequer', 'tile_white', 'parquet', 'plaster_pink', 'wallpaper_leaf', 'wallpaper_plain', 'wallpaper_navy', 'curtain_flowers', 'curtain_fern', 'blind_stars', 'rug_shag', 'cushion_lines', 'stone_sill', 'towel_check', 'cellar_floor', 'cellar_wall', 'brick_fire', 'blanket_grey', 'wicker', 'brick_wall', 'roof_tile', 'roof_corrugated', 'timber_red', 'grass_lawn', 'grass_field', 'leaf_mass', 'leaf_gold'];
 
