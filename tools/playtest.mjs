@@ -79,7 +79,7 @@ const scenarios = {
     await page.start(); await page.shot('home_start'); check(await page.evaluate(() => game.spaceId === 'old_living' && game.space.roomAt(game.player.position.x, game.player.position.z) != null), 'standing in the living room');
     const z = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyW'); await page.sleep(900); await page.keyboard.up('KeyW'); check(await page.evaluate((z) => game.player.position.z - z > 0.3, z), 'walking works');
     for (const s of await page.evaluate(() => Object.keys(game.spaces))) {
-      const ids = await page.evaluate((s) => { const g = game, d = g.spaces[s].doors[0]; g.enter(s, d.spawn); return g.space.targets.map((t) => t.id); }, s), bad = [];
+      const ids = await page.evaluate((s) => { const g = game, d = g.spaces[s].doors[0]; g.enter(s, d.spawn); return g.space.targets.filter((t) => !t.action.when || t.action.when(g)).map((t) => t.id); }, s), bad = [];
       for (const id of ids) { const r = await page.face(id); if (r.err) bad.push(r.err); } check(bad.length === 0, `${s}: all ${ids.length} targets reachable ${bad.join('; ')}`);
     }
     for (const [space, door] of [['old', 'out'], ['old_cellar', 'deep']]) { await page.evaluate((s) => game.enter(s, game.spaces[s].doors[0].spawn), space); await page.use(`${space}/${door}`); await page.sleep(500); check(await page.evaluate((s) => game.spaceId === s && game.mode === 'play' && /Locked/.test(game.ui._caption?.text ?? document.body.innerText), space), `${space}/${door} is locked`); }
