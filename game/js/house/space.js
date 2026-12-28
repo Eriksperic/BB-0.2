@@ -7,9 +7,10 @@ import { buildShell, cuts, liner, moulding, runs, sideOf, wall, SKIRTING, TUCK }
 import { gardenView } from './outside.js';
 import { archOpening, archway, doorFrame, doorLeaf, doorOpening, windowFrame, windowOpening, windowPane } from './parts.js';
 import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
+import { buildNook, nookWalls } from './nook.js';
 
 const OUTER = 0.6; // thickness of an outside wall's collider
-const TRIM = { old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x9a7c50 };
+const TRIM = { old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x8c7c58, old_garage: 0x8c7c58, old_laundry: 0x8c7c58, old_boiler: 0x8c7c58, old_storage: 0x8c7c58, old_storage_b: 0x8c7c58, old_nook: 0x8c7c58 };
 const LINER = 0x4a3c38, isOutdoors = (w) => ['garden', 'porch', 'road', 'steps'].includes(w.view);
 
 /** An archway seen from one of its rooms: which wall it is in. */
@@ -21,6 +22,7 @@ function archSide(arch, room) {
 
 function wallColliders(layout) {
   if (layout.winder) return cellarWalls(layout);
+  if (layout.nook) return nookWalls(layout);
   const out = [];
   for (const room of layout.rooms) {
     const [x0, x1, z0, z1] = room.bounds, lap = 0.1; // boxes overlap a little behind each corner
@@ -110,8 +112,8 @@ export function buildSpace(id) {
       openings.push(doorOpening(side, side === 'N' || side === 'S' ? def.pos[0] : def.pos[2], def.pos[1], def.width));
       doorFrame(b, MeshBuilder.matrix(def.pos, [0, def.yaw, 0]), { color, y: def.pos[1], width: def.width });
     }
-    if (layout.winder) {
-      buildCellar(b, room, layout, openings, color);
+    if (layout.winder || layout.nook) {
+      if (layout.winder) buildCellar(b, room, layout, openings); else buildNook(b, room, layout, openings);
       for (const mesh of [...b.build().children]) roomGroup.add(mesh);
       group.add(roomGroup); continue;
     }
@@ -163,7 +165,6 @@ export function buildSpace(id) {
     cull(x, z) {
       let here = null; // null outside, and in an archway, where everything stays in view
       for (let i = 0; i < rooms.length; i++) { const b = bounds[i]; if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) here = rooms[i].id; }
-      if (layout.winder) here = null; // a stairwell: everything is in sight of everything
       for (const id in roomGroups) roomGroups[id].visible = here === null;
       if (here !== null) look(x, z, here);
       if (garden) garden.visible = lookouts.some((id) => roomGroups[id].visible);

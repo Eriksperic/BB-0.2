@@ -7,6 +7,10 @@ const PI = Math.PI;
 export const FACE = { S: 0, N: PI, E: PI / 2, W: -PI / 2 }; // yaw that makes an object's front point that way
 export const DOOR = { width: 0.86, height: 2.05 };
 
+const CELLAR = -2.4545; // the cellar's floor, against the one upstairs
+/** The cellar stair: straight, round a corner, straight. See cellar.js. */
+const STAIR = { from: 0.4, corner: [0.85, 4.45], to: 3.6, drop: -CELLAR, steps: 14, first: 4, turn: 5 };
+
 /** Room shell: bounds [minX, maxX, minZ, maxZ], textures per surface. */
 export const LAYOUT = {
   // The kitchen, the hall and the cloakroom, measured from a 3D scan (one scan unit = 2.35 m). It is evening there and somebody has just left.
@@ -269,33 +273,166 @@ export const LAYOUT = {
       { id: 'old_small_switch', prop: 'light_switch', pos: [-1.0, 1.15, 7.102], yaw: FACE.S, opts: { on: true }, switches: ['old_small_lamp'] },
     ],
   },
-  old_cellar: { // two and a half metres down, under the kitchen
-    rig: { ambient: 0x7c7464, fogColor: 0x3c3224, fogNear: 3, fogFar: 10 }, eyeHeight: 1.55, tone: 'stairwell',
-    winder: { from: 0.4, corner: [0.85, 4.45], to: 3.6, drop: 2.4545, steps: 14, first: 4, turn: 5, slope: [1.15, -0.32] },
+  // The cellar, two and a half metres down, agreed with the owner room by room. The stair and the room under it come from scans; the rest is
+  // estimated from photographs or guessed until somebody measures it. Whatever has a door is a space of its own, and has its floor at 0.
+  old_cellar: {
+    rig: { ambient: 0x7c7464, fogColor: 0x3c3224, fogNear: 3.5, fogFar: 12 }, eyeHeight: 1.55, tone: 'stairwell',
+    winder: { ...STAIR, slope: [1.15, -0.32], beside: 1.85 },
     rooms: [
       { id: 'old_stairhead', bounds: [0, 1.75, 4.45, 5.34], height: 2.4, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'cellar_wall', step: 'lino' },
       { id: 'old_shaft', bounds: [0.85, 1.75, 3.6, 4.45], height: 1.15, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'cellar_wall', step: 'lino' },
-      { id: 'old_cellar', bounds: [-1.3, 2.6, 2.3, 3.6], height: -0.32, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'cellar_wall', step: 'tile' },
+      { id: 'old_cellar', bounds: [-0.5, 3.15, 2.3, 3.6], height: -0.32, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' },
+      { id: 'old_long', bounds: [1.9, 3.15, 3.6, 7.5], height: -0.32, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' },
     ],
-    arches: [{ between: ['old_shaft', 'old_stairhead'], axis: 'z', from: 4.45, to: 4.45, center: 1.3, width: 0.9, height: 2 }, { between: ['old_cellar', 'old_shaft'], axis: 'z', from: 3.6, to: 3.6, center: 1.3, width: 0.9, height: 2 }],
+    arches: [
+      { between: ['old_shaft', 'old_stairhead'], axis: 'z', from: 4.45, to: 4.45, center: 1.3, width: 0.9, height: 2 }, { between: ['old_cellar', 'old_shaft'], axis: 'z', from: 3.6, to: 3.6, center: 1.3, width: 0.9, height: 2 },
+      { between: ['old_cellar', 'old_long'], axis: 'z', from: 3.6, to: 3.6, center: 2.525, width: 1.25, height: 2 },
+    ],
     windows: [],
     doors: [
       { id: 'up', pos: [0, 0, 4.9], yaw: FACE.E, style: 'white', out: 0.3, drop: -0.058, to: { space: 'old', door: 'cellar' } },
-      { id: 'deep', pos: [1.15, -2.4545, 2.3], yaw: FACE.S, style: 'cellar', locked: 'Locked. The handle is cold.' },
+      { id: 'deep', pos: [1.15, CELLAR, 2.3], yaw: FACE.S, style: 'cellar', to: { space: 'old_boiler', door: 'out' } },
+      { id: 'nook', pos: [-0.02, CELLAR, 3.6], yaw: FACE.N, style: 'cellar', width: 0.66, to: { space: 'old_nook', door: 'out' } },
+      { id: 'garage', pos: [-0.5, CELLAR, 2.92], yaw: FACE.E, style: 'cellar', to: { space: 'old_garage', door: 'out' } },
+      { id: 'storage', pos: [1.9, CELLAR, 6.1], yaw: FACE.E, style: 'cellar', to: { space: 'old_storage', door: 'out' } },
+      { id: 'storage_b', pos: [2.525, CELLAR, 7.5], yaw: FACE.N, style: 'cellar', to: { space: 'old_storage_b', door: 'out' } },
     ],
     spawns: {},
     lights: [
-      { id: 'old_stair_bulb', position: [0.7, 1.7, 4.9], color: 0xffecc8, intensity: 0.95, radius: 3.2 }, { id: 'old_moon', position: [0.35, -0.95, 3.35], color: 0xffecc8, intensity: 1.1, radius: 3.4, bounds: [-1.3, 2.6, 2.2, 3.7] }, { id: 'old_shaft', position: [1.3, -0.6, 4.1], color: 0xffe8c4, intensity: 0.7, radius: 2.2 },
+      { id: 'old_stair_bulb', position: [0.7, 1.7, 4.9], color: 0xffecc8, intensity: 0.95, radius: 3.2, bounds: [-0.1, 1.85, 3.5, 5.4] }, { id: 'old_moon', position: [0.66, -0.95, 3.35], color: 0xffecc8, intensity: 1.1, radius: 3.6, bounds: [-0.56, 3.2, 2.2, 7.6] }, { id: 'old_shaft', position: [1.3, -0.6, 4.1], color: 0xffe8c4, intensity: 0.7, radius: 2.2, bounds: [-0.56, 1.85, 2.2, 5.4] },
+      { id: 'old_long_bulb', position: [2.5, -0.65, 5.9], color: 0xffdca0, intensity: 0.75, radius: 3, bounds: [1.86, 3.2, 2.2, 7.6] },
     ],
     props: [
-      { id: 'old_moon_lamp', prop: 'home_moon', pos: [0.4, -0.85, 3.598], yaw: FACE.N, opts: { on: true }, light: 'old_moon' },
+      { id: 'old_moon_lamp', prop: 'home_moon', pos: [0.67, -0.85, 3.598], yaw: FACE.N, opts: { on: true }, light: 'old_moon' },
       { id: 'old_stair_lamp', prop: 'ceiling_light', pos: [0.62, 2.4, 4.9], yaw: 0, opts: { on: true }, light: 'old_stair_bulb' },
       { id: 'old_meter', prop: 'home_meter', pos: [0.1, -1.05, 2.302], yaw: FACE.S },
-      { id: 'old_shoe_shelf', prop: 'home_shoe_shelf', pos: [2.42, -2.4545, 2.72], yaw: FACE.W, solid: [0.76, 0.36] },
-      { id: 'old_crates', prop: 'home_crates', pos: [2.24, -2.4545, 3.37], yaw: FACE.N, solid: [0.68, 0.44] },
-      { id: 'old_boots', prop: 'home_shoes', pos: [0.28, -2.4545, 3.44], yaw: FACE.N, opts: { pairs: 3 } },
-      { id: 'old_bottles', prop: 'home_bottles', pos: [-1.0, -2.4545, 2.48], yaw: 0.2, solid: [0.6, 0.34] },
+      { id: 'old_shoe_shelf', prop: 'home_shoe_shelf', pos: [2.97, CELLAR, 2.72], yaw: FACE.W, solid: [0.76, 0.36] },
+      { id: 'old_boots', prop: 'home_shoes', pos: [0.64, CELLAR, 3.44], yaw: FACE.N, opts: { pairs: 2 } },
       { id: 'old_jacket', prop: 'home_jacket', pos: [0.42, 1.62, 4.452], yaw: FACE.S },
+      // the long passage
+      { id: 'old_bottles', prop: 'home_bottles', pos: [2.97, CELLAR, 4.0], yaw: FACE.W, solid: [0.6, 0.34] },
+      { id: 'old_buckets', prop: 'cellar_buckets', pos: [2.96, CELLAR, 4.72], yaw: FACE.W, solid: [0.7, 0.36] },
+      { id: 'old_long_lamp', prop: 'ceiling_light', pos: [2.525, -0.32, 5.9], yaw: 0, opts: { on: true }, light: 'old_long_bulb' },
+      { id: 'old_long_switch', prop: 'light_switch', pos: [1.902, -1.3, 5.3], yaw: FACE.E, opts: { on: true }, switches: ['old_long_lamp'] },
+    ],
+  },
+  old_garage: {
+    rig: { ambient: 0x74746c, fogColor: 0x34322c, fogNear: 4, fogFar: 13 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_garage', bounds: [-4.1, -0.65, 2.3, 9.3], height: 2.13, wall: 'plaster_rough', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' }],
+    arches: [], windows: [],
+    doors: [
+      { id: 'out', pos: [-0.65, 0, 2.92], yaw: FACE.W, style: 'cellar', to: { space: 'old_cellar', door: 'garage' } },
+      { id: 'laundry', pos: [-2.6, 0, 2.3], yaw: FACE.S, style: 'cellar', to: { space: 'old_laundry', door: 'out' } },
+    ],
+    spawns: {},
+    lights: [
+      { id: 'old_strip_n', position: [-2.4, 1.9, 4.1], color: 0xe8f0ff, intensity: 0.95, radius: 5 }, { id: 'old_strip_s', position: [-2.4, 1.9, 7.5], color: 0xe8f0ff, intensity: 0.95, radius: 5 },
+    ],
+    props: [
+      // the garage: the long wall towards the road, then the other one, then what stands about on the floor
+      { id: 'old_garage_shelves', prop: 'cellar_rack', pos: [-3.87, 0, 3.95], yaw: FACE.E, solid: [1.9, 0.44], opts: { width: 1.9, seed: 1 } },
+      { id: 'old_garage_window', prop: 'cellar_window', pos: [-4.098, 1.62, 5.3], yaw: FACE.E },
+      { id: 'old_workbench', prop: 'cellar_workbench', pos: [-3.73, 0, 6.4], yaw: FACE.E, solid: [1.8, 0.72] },
+      { id: 'old_garage_rack', prop: 'cellar_rack', pos: [-3.87, 0, 8.25], yaw: FACE.E, solid: [1.4, 0.44], opts: { width: 1.4, seed: 4 } },
+      { id: 'old_locker_a', prop: 'cellar_locker', pos: [-0.91, 0, 4.0], yaw: FACE.W, solid: [0.42, 0.5] },
+      { id: 'old_workwear', prop: 'cellar_rail', pos: [-0.88, 0, 4.98], yaw: FACE.W, solid: [1.4, 0.44] },
+      { id: 'old_locker_b', prop: 'cellar_locker', pos: [-0.91, 0, 5.95], yaw: FACE.W, solid: [0.42, 0.5] },
+      { id: 'old_paint', prop: 'cellar_rack', pos: [-0.83, 0, 7.3], yaw: FACE.W, solid: [1.9, 0.34], opts: { width: 1.9, depth: 0.34, seed: 7, kind: 'cans', wood: true } },
+      { id: 'old_tyres', prop: 'cellar_tyres', pos: [-3.28, 0, 5.1], yaw: 0, solid: [0.72, 0.72] },
+      { id: 'old_snow_thrower', prop: 'cellar_snow_thrower', pos: [-1.8, 0, 4.75], yaw: FACE.N, solid: [0.72, 1.16] },
+      { id: 'old_trestle', prop: 'cellar_trestle', pos: [-3.0, 0, 8.75], yaw: 0.08, solid: [0.84, 0.7] },
+      { id: 'old_stepladder', prop: 'cellar_stepladder', pos: [-1.6, 0, 2.42], yaw: FACE.S, solid: [0.46, 0.2] },
+      { id: 'old_hose', prop: 'cellar_hose', pos: [-1.98, 0, 2.44], yaw: FACE.S, solid: [0.24, 0.24] },
+      { id: 'old_garage_mat', prop: 'home_mat', pos: [-1.2, 0, 2.95], yaw: FACE.W, opts: { size: [0.62, 0.95], color: 0x7c7464 } },
+      { id: 'old_drain', prop: 'cellar_drain', pos: [-2.55, 0, 3.75], yaw: 0 },
+      { id: 'old_garage_doors', prop: 'cellar_gates', pos: [-2.4, 0, 9.298], yaw: FACE.N },
+      { id: 'old_garage_strip_n', prop: 'cellar_strip', pos: [-2.4, 2.13, 4.1], yaw: 0, opts: { on: true }, light: 'old_strip_n' },
+      { id: 'old_garage_strip_s', prop: 'cellar_strip', pos: [-2.4, 2.13, 7.5], yaw: 0, opts: { on: true }, light: 'old_strip_s' },
+      { id: 'old_garage_switch', prop: 'light_switch', pos: [-0.652, 1.15, 3.56], yaw: FACE.W, opts: { on: true }, switches: ['old_garage_strip_n', 'old_garage_strip_s'] },
+    ],
+  },
+  old_nook: { // under the stair: its ceiling is the steps
+    rig: { ambient: 0x746c5c, fogColor: 0x241c14, fogNear: 2, fogFar: 6 }, eyeHeight: 1.55, tone: 'stairwell',
+    nook: STAIR, headroom: 1.0,
+    rooms: [
+      { id: 'old_nook_way', bounds: [-0.4, 0.36, 3.6, 4.45], height: 2.13, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'cellar_wall', step: 'tile' },
+      { id: 'old_nook', bounds: [-0.4, 1.75, 4.45, 5.34], height: 2.35, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'cellar_wall', step: 'tile' },
+    ],
+    arches: [{ between: ['old_nook_way', 'old_nook'], axis: 'z', from: 4.45, to: 4.45, center: -0.02, width: 0.76, height: 2.13 }],
+    windows: [],
+    doors: [{ id: 'out', pos: [-0.02, 0, 3.6], yaw: FACE.S, style: 'cellar', width: 0.6, to: { space: 'old_cellar', door: 'nook' } }],
+    spawns: {},
+    lights: [{ id: 'old_nook_bulb', position: [-0.2, 1.95, 4.3], color: 0xffdca0, intensity: 1.0, radius: 3 }],
+    props: [
+      { id: 'old_nook_lamp', prop: 'cellar_bulb', pos: [-0.398, 1.85, 4.25], yaw: FACE.E, opts: { on: true }, light: 'old_nook_bulb' },
+      { id: 'old_inner_tubes', prop: 'cellar_inner_tubes', pos: [1.12, 0, 4.98], yaw: FACE.W, solid: [0.66, 0.6] },
+      { id: 'old_canisters', prop: 'cellar_canisters', pos: [0.1, 0, 5.2], yaw: FACE.N, solid: [0.8, 0.26] },
+    ],
+  },
+  old_laundry: { // one glimpse through its door: the rest is made up
+    rig: { ambient: 0x74746c, fogColor: 0x2c3030, fogNear: 3, fogFar: 10 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_laundry', bounds: [-4.1, -0.65, -3.3, 2.15], height: 2.13, wall: 'plaster_rough', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' }],
+    arches: [], windows: [],
+    doors: [{ id: 'out', pos: [-2.6, 0, 2.15], yaw: FACE.N, style: 'cellar', to: { space: 'old_garage', door: 'laundry' } }],
+    spawns: {},
+    lights: [{ id: 'old_laundry_strip', position: [-2.4, 1.9, -0.6], color: 0xe8f0ff, intensity: 1.05, radius: 5.5 }],
+    props: [
+      { id: 'old_laundry_lamp', prop: 'cellar_strip', pos: [-2.4, 2.13, -0.6], yaw: 0, opts: { on: true }, light: 'old_laundry_strip' },
+      { id: 'old_laundry_switch', prop: 'light_switch', pos: [-1.95, 1.15, 2.148], yaw: FACE.N, opts: { on: true }, switches: ['old_laundry_lamp'] },
+      { id: 'old_washer', prop: 'cellar_washer', pos: [-3.79, 0, 0.4], yaw: FACE.E, solid: [0.62, 0.6] },
+      { id: 'old_laundry_sink', prop: 'cellar_sink', pos: [-3.82, 0, -0.5], yaw: FACE.E, solid: [0.8, 0.54] },
+      { id: 'old_freezer', prop: 'cellar_freezer', pos: [-3.74, 0, -1.75], yaw: FACE.E, solid: [1.3, 0.7] },
+      { id: 'old_washing', prop: 'cellar_washing', pos: [-1.98, 0, -2.94], yaw: 0, solid: [2.6, 0.66] },
+      { id: 'old_laundry_shelf', prop: 'cellar_rack', pos: [-0.88, 0, -0.2], yaw: FACE.W, solid: [1.4, 0.44], opts: { width: 1.4, seed: 11 } },
+      { id: 'old_laundry_bucket', prop: 'cellar_buckets', pos: [-3.86, 0, 1.55], yaw: FACE.E, solid: [0.7, 0.36] },
+      { id: 'old_laundry_drain', prop: 'cellar_drain', pos: [-2.6, 0, -0.2], yaw: 0 },
+    ],
+  },
+  old_boiler: { // made up, until there are photographs. It lies under the chimney.
+    rig: { ambient: 0x685c50, fogColor: 0x241a14, fogNear: 2.5, fogFar: 9 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_boiler', bounds: [-0.5, 3.15, -3.3, 2.15], height: 2.13, wall: 'plaster_rough', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' }],
+    arches: [], windows: [],
+    doors: [{ id: 'out', pos: [1.15, 0, 2.15], yaw: FACE.N, style: 'cellar', to: { space: 'old_cellar', door: 'deep' } }],
+    spawns: {},
+    lights: [
+      { id: 'old_boiler_bulb', position: [1.5, 1.85, 0.4], color: 0xffd8a0, intensity: 1.0, radius: 4.2 }, { id: 'old_boiler_fire', position: [0.75, 0.45, -0.7], color: 0xff7c30, intensity: 0.9, radius: 1.8 },
+    ],
+    props: [
+      { id: 'old_boiler_lamp', prop: 'ceiling_light', pos: [1.5, 2.13, 0.4], yaw: 0, opts: { on: true }, light: 'old_boiler_bulb' },
+      { id: 'old_boiler_switch', prop: 'light_switch', pos: [1.8, 1.15, 2.148], yaw: FACE.N, opts: { on: true }, switches: ['old_boiler_lamp'] },
+      { id: 'old_furnace', prop: 'cellar_boiler', pos: [-0.02, 0, -0.7], yaw: FACE.E, solid: [0.74, 0.9], opts: { on: true }, light: 'old_boiler_fire' },
+      { id: 'old_tank', prop: 'cellar_tank', pos: [-0.1, 0, -2.0], yaw: FACE.E, solid: [0.72, 0.72] },
+      { id: 'old_boiler_wood', prop: 'cellar_woodpile', pos: [2.9, 0, -0.9], yaw: FACE.W, solid: [2.0, 0.44] },
+      { id: 'old_boiler_tools', prop: 'cellar_buckets', pos: [2.4, 0, -3.1], yaw: FACE.S, solid: [0.7, 0.36] },
+    ],
+  },
+  old_storage: { // made up: preserves
+    rig: { ambient: 0x68604c, fogColor: 0x241e14, fogNear: 2, fogFar: 7 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_storage', bounds: [-0.5, 1.75, 5.5, 7.5], height: 2.13, wall: 'cellar_wall', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' }],
+    arches: [], windows: [],
+    doors: [{ id: 'out', pos: [1.75, 0, 6.1], yaw: FACE.W, style: 'cellar', to: { space: 'old_cellar', door: 'storage' } }],
+    spawns: {},
+    lights: [{ id: 'old_storage_bulb', position: [0.6, 1.85, 6.4], color: 0xffd490, intensity: 0.95, radius: 3 }],
+    props: [
+      { id: 'old_storage_lamp', prop: 'ceiling_light', pos: [0.6, 2.13, 6.4], yaw: 0, opts: { on: true }, light: 'old_storage_bulb' },
+      { id: 'old_storage_switch', prop: 'light_switch', pos: [1.748, 1.15, 6.75], yaw: FACE.W, opts: { on: true }, switches: ['old_storage_lamp'] },
+      { id: 'old_jars', prop: 'cellar_rack', pos: [-0.32, 0, 6.5], yaw: FACE.E, solid: [1.8, 0.34], opts: { width: 1.8, depth: 0.34, seed: 21, kind: 'jars', wood: true } },
+      { id: 'old_potatoes', prop: 'cellar_bin', pos: [0.75, 0, 7.24], yaw: FACE.N, solid: [1.0, 0.5] },
+    ],
+  },
+  old_storage_b: { // made up: what is brought up once a year
+    rig: { ambient: 0x605c54, fogColor: 0x201c18, fogNear: 2.5, fogFar: 8 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_storage_b', bounds: [-0.5, 3.15, 7.65, 9.3], height: 2.13, wall: 'plaster_rough', floor: 'cellar_floor', ceiling: 'concrete_boards', step: 'tile' }],
+    arches: [], windows: [],
+    doors: [{ id: 'out', pos: [2.525, 0, 7.65], yaw: FACE.S, style: 'cellar', to: { space: 'old_cellar', door: 'storage_b' } }],
+    spawns: {},
+    lights: [{ id: 'old_storage_b_bulb', position: [1.4, 1.85, 8.4], color: 0xffd490, intensity: 0.9, radius: 3.6 }],
+    props: [
+      { id: 'old_storage_b_lamp', prop: 'ceiling_light', pos: [1.4, 2.13, 8.4], yaw: 0, opts: { on: true }, light: 'old_storage_b_bulb' },
+      { id: 'old_storage_b_switch', prop: 'light_switch', pos: [1.95, 1.15, 7.652], yaw: FACE.S, opts: { on: true }, switches: ['old_storage_b_lamp'] },
+      { id: 'old_boxes', prop: 'cellar_rack', pos: [0.6, 0, 9.07], yaw: FACE.N, solid: [1.9, 0.44], opts: { width: 1.9, seed: 31 } },
+      { id: 'old_skis', prop: 'cellar_skis', pos: [1.95, 0, 9.298], yaw: FACE.N },
+      { id: 'old_crates', prop: 'home_crates', pos: [-0.1, 0, 7.92], yaw: FACE.S, solid: [0.68, 0.44] },
     ],
   },
 };

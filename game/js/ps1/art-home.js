@@ -77,6 +77,15 @@ export function cellar_wall() { // limewash over concrete, yellow where the damp
   const r = rng('cellarwall'), p = new Px(64, 64, 0xe4d8bc, { wrap: true }), a = noise(r, 3), b = noise(r, 14, 26);
   p.each((c, x, y) => { const v = smooth(0.0, 0.95, a(x / 64, y / 64)); add(c, b(x / 64, y / 64) * 7 + (r() - 0.5) * 5); add(c, -v * 17, 0.7, 0.9, 1.5); }); return p.out({ colors: 16, dither: 0.6 });
 }
+export function plaster_rough() { // whitewash, brushed on over whatever was there
+  const r = rng('plasterrough'), p = new Px(64, 64, 0xdcdcd4, { wrap: true }), a = noise(r, 3), b = noise(r, 20), d = noise(r, 5, 40);
+  p.each((c, x, y) => { const v = smooth(0.15, 0.95, a(x / 64, y / 64)); add(c, b(x / 64, y / 64) * 8 + d(x / 64, y / 64) * 5 + (r() - 0.5) * 6); add(c, -v * 20, 0.9, 0.95, 1.2); }); return p.out({ colors: 14, dither: 0.6 });
+}
+export function concrete_boards() { // a ceiling cast against boards: their joints and grain are still in it
+  const r = rng('boards'), p = new Px(64, 64, 0xb8b0a0, { wrap: true }), a = noise(r, 4), b = noise(r, 6, 34), tone = Array.from({ length: 4 }, () => r.range(-9, 9));
+  p.each((c, x, y) => { add(c, tone[y >> 4] + a(x / 64, y / 64) * 12 + b(x / 64, y / 64) * 8 + (r() - 0.5) * 7, 1, 0.97, 0.9); if (y % 16 < 1) add(c, 22); else if (y % 16 > 14) add(c, -26); });
+  for (let i = 0; i < 22; i++) p.ellipse(r.range(0, 64), r.range(0, 64), r.range(0.5, 1.6), r.range(0.4, 1), 0x5c5448, 0.7); return p.out({ colors: 16, dither: 0.6 });
+}
 
 // ---- doors
 

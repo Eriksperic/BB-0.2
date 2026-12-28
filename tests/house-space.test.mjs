@@ -229,3 +229,18 @@ test('cheap: few draw calls per room, few triangles, and separate meshes per roo
   }
   for (const m of spaces.old.group.children) { if (m.name === 'garden') continue; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), size = b.getSize(new THREE.Vector3()); assert.ok(size.x < 12 && size.z < 6, `${m.name} spans rooms: ${size.toArray()}`); }
 });
+
+test('the cellar: seven spaces behind their doors, the long passage level with the short one, and nothing in sight through a wall', () => {
+  const s = spaces.old_cellar, to = (id) => LAYOUT[id].doors.filter((d) => d.to).map((d) => d.to.space).sort();
+  assert.deepEqual(to('old_cellar'), ['old', 'old_boiler', 'old_garage', 'old_nook', 'old_storage', 'old_storage_b']); assert.deepEqual(to('old_garage'), ['old_cellar', 'old_laundry']);
+  for (const [x, z] of [[2.5, 3.7], [2.5, 4.9], [2.1, 5.3], [3, 7.4], [0, 3]]) near(s.floorY(x, z), -2.4545);
+  const seen = (x, z) => { s.cull(x, z); return Object.keys(s.roomGroups).filter((k) => s.roomGroups[k].visible); };
+  assert.ok(!seen(0.3, 4.9).includes('old_long'), 'not from the top of the stair'); assert.ok(seen(2.5, 3).includes('old_long')); assert.ok(!seen(2.5, 7).includes('old_stairhead'));
+});
+
+test('under the stair: every step is overhead where it is on the way down, and one stands only where there is room', () => {
+  const s = buildSpace('old_nook'), up = new THREE.Vector3(0, 1, 0), ceiling = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 0.02, z), up).intersectObject(s.group, true)[0].distance + 0.02; s.group.updateMatrixWorld(true);
+  const stair = spaces.old_cellar; // from below: the tread of the step that is there, less its thickness
+  for (const [x, z] of [[0.5, 4.9], [0.75, 5.1], [1.2, 5.25], [1.6, 5.2], [1.6, 4.6]]) assert.ok(Math.abs(ceiling(x, z) - (stair.floorY(x, z) + 2.4545)) < 0.22, `${x},${z}: ${ceiling(x, z)}`);
+  for (const p of flood(s, s.doors[0].spawn.pos)) assert.ok(ceiling(p.x, p.z) > 1.7, `head through the stair at ${p.x},${p.z}`);
+});

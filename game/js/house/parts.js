@@ -43,9 +43,16 @@ function pull(b, x, z, matrix) {
 }
 
 /** The handle on the side facing +z, at about a metre, on the right; double doors have a pull each. `z` is the face of the door. */
-export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {}) {
+export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1, width = DOOR.width } = {}) {
   if (PAIR.has(style)) { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
-  const x = side * (DOOR.width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
+  const x = side * (width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
+  if (style === 'cellar') { // a steel plate with a keyhole, and a lever with a grip the colour of old piano keys
+    const steel = { matrix, color: 0xa8a49c }, Z = z + 0.004;
+    b.box({ size: [0.042, 0.19, 0.006], at: [x, 0.88, z + 0.003], faces: 'xXyYZ', ...steel }); b.quad({ size: [0.01, 0.022], at: [x, 0.93, z + 0.0085], matrix, color: 0x1c1814 });
+    b.cylinder({ r: 0.011, h: 0.045, sides: 5, at: [x, 1.02, Z], rot, matrix, color: 0xb4b0a8 });
+    b.box({ size: [0.055, 0.018, 0.016], at: [x - side * 0.022, 1.011, z + 0.045], ...steel }); b.box({ size: [0.08, 0.024, 0.02], at: [x - side * 0.088, 1.008, z + 0.045], matrix, color: 0xe8dcc0 });
+    return;
+  }
   b.cylinder({ r: 0.034, rTop: 0.03, h: 0.01, sides: 8, at: [x, 1, z], ...brass, color: 0xd8c8a8 });
   b.cylinder({ r: 0.012, h: 0.03, sides: 5, at: [x, 1, z + 0.008], caps: '', ...brass, color: 0xb0a080 });
   b.cylinder({ r: 0.018, rTop: 0.034, h: 0.02, sides: 8, at: [x, 1, z + 0.032], caps: '', ...brass });
@@ -56,7 +63,7 @@ export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {
 export function doorLeaf(rig, style, { width = DOOR.width } = {}) {
   const b = new MeshBuilder(rig), y0 = -0.02, y1 = DOOR.height + 0.03;
   b.quad({ size: [width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
-  doorHandle(b, style);
+  doorHandle(b, style, { width });
   return b.build();
 }
 
