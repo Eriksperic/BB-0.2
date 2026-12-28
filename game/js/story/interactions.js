@@ -42,6 +42,12 @@ const drawer = (id, item = null, name = '') => {
   };
 };
 
+/** The door of a closet, by 'prop/part'. Most of them are held shut by a magnet. */
+const closetDoor = (id, [out, shut] = ['magnet_open', 'magnet_shut']) => ({
+  verb: (g) => (g.isOpen(id) ? 'Close' : 'Open'), label: 'the closet', priority: 0.05, slides: true,
+  run: (g) => { const open = !g.isOpen(id); g.audio.play(open ? out : shut, { position: g.worldPos(id), volume: 0.7 }); g.setOpen(id, open, open ? 0.8 : 0.5); },
+});
+
 /** Something lying in an open drawer, or anywhere else, that can be carried. */
 const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => g.lies(id) && g.isOpen(within), run: (g) => g.take(id) });
 
@@ -120,8 +126,8 @@ export const PROP_ACTIONS = {
   old_steel_bed: remark('the bed', 'Lie on your back, and the men on the moon go round and round the room.'),
   old_second_desk: remark('the other desk', 'The screen is off. In it there is a room with somebody standing in it.'),
   old_arm: appliance('old_arm', 'the lamp', 'switch'),
-  old_closet_shelf: remark('the shelf', 'A thick board, just above my head. Dust, apart from one square.', { range: 2.2 }),
-  old_closet_switch: lightSwitch('the light', 'old_closet_lamp'),
+  'old_white_closet/door': closetDoor('old_white_closet/door', ['door_open', 'door_close']),
+  'old_closet_1/door': closetDoor('old_closet_1/door'), 'old_closet_2/door': closetDoor('old_closet_2/door'), 'old_closet_3/door': closetDoor('old_closet_3/door'),
   old_small_switch: lightSwitch('the light', 'old_small_lamp'),
 
   old_meter: remark('the fuses', 'Ten fuses. One of them has my room written on it.', { range: 2.2 }),

@@ -49,6 +49,8 @@ async function open({ story = false, save = null, w = 640, h = 288, phone = fals
     return { err: `${id}: got ${best}` };
   }, [id, dist]);
   page.use = async (id) => { const r = await page.face(id); if (r.err) { check(false, `reach ${r.err}`); return false; } await page.waitForTimeout(150); await page.tap('KeyE'); return true; };
+  /** Open a closet, see that it can be shut from the same place, and shut it. */
+  page.closet = async (id) => { if (!await page.use(id)) return; await page.sleep(1100); const open = await page.evaluate((k) => game._openLevel?.[k] === 1 && game.target?.id === k && game._verb === 'Close', id); await page.shot(id.split('/')[0]); await page.tap('KeyE'); await page.sleep(900); check(open && await page.evaluate((k) => game._openLevel[k] === 0, id), `${id} opens, and shuts from where you stand`); };
   /** Blow the whistle, with the keys: journal, up to the tabs or down past the foot, the page of things, A. */
   page.blow = async () => { await page.tap('KeyJ'); await page.waitForTimeout(500); if (await page.evaluate(() => game.ui.stack[0].open === 0)) for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.tap(k); await page.shot('things'); await page.tap('KeyE'); await page.waitForTimeout(300); };
   /** Walk there with W held down, looking where you go; at the end look along `yaw`. */
@@ -75,7 +77,7 @@ const scenarios = {
   /** The game as it opens: midnight in the garden, then the sofa. */
   async opening() {
     let page = await open(); await page.shot('home_title');
-    check(await page.evaluate(() => game.mode === 'title' && Object.keys(game.spaces).join() === 'old,old_living,old_bath,old_bedroom,old_small,old_closet,old_cellar,old_garage,old_nook,old_laundry,old_boiler,old_storage,old_storage_b'), 'the title screen, and every part of the house');
+    check(await page.evaluate(() => game.mode === 'title' && Object.keys(game.spaces).join() === 'old,old_living,old_bath,old_bedroom,old_small,old_cellar,old_garage,old_nook,old_laundry,old_boiler,old_storage,old_storage_b'), 'the title screen, and every part of the house');
     check(!await page.evaluate(() => game.ui.stack[0].hasSave), 'nothing to continue yet');
     await page.start(); await page.shot('home_start'); check(await page.evaluate(() => game.spaceId === 'old_living' && game.space.roomAt(game.player.position.x, game.player.position.z) != null), 'standing in the living room');
     const z = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyW'); await page.sleep(900); await page.keyboard.up('KeyW'); check(await page.evaluate((z) => game.player.position.z - z > 0.3, z), 'walking works');
@@ -208,8 +210,8 @@ const scenarios = {
     await page.evaluate(() => game.player.teleport({ pos: [-0.9, 0, -0.65], yaw: -Math.PI / 2 })); await page.keyboard.down('KeyW'); await page.waitForFunction(() => game.player.position.x > 0.6, null, { timeout: 20000 }).catch(() => {}); await page.keyboard.up('KeyW');
     check(await page.evaluate(() => game.player.position.x > 0.6), 'walked into the dining room'); await page.use('old_dining_table'); await page.sleep(900); check(await has(page, 'old_dining'), 'two plates'); await page.shot('dining');
     await page.door('old_living/kitchen', 'old'); await page.door('old/bath', 'old_bath'); await page.shot('bath'); await page.use('old_tub'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the bath'); await page.door('old_bath/out', 'old');
-    await page.door('old/bedroom', 'old_bedroom'); await page.use('old_double_bed'); await page.sleep(900); check(await has(page, 'old_bed'), 'the big bed'); await page.use('old_bedside_a'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_bedside_a')), 'a lamp goes out'); await page.shot('bedroom'); await page.door('old_bedroom/out', 'old');
-    await page.door('old/small', 'old_small'); await page.use('old_drawing'); await page.sleep(900); check(await has(page, 'old_small'), 'the drawing'); await page.shot('small'); await page.door('old_small/closet', 'old_closet'); await page.shot('closet'); await page.use('old_closet_switch'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_closet_lamp')), 'the closet goes dark'); await page.door('old_closet/out', 'old_small'); await page.door('old_small/out', 'old');
+    await page.door('old/bedroom', 'old_bedroom'); for (const i of [1, 2, 3]) await page.closet(`old_closet_${i}/door`); await page.use('old_double_bed'); await page.sleep(900); check(await has(page, 'old_bed'), 'the big bed'); await page.use('old_bedside_a'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_bedside_a')), 'a lamp goes out'); await page.shot('bedroom'); await page.door('old_bedroom/out', 'old');
+    await page.door('old/small', 'old_small'); await page.use('old_drawing'); await page.sleep(900); check(await has(page, 'old_small'), 'the drawing'); await page.shot('small'); await page.closet('old_white_closet/door'); await page.door('old_small/out', 'old');
     await page.door('old/cellar', 'old_cellar'); await page.shot('stairhead'); await page.keyboard.down('KeyW');
     await page.waitForFunction(() => { const p = game.player; p.yaw = p.position.x < 1.2 ? -Math.PI / 2 : 0; p.pitch = -0.4; return p.position.y < -2.45 && p.position.z < 3.3; }, null, { timeout: 40000 }).catch(() => {}); await page.keyboard.up('KeyW');
     check(await page.evaluate(() => game.player.position.y < -2.44), 'walked down to the cellar'); await page.shot('cellar'); await page.use('old_meter'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the fuses');

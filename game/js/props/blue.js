@@ -1,4 +1,4 @@
-// The smaller bedroom as it was some years ago, and its closet. Placed and measured from one photograph; what the photograph does not
+// The smaller bedroom as it was some years ago. Placed and measured from one photograph; what the photograph does not
 // show is made up. Like every other prop: facing +Z, back at -Z. Every export here is a prop. No brand names and nothing to read on any of it.
 import { Shaper, finish, dim, lerp, smooth, rand, rounded, PI, TAU } from './shapes.js';
 import { lamp } from './fixtures.js';
@@ -143,12 +143,4 @@ export function blue_wall_lamp(rig, { on = false } = {}) {
   const b = new Shaper(rig), W = 0xe8e8e4; box(b, 0.055, 0.11, 0.02, 0, -0.055, 0.0105, W); b.tube([[0, 0.02, 0.02], [0.012, 0.13, 0.045], [0.03, 0.25, 0.06]], (t) => lerp(0.02, 0.011, t), { sides: 5, color: W }); b.tube([[0.006, 0.04, 0.05], [0.026, 0.23, 0.075]], 0.004, { sides: 3, color: 0xa8a8a4 }); b.lathe([[0.018, 0], [0.018, 0.02], [0, 0.026]], { sides: 7, at: [0.03, 0.245, 0.06], rot: [0.3, 0, 0], color: 0xc8c8c4 });
   b.lathe([[0.05, 0], [0.043, 0.04], [0.022, 0.07], [0, 0.076]], { sides: 11, at: [0.062, 0.215, 0.085], rot: [0.35, 0, -0.55], color: W, doubleSide: true }); cable(b, Array.from({ length: 15 }, (_, i) => { const t = i / 14, a = t * TAU * 1.25; return [0.05 + 0.035 * Math.cos(a) * (0.4 + t), lerp(0.24, -0.27, t) + 0.07 * Math.sin(a), 0.016 + 0.008 * Math.sin(a * 2)]; }), 0xdcdcd4, 0.006); cable(b, [[0.05, -0.27, 0.012], [-0.01, -0.36, 0.01], [-0.05, -0.62, 0.01]], 0xdcdcd4, 0.006);
   const g = b.done({ name: 'blue_wall_lamp' }), l = new Shaper(rig); l.lathe([[0, 0.004], [0.03, 0.012], [0.02, 0.035], [0, 0.04]], { sides: 8, at: [0.062, 0.215, 0.085], rot: [0.35, 0, -0.55], color: 0xfff4dc, emissive: 1 }); const m = l.build().children[0]; g.add(m); const q = lamp(g, [m], { on }); return finish(g, { states: { on: q.set }, update: q.update });
-}
-
-// ---- the closet ----------------------------------------------------------------------------------------------------
-
-/** All there was in it: one thick board above your head, on a batten at each side. y = 0 is the underside of the board. */
-export function blue_closet_shelf(rig, { size: [w, d] = [0.68, 1.3] } = {}) {
-  const b = new Shaper(rig), T = 0.028; b.box({ size: [w - 0.006, T, d], at: [0, 0, 0], faces: 'yYZz', seg: 0.35, tex: 'pine_boards', color: 0xf0d8ac });
-  for (const s of [-1, 1]) box(b, 0.022, 0.045, d - 0.04, s * (w / 2 - 0.0115), -0.045, 0, 0xe0c090, { faces: 'xXyYZz'.slice(0, 5), tex: PINE }); return end(b, 'blue_closet_shelf', 0);
 }

@@ -213,16 +213,17 @@ export const LAYOUT = {
   },
   old_bedroom: {
     rig: { ambient: 0x645a50, fogColor: 0x443c34, fogNear: 2.5, fogFar: 11 }, eyeHeight: 1.55, tone: 'day',
-    rooms: [{ id: 'old_bedroom', bounds: [0, 3.15, 5.49, 9.3], height: 2.5, wall: 'wallpaper_plain', walls: { N: 'wallpaper_leaf', S: 'wallpaper_leaf' }, floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
+    rooms: [{ id: 'old_bedroom', bounds: [0, 3.15, 5.49, 9.8], height: 2.5, wall: 'wallpaper_plain', walls: { N: 'wallpaper_leaf', S: 'wallpaper_leaf' }, floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
     arches: [],
     windows: [
       { room: 'old_bedroom', pos: [3.15, 1.5, 6.95], yaw: FACE.W, size: [1.0, 1.2], view: 'frosted', panes: [2, 1] },
-      { room: 'old_bedroom', pos: [1.55, 1.6, 9.3], yaw: FACE.N, size: [1.5, 1.05], view: 'frosted', panes: [2, 1] },
+      { room: 'old_bedroom', pos: [1.55, 1.6, 9.8], yaw: FACE.N, size: [1.5, 1.05], view: 'frosted', panes: [2, 1] },
     ],
     doors: [{ id: 'out', pos: [0, 0, 6.42], yaw: FACE.E, style: 'old', to: { space: 'old', door: 'bedroom' } }],
+    closets: [[7.49, 0.76, 0.78], [8.29, 0.76, 0.78], [9.06, 0.72, 0.38]].map(([z, width, depth]) => ({ pos: [0, 0, z], yaw: FACE.E, width, from: 0.14, to: 2.12, depth })),
     spawns: {},
     lights: [
-      { id: 'old_bedside_w', position: [0.42, 1.05, 8.85], color: 0xffd8a0, intensity: 0.9, radius: 2.9 }, { id: 'old_bedside_e', position: [2.72, 1.05, 8.85], color: 0xffd8a0, intensity: 0.9, radius: 2.9 },
+      { id: 'old_bedside_w', position: [0.42, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 }, { id: 'old_bedside_e', position: [2.72, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 },
       { id: 'old_spots', position: [1.6, 2.2, 7.1], color: 0xffecd0, intensity: 0, radius: 5.5 }, { id: 'old_from_hall', position: [0.35, 1.4, 6.5], color: 0xffd8a8, intensity: 0.45, radius: 2.8 },
     ],
     props: [
@@ -236,14 +237,17 @@ export const LAYOUT = {
       { id: 'old_white_curtains', prop: 'home_curtains', pos: [3.148, 2.27, 6.95], yaw: FACE.W, opts: { width: 1.05, wide: 0.4, drop: 2.15, color: 0xece8dc, loops: true } },
       { id: 'old_bedroom_radiator', prop: 'old_radiator', pos: [3.09, 0, 6.95], yaw: FACE.W, solid: [0.9, 0.12], opts: { width: 0.9 } },
       { id: 'old_demijohn', prop: 'home_demijohn', pos: [2.97, 0, 7.98], yaw: 0.4, solid: [0.32, 0.34] },
-      { id: 'old_blind_s', prop: 'home_blind', pos: [1.55, 1.62, 9.27], yaw: FACE.N, opts: { size: [1.55, 1.0], ruffle: true } },
-      { id: 'old_double_bed', prop: 'home_double_bed', pos: [1.44, 0, 8.26], yaw: FACE.N, solid: [1.56, 2.05] },
-      { id: 'old_bedside_a', prop: 'home_bedside', pos: [0.42, 0, 9.1], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 0 }, light: 'old_bedside_w' },
-      { id: 'old_bedside_b', prop: 'home_bedside', pos: [2.66, 0, 9.1], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 1 }, light: 'old_bedside_e' },
-      { id: 'old_tall_mirror', prop: 'home_tall_mirror', pos: [0.002, 0.45, 7.18], yaw: FACE.E },
-      { id: 'old_birch', prop: 'home_birch_doors', pos: [0.002, 0, 8.4], yaw: FACE.E },
-      { id: 'old_low_bench_a', prop: 'home_low_bench', pos: [1.15, 0, 7.06], yaw: 0.06, solid: [0.48, 0.3] },
-      { id: 'old_low_bench_b', prop: 'home_low_bench', pos: [1.74, 0, 7.06], yaw: -0.05, solid: [0.48, 0.3], opts: { clothes: 0x181c28 } },
+      { id: 'old_blind_s', prop: 'home_blind', pos: [1.55, 1.62, 9.77], yaw: FACE.N, opts: { size: [1.55, 1.0], ruffle: true } },
+      { id: 'old_double_bed', prop: 'home_double_bed', pos: [1.44, 0, 8.76], yaw: FACE.N, solid: [1.56, 2.05] },
+      { id: 'old_bedside_a', prop: 'home_bedside', pos: [0.42, 0, 9.6], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 0 }, light: 'old_bedside_w' },
+      { id: 'old_bedside_b', prop: 'home_bedside', pos: [2.66, 0, 9.6], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 1 }, light: 'old_bedside_e' },
+      { id: 'old_tall_mirror', prop: 'home_tall_mirror', pos: [3.148, 0.45, 8.75], yaw: FACE.W },
+      // three closets along the wall to the smaller bedroom: two wide and deep ones, and one that shares its depth with the closet over there
+      { id: 'old_closet_1', prop: 'thin_closet', pos: [0, 0, 7.49], yaw: FACE.E, opts: { rail: true } },
+      { id: 'old_closet_2', prop: 'thin_closet', pos: [0, 0, 8.29], yaw: FACE.E, opts: { shelves: [0.62, 1.05, 1.48, 1.91] } },
+      { id: 'old_closet_3', prop: 'thin_closet', pos: [0, 0, 9.06], yaw: FACE.E, opts: { width: 0.66, inner: 0.72, depth: 0.38, shelves: [0.62, 1.05, 1.48, 1.91], turn: 1.4 } },
+      { id: 'old_low_bench_a', prop: 'home_low_bench', pos: [1.15, 0, 7.5], yaw: 0.06, solid: [0.48, 0.3] },
+      { id: 'old_low_bench_b', prop: 'home_low_bench', pos: [1.74, 0, 7.5], yaw: -0.05, solid: [0.48, 0.3], opts: { clothes: 0x181c28 } },
       { id: 'old_rag_rug', prop: 'home_rug', pos: [1.55, 0, 6.42], yaw: 0, opts: { size: [2.2, 0.72], tex: 'rug_rag', edge: 0xb8b4a4 } },
       { id: 'old_ceiling_spots', prop: 'home_spots', pos: [1.6, 2.5, 7.2], yaw: 0.5, opts: { on: false }, light: 'old_spots' },
       { id: 'old_bedroom_switch', prop: 'light_switch', pos: [0.002, 1.15, 6.94], yaw: FACE.E, opts: { on: false }, switches: ['old_ceiling_spots'] },
@@ -256,8 +260,8 @@ export const LAYOUT = {
     windows: [{ room: 'old_small', pos: [-1.88, 1.5, 9.8], yaw: FACE.N, size: [1.36, 1.2], view: 'forest', panes: [2, 1], post: 0.12, recess: 0.15, reflects: { tex: 'window_blue_room', light: 'old_small_ceiling', level: 0.8 } }],
     doors: [
       { id: 'out', pos: [-1.55, 0, 7.1], yaw: FACE.S, style: 'old', out: 0.42, to: { space: 'old', door: 'small' } },
-      { id: 'closet', pos: [-0.85, 0, 9.14], yaw: FACE.W, style: 'closet', width: 0.75, hinge: 'right', pull: true, stand: [-1.82, 8.55], to: { space: 'old_closet', door: 'out' } }, // the table is in front of it: you come out beside that
     ],
+    closets: [{ pos: [-0.85, 0, 9.14], yaw: FACE.W, width: 0.87, from: 0, to: 2.11, depth: 0.38 }], // back to back with the third one in the larger bedroom
     spawns: {},
     lights: [
       { id: 'old_small_ceiling', position: [-2.3, 2.1, 8.3], color: 0xfff0dc, intensity: 1.35, radius: 4.8 }, { id: 'old_screen', position: [-2.0, 1.05, 9.15], color: 0x90b4ff, intensity: 0.5, radius: 1.5 },
@@ -277,6 +281,7 @@ export const LAYOUT = {
       { id: 'old_under_window', prop: 'blue_sill', pos: [-1.88, 0, 9.8], yaw: FACE.N },
       { id: 'old_black_curtains', prop: 'blue_curtains', pos: [-1.93, 2.18, 9.8], yaw: FACE.N },
       // along the wall with the closet, moved up so that its door is free
+      { id: 'old_white_closet', prop: 'white_closet', pos: [-0.85, 0, 9.14], yaw: FACE.W },
       { id: 'old_chest_drawers', prop: 'blue_chest', pos: [-1.075, 0, 8.28], yaw: FACE.W, solid: [0.94, 0.44] },
       { id: 'old_owl', prop: 'blue_chest_things', pos: [-1.075, 0.85, 8.28], yaw: FACE.W },
       // what the window showed of the rest
@@ -286,19 +291,6 @@ export const LAYOUT = {
       { id: 'old_arm', prop: 'blue_wall_lamp', pos: [-3.27, 1.47, 7.1], yaw: FACE.S, opts: { on: false }, light: 'old_arm_lamp' },
       { id: 'old_small_lamp', prop: 'ceiling_light', pos: [-2.3, 2.6, 8.3], yaw: 0, opts: { on: true }, light: 'old_small_ceiling' },
       { id: 'old_small_switch', prop: 'light_switch', pos: [-2.2, 1.46, 7.102], yaw: FACE.S, opts: { on: true, round: true }, switches: ['old_small_lamp'] },
-    ],
-  },
-  old_closet: { // between the two bedrooms. Nothing in it but a board above your head (owner).
-    rig: { ambient: 0x746c60, fogColor: 0x241c18, fogNear: 2.5, fogFar: 7 }, eyeHeight: 1.55, tone: 'stairwell',
-    rooms: [{ id: 'old_closet', bounds: [-0.73, -0.05, 7.1, 9.8], height: 2.3, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
-    arches: [], windows: [],
-    doors: [{ id: 'out', pos: [-0.73, 0, 9.14], yaw: FACE.E, style: 'closet', width: 0.75, out: 0.34, to: { space: 'old_small', door: 'closet' } }],
-    spawns: {},
-    lights: [{ id: 'old_closet_bulb', position: [-0.39, 1.9, 8.75], color: 0xffdca0, intensity: 1.0, radius: 3 }],
-    props: [
-      { id: 'old_closet_lamp', prop: 'cellar_bulb', pos: [-0.052, 1.9, 8.75], yaw: FACE.W, opts: { on: true }, light: 'old_closet_bulb' },
-      { id: 'old_closet_switch', prop: 'light_switch', pos: [-0.728, 1.15, 8.56], yaw: FACE.E, opts: { on: true }, switches: ['old_closet_lamp'] },
-      { id: 'old_closet_shelf', prop: 'blue_closet_shelf', pos: [-0.39, 1.86, 7.75], yaw: FACE.S },
     ],
   },
   // The cellar, two and a half metres down, agreed with the owner room by room. The stair and the room under it come from scans; the rest is
@@ -473,7 +465,6 @@ export function doorSpawn(spaceId, doorId) {
   const d = LAYOUT[spaceId].doors.find((x) => x.id === doorId);
   if (!d) throw new Error(`No door ${spaceId}/${doorId}`);
   const [x, y, z] = d.pos, out = d.out ?? 0.75; // out: how far into the room, where there is less of it
-  if (d.stand) return { pos: [d.stand[0], y, d.stand[1]], yaw: Math.atan2(x - d.stand[0], z - d.stand[1]) }; // beside whatever stands right in front of the door, with your back to it
   return { pos: [x + Math.sin(d.yaw) * out, y + (d.drop ?? 0), z + Math.cos(d.yaw) * out], yaw: d.yaw + PI };
 }
 
