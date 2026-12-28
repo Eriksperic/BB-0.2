@@ -32,22 +32,21 @@ export function white_closet(rig, { width = 0.75, inner = 0.82, depth = 0.38, tu
 }
 
 /**
- * A closet of the bigger bedroom: two thin doors that a magnet keeps shut. They close against a smooth white baseboard, and what is inside
- * stands on a floor as high as that. `rail`: something to hang clothes on. `shelves`: heights.
+ * A closet of the bigger bedroom: one thin door that a magnet keeps shut. It closes against a smooth white baseboard, and what is inside
+ * stands on a floor as high as that. `hinge`: 'left' or 'right', seen from the room. `rail`: something to hang clothes on. `shelves`: heights.
  */
-export function thin_closet(rig, { width = 0.7, inner = 0.78, depth = 0.78, base = 0.16, rail = false, shelves = [1.86], turn = 1.5 } = {}) {
-  const b = new Shaper(rig), h1 = 2.1, x = width / 2, C = 0xe8cc98, pad = (inner - width) / 2;
+export function thin_closet(rig, { width = 0.62, inner = 0.74, depth = 0.78, base = 0.16, hinge = 'left', rail = false, shelves = [1.86], turn = 1.5 } = {}) {
+  const b = new Shaper(rig), h1 = 2.1, x = width / 2, C = 0xe8cc98, s = hinge === 'right' ? 1 : -1;
   inside(b, { w: inner, floor: base - 0.012, depth, wall: 'wallpaper_plain', boards: { color: 0xd8d0c0 } }); for (const y of shelves) shelf(b, inner, y, depth, depth - (shelves.length > 1 ? 0.06 : 0.12), 0.02, 0xf0e4cc);
   if (rail) { b.tube([[-inner / 2, 1.72, -depth / 2], [inner / 2, 1.72, -depth / 2]], 0.013, { sides: 6, caps: false, color: 0xb4b4b0 }); for (const [X, r] of [[-0.18, 0.1], [-0.1, -0.15], [0.21, 0.3]]) { const m = Shaper.matrix([X, 1.72, -depth / 2], [0, PI / 2 + r, 0]); b.tube([[0, 0.02, 0], [0.022, 0.0, 0], [0, -0.04, 0]], 0.004, { sides: 3, color: 0xa0a0a0, matrix: m }); b.tube([[-0.19, -0.13, 0], [0, -0.045, 0], [0.19, -0.13, 0], [-0.19, -0.13, 0]], 0.007, { sides: 4, color: 0xb08050, matrix: m }); } }
   // the baseboard, the rest of the frame, and the magnet under the top of it
   box(b, inner + 0.03, base, 0.018, 0, 0, 0.0095, WHITE, { faces: 'xXYZ', seg: 0.2 }); for (const s of [-1, 1]) box(b, 0.042, h1 - base + 0.04, 0.04, s * (x + 0.02), base, -0.002, WHITE); box(b, width, 0.042, 0.04, 0, h1 - 0.002, -0.002, WHITE);
-  box(b, 0.05, 0.016, 0.03, 0, h1 - 0.018, -0.022, 0x2c2c30); const leaves = [];
-  for (const s of [-1, 1]) {
-    const l = new Shaper(rig), w = x - 0.003, H = h1 - base + 0.01, c = (-s * w) / 2, m = Shaper.matrix([c, base - 0.012, 0]); box(l, w, H, 0.016, 0, 0, 0.008, C, { matrix: m }); // one step out for the frame, one in for the panel
-    for (const [y, k] of [[0.07, 0.74], [0.93, 0.9]]) { const W = w - 0.1, lip = 0.011, dark = { color: 0xb08c54, matrix: m }; // a groove round each panel, drawn as four strips so that nothing lies on top of anything
-      for (const t of [0, 1]) { l.quad({ size: [W, lip], at: [0, y + t * k, 0.024], ...dark }); l.quad({ size: [lip, k], at: [(t - 0.5) * W, y + k / 2, 0.024], ...dark }); } }
-    box(l, 0.02, 0.12, 0.026, -s * (w / 2 - 0.035), 0.82, 0.029, 0xb8682c, { matrix: m }); box(l, 0.02, 0.03, 0.003, -s * (w / 2 - 0.014), H - 0.045, -0.002, 0xb8bcc0, { matrix: m }); // and the plate the magnet holds
-    const leaf = l.done({ name: 'leaf' }); leaf.position.set(s * x, 0, 0.02); leaves.push([leaf, s * turn]);
-  }
-  return hung(b.done({ name: 'thin_closet' }), rig, leaves);
+  box(b, 0.05, 0.016, 0.03, -s * (x - 0.05), h1 - 0.018, -0.022, 0x2c2c30);
+  const l = new Shaper(rig), w = width - 0.006, H = h1 - base + 0.01, m = Shaper.matrix([(-s * width) / 2, base - 0.012, 0]); box(l, w, H, 0.016, 0, 0, 0.008, C, { matrix: m, seg: 0.35 });
+  for (const [y, k] of [[0.09, 0.72], [0.93, 0.93]]) { const W = w - 0.17, wide = 0.013; // a raised moulding round each panel: a dark line and a light one side by side, so that nothing lies on top of anything
+    for (const t of [0, 1]) for (const [q, color] of [[0, 0xa8844c], [1, 0xf4dcac]]) { const o = { color, matrix: m }; l.quad({ size: [W, wide], at: [0, y + t * k + (q - 0.5) * wide, 0.024], ...o }); l.quad({ size: [wide, k - wide * 2], at: [(t - 0.5) * W + (q - 0.5) * wide, y + k / 2, 0.024], ...o }); } }
+  const X = -s * (w / 2 - 0.045), grip = (y) => [X, y, 0.044]; l.tube([[X, 0.806, 0.018], grip(0.812), grip(0.872), grip(0.932), [X, 0.938, 0.018]], 0.0095, { sides: 5, color: 0xb87858, matrix: m }); // a loop of pinkish wood
+  box(l, 0.02, 0.03, 0.003, -s * (w / 2 - 0.05), H - 0.045, -0.002, 0xb8bcc0, { matrix: m }); // and the plate the magnet holds
+  const leaf = l.done({ name: 'leaf' }); leaf.position.set(s * x, 0, 0.02);
+  return hung(b.done({ name: 'thin_closet' }), rig, [[leaf, s * turn]]);
 }

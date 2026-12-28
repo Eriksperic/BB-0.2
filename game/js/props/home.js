@@ -460,7 +460,7 @@ export function home_chest(rig) {
 }
 /** Gold frame, lying on its side. */
 export function home_gold_mirror(rig, { size: [w, h] = [0.68, 0.5] } = {}) { const b = new Shaper(rig); for (const s of [-1, 1]) { box(b, 0.055, h, 0.025, s * (w / 2 - 0.0275), -h / 2, 0.0125, 0xa88444); box(b, w - 0.11, 0.055, 0.025, 0, s > 0 ? h / 2 - 0.055 : -h / 2, 0.0125, 0xb49050); } mirrorGlass(b, w - 0.1, h - 0.1, 0, 0.01); return end(b, 'home_gold_mirror', 0); }
-export function home_tall_mirror(rig) { const b = new Shaper(rig); box(b, 0.36, 1.5, 0.014, 0, 0, 0.007, 0x4c5454); mirrorGlass(b, 0.35, 1.48, 0.75, 0.024, { seg: [3, 8] }); return end(b, 'home_tall_mirror', 0); }
+export function home_tall_mirror(rig) { const b = new Shaper(rig); box(b, 0.36, 1.66, 0.014, 0, 0, 0.007, 0x4c5454); mirrorGlass(b, 0.35, 1.64, 0.83, 0.024, { seg: [3, 8] }); return end(b, 'home_tall_mirror', 0); }
 /** Clothes on a rail with wheels, and a duvet rolled up below. */
 export function home_clothes_rail(rig) {
   const b = new Shaper(rig), w = 0.84; for (const s of [-1, 1]) { b.tube([[s * (w / 2 - 0.02), 0.05, 0], [s * (w / 2 - 0.02), 1.5, 0]], 0.013, { sides: 5, color: 0x26262a }); b.box({ size: [0.03, 0.03, 0.4], at: [s * (w / 2 - 0.02), 0.05, 0], color: 0x1c1c20 }); for (const z of [-0.18, 0.18]) b.box({ size: [0.02, 0.05, 0.045], at: [s * (w / 2 - 0.02), 0, z], color: 0x141416 }); }

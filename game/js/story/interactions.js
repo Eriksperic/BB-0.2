@@ -127,7 +127,7 @@ export const PROP_ACTIONS = {
   old_second_desk: remark('the other desk', 'The screen is off. In it there is a room with somebody standing in it.'),
   old_arm: appliance('old_arm', 'the lamp', 'switch'),
   'old_white_closet/door': closetDoor('old_white_closet/door', ['door_open', 'door_close']),
-  'old_closet_1/door': closetDoor('old_closet_1/door'), 'old_closet_2/door': closetDoor('old_closet_2/door'), 'old_closet_3/door': closetDoor('old_closet_3/door'),
+  'old_closet_1/door': closetDoor('old_closet_1/door'), 'old_closet_2/door': closetDoor('old_closet_2/door'),
   old_small_switch: lightSwitch('the light', 'old_small_lamp'),
 
   old_meter: remark('the fuses', 'Ten fuses. One of them has my room written on it.', { range: 2.2 }),

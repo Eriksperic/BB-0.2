@@ -203,5 +203,5 @@ test('closets fit their openings, do not run into each other through the wall, a
     parts.door.traverse((m) => { if (!m.isMesh) return; for (const i of m.geometry.index.array) { v.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld); out = Math.max(out, east ? v.x - p.pos[0] : p.pos[0] - v.x); for (const [q, f, top] of near) assert.ok(!(v.x > f[0] && v.x < f[1] && v.z > f[2] && v.z < f[3] && v.y < top), `${p.id} runs into ${q.id}`); } });
     assert.ok(out > 0.25, `${p.id} opens into the room`); set('door', 0); g.updateMatrixWorld(true); assert.ok(bounds(parts.door).equals(shut), 'and shuts');
   }
-  assert.equal(places.length, 4); for (const [a, A] of places) for (const [b, B] of places) if (a < b) assert.ok(!A.clone().expandByScalar(-0.021).intersectsBox(B), `${a} runs into ${b}`);
+  assert.equal(places.length, 3); for (const [a, A] of places) for (const [b, B] of places) if (a < b) assert.ok(!A.clone().expandByScalar(-0.021).intersectsBox(B), `${a} runs into ${b}`);
 });

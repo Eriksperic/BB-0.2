@@ -220,7 +220,7 @@ export const LAYOUT = {
       { room: 'old_bedroom', pos: [1.55, 1.6, 9.8], yaw: FACE.N, size: [1.5, 1.05], view: 'frosted', panes: [2, 1] },
     ],
     doors: [{ id: 'out', pos: [0, 0, 6.42], yaw: FACE.E, style: 'old', to: { space: 'old', door: 'bedroom' } }],
-    closets: [[7.49, 0.76, 0.78], [8.29, 0.76, 0.78], [9.06, 0.72, 0.38]].map(([z, width, depth]) => ({ pos: [0, 0, z], yaw: FACE.E, width, from: 0.14, to: 2.12, depth })),
+    closets: [[7.92, 0.78], [8.84, 0.38]].map(([z, depth]) => ({ pos: [0, 0, z], yaw: FACE.E, width: 0.68, from: 0.14, to: 2.12, depth })),
     spawns: {},
     lights: [
       { id: 'old_bedside_w', position: [0.42, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 }, { id: 'old_bedside_e', position: [2.72, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 },
@@ -241,11 +241,10 @@ export const LAYOUT = {
       { id: 'old_double_bed', prop: 'home_double_bed', pos: [1.44, 0, 8.76], yaw: FACE.N, solid: [1.56, 2.05] },
       { id: 'old_bedside_a', prop: 'home_bedside', pos: [0.42, 0, 9.6], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 0 }, light: 'old_bedside_w' },
       { id: 'old_bedside_b', prop: 'home_bedside', pos: [2.66, 0, 9.6], yaw: FACE.N, solid: [0.4, 0.38], opts: { on: true, kind: 1 }, light: 'old_bedside_e' },
-      { id: 'old_tall_mirror', prop: 'home_tall_mirror', pos: [3.148, 0.45, 8.75], yaw: FACE.W },
-      // three closets along the wall to the smaller bedroom: two wide and deep ones, and one that shares its depth with the closet over there
-      { id: 'old_closet_1', prop: 'thin_closet', pos: [0, 0, 7.49], yaw: FACE.E, opts: { rail: true } },
-      { id: 'old_closet_2', prop: 'thin_closet', pos: [0, 0, 8.29], yaw: FACE.E, opts: { shelves: [0.62, 1.05, 1.48, 1.91] } },
-      { id: 'old_closet_3', prop: 'thin_closet', pos: [0, 0, 9.06], yaw: FACE.E, opts: { width: 0.66, inner: 0.72, depth: 0.38, shelves: [0.62, 1.05, 1.48, 1.91], turn: 1.4 } },
+      { id: 'old_tall_mirror', prop: 'home_tall_mirror', pos: [0.002, 0.21, 7.22], yaw: FACE.E },
+      // two closets along the wall to the smaller bedroom, their handles towards each other. The southern one shares its depth with the closet over there.
+      { id: 'old_closet_1', prop: 'thin_closet', pos: [0, 0, 7.92], yaw: FACE.E, opts: { hinge: 'right', rail: true } },
+      { id: 'old_closet_2', prop: 'thin_closet', pos: [0, 0, 8.84], yaw: FACE.E, opts: { hinge: 'left', depth: 0.38, shelves: [0.62, 1.05, 1.48, 1.91] } },
       { id: 'old_low_bench_a', prop: 'home_low_bench', pos: [1.15, 0, 7.5], yaw: 0.06, solid: [0.48, 0.3] },
       { id: 'old_low_bench_b', prop: 'home_low_bench', pos: [1.74, 0, 7.5], yaw: -0.05, solid: [0.48, 0.3], opts: { clothes: 0x181c28 } },
       { id: 'old_rag_rug', prop: 'home_rug', pos: [1.55, 0, 6.42], yaw: 0, opts: { size: [2.2, 0.72], tex: 'rug_rag', edge: 0xb8b4a4 } },
@@ -261,7 +260,7 @@ export const LAYOUT = {
     doors: [
       { id: 'out', pos: [-1.55, 0, 7.1], yaw: FACE.S, style: 'old', out: 0.42, to: { space: 'old', door: 'small' } },
     ],
-    closets: [{ pos: [-0.85, 0, 9.14], yaw: FACE.W, width: 0.87, from: 0, to: 2.11, depth: 0.38 }], // back to back with the third one in the larger bedroom
+    closets: [{ pos: [-0.85, 0, 9.14], yaw: FACE.W, width: 0.87, from: 0, to: 2.11, depth: 0.38 }], // back to back with one in the larger bedroom
     spawns: {},
     lights: [
       { id: 'old_small_ceiling', position: [-2.3, 2.1, 8.3], color: 0xfff0dc, intensity: 1.35, radius: 4.8 }, { id: 'old_screen', position: [-2.0, 1.05, 9.15], color: 0x90b4ff, intensity: 0.5, radius: 1.5 },
