@@ -1,6 +1,7 @@
 // The two ways to play. The plain link explores: the house, its lamps, drawers and notes, and nothing else. The story, with
 // everything frightening and every puzzle, opens with the word in KEYWORD in the link: .../?story. The word only keeps it
 // out of the way of whoever follows the plain link; anyone who reads this file knows it.
+// A puzzle is what moves the story forward or is tied to progress. Other things to handle are in both modes: `explore: true`.
 
 /** save: the name each mode keeps its journal under. Players have journals under these names, so they never change. */
 export const MODES = { explore: { save: 'the-house/home' }, story: { save: 'the-house/story' } };

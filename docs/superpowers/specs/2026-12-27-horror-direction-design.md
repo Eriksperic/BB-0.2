@@ -148,7 +148,8 @@ Asked for by the owner after the first piece was built (27 December 2026). One g
 
 - **Exploration Mode**, the plain link: just the house, without horror, puzzles or story. The notes you find and the short thoughts stay (owner). The default, and what the public sees.
 - **Story Mode**, with the keyword in the link (`?story`): everything in this document. Its journal is its own.
-- Whatever is added belongs to the story unless it is marked for exploring, so that nothing frightening slips into the other by mistake.
+- **A puzzle, in the owner's words, is only what moves the story forward or is tied in any way to game progress.** Other things to handle belong in Exploration Mode too, for example removable fuses for the fuse box in the cellar. If such a thing later matters to the story, the thing stays in both and only the story part is left out of exploring.
+- In the code, whatever is added is left out of exploring until it is marked for it, so that nothing frightening slips in by mistake. Marking the harmless things is part of adding them.
 - Later the title screen offers both, and the keyword goes.
 - The keyword hides, it does not protect: the repository is public.
 
