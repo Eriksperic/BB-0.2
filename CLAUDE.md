@@ -18,6 +18,13 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
+## Links for the owner
+
+Whenever you tell the owner that something is live or ready to try, or point them to the game at all, give both links, for convenience (owner):
+
+- Exploration Mode: https://eriksperic.github.io/BB-0.2/
+- Story Mode: https://eriksperic.github.io/BB-0.2/?story
+
 ## This repository is public
 
 The house (`?room=old…` in the code) is modelled on private reference material. Never commit:
