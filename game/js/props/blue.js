@@ -145,17 +145,10 @@ export function blue_wall_lamp(rig, { on = false } = {}) {
   const g = b.done({ name: 'blue_wall_lamp' }), l = new Shaper(rig); l.lathe([[0, 0.004], [0.03, 0.012], [0.02, 0.035], [0, 0.04]], { sides: 8, at: [0.062, 0.215, 0.085], rot: [0.35, 0, -0.55], color: 0xfff4dc, emissive: 1 }); const m = l.build().children[0]; g.add(m); const q = lamp(g, [m], { on }); return finish(g, { states: { on: q.set }, update: q.update });
 }
 
-// ---- the closet: nobody has said yet what was in it --------------------------------------------------------------------
+// ---- the closet ----------------------------------------------------------------------------------------------------
 
-/** The far end of it: a shelf right across with cases on it, a rail of clothes under that, shoes and a box on the floor. */
-export function blue_closet_end(rig) {
-  const b = new Shaper(rig), w = 0.66, d = 0.62, back = -d / 2; box(b, w, 0.025, 0.42, 0, 1.68, back + 0.21, 0xf0c890, { faces: 'yYZ', tex: PINE }); for (const s of [-1, 1]) box(b, 0.02, 0.05, 0.4, s * (w / 2 - 0.01), 1.63, back + 0.2, 0xd8a870, { faces: 'xXyZ', tex: PINE }); b.tube([[-w / 2, 1.58, -0.04], [w / 2, 1.58, -0.04]], 0.013, { sides: 6, color: 0xb0b0ac, caps: false });
-  const C = [0x34486c, 0x7c3034, 0xc8c0a8, 0x3c4c3c, 0x2c2c34, 0x8c7050, 0x5470a0]; C.forEach((c, i) => { const x = -0.265 + i * 0.088, len = [0.86, 0.62, 0.7, 1.0, 0.66, 0.92, 0.6][i], t = (rand(i + 2) - 0.5) * 0.25; b.surf(2, 4, (u, v) => { const k = lerp(0.98, 0.52, smooth(0.72, 1, v)); return [x + (u - 0.5) * 0.06 + 0.008 * Math.sin(v * 5 + i), lerp(1.55 - len, 1.55, v), -0.04 + 0.2 * k + 0.02 * Math.sin(u * PI) + (u - 0.5) * t * 0.1]; }, { color: c, w: 0.1, h: len, doubleSide: true }); for (const s of [-1, 1]) b.surf(2, 4, (u, v) => { const k = lerp(0.98, 0.52, smooth(0.72, 1, v)); return [x + s * (0.026 + 0.016 * Math.sin(v * 3)) + 0.008 * Math.sin(v * 5 + i), lerp(1.55 - len, 1.55, v), -0.04 + (u - 0.5) * 0.4 * k]; }, { color: dim(c, 0.88), w: 0.4, h: len, doubleSide: true }); b.tube([[x, 1.545, -0.04], [x, 1.575, -0.028], [x, 1.598, -0.04]], 0.004, { sides: 3, color: 0x8c8c8c }); });
-  box(b, 0.5, 0.17, 0.32, -0.05, 1.705, back + 0.2, 0x6c4030, { tex: 'wood_dark' }); for (const x of [-0.2, 0.1]) box(b, 0.03, 0.174, 0.326, x, 1.704, back + 0.2, 0x4c2c20); b.tube([[-0.1, 1.79, back + 0.365], [-0.08, 1.81, back + 0.385], [-0.02, 1.81, back + 0.385], [0, 1.79, back + 0.365]], 0.008, { sides: 4, color: 0x3c2418 }); box(b, 0.36, 0.14, 0.28, -0.08, 1.876, back + 0.19, 0xc09868); b.quad({ size: [0.36, 0.03], at: [-0.08, 1.95, back + 0.3315], color: 0xd8c8a0 }); // a suitcase, and a box on it
-  box(b, 0.34, 0.24, 0.3, -0.14, 0, back + 0.17, 0xb88c58); b.quad({ size: [0.05, 0.24], at: [-0.14, 0.12, back + 0.3215], color: 0xd0b484 }); for (const [x, c] of [[0.1, 0xd8d4cc], [0.21, 0xd8d4cc]]) { b.box({ size: [0.08, 0.075, 0.12], at: [x, 0, -0.06], color: c }); b.box({ size: [0.078, 0.05, 0.13], at: [x, 0, 0.06], taper: 0.86, color: dim(c, 1.05) }); } return end(b, 'blue_closet_end', 0.25);
-}
-
-/** The rest of the roll: what was left over of the blue paper and of the border, standing in the corner with a paste brush. */
-export function blue_paper_rolls(rig) {
-  const b = new Shaper(rig); for (const [x, z, h, r, c, t] of [[-0.05, -0.03, 0.53, 0.04, 0x3c5cb0, 0.03], [0.045, -0.04, 0.53, 0.032, 0x4464b8, -0.05], [0.0, 0.045, 0.17, 0.036, 0x44444a, 0]]) { b.lathe([[r, 0], [r, h], [r * 0.45, h, 0xe4e0d4], [r * 0.4, h - 0.02, 0x3c3428], [0, h - 0.02, 0x3c3428]], { sides: 9, at: [x, 0, z], rot: [0, 0, t], color: c, ...(h > 0.3 ? { tex: 'wallpaper_blue', color: 0xe8ecf8 } : {}) }); if (h < 0.3) for (const y of [0.012, 0.15]) b.lathe([[r + 0.001, y], [r + 0.001, y + 0.008]], { sides: 9, at: [x, 0, z], color: 0xe0dccc }); } return end(b, 'blue_paper_rolls');
+/** All there was in it: one thick board above your head, on a batten at each side. y = 0 is the underside of the board. */
+export function blue_closet_shelf(rig, { size: [w, d] = [0.68, 1.3] } = {}) {
+  const b = new Shaper(rig), T = 0.028; b.box({ size: [w - 0.006, T, d], at: [0, 0, 0], faces: 'yYZz', seg: 0.35, tex: 'pine_boards', color: 0xf0d8ac });
+  for (const s of [-1, 1]) box(b, 0.022, 0.045, d - 0.04, s * (w / 2 - 0.0115), -0.045, 0, 0xe0c090, { faces: 'xXyYZz'.slice(0, 5), tex: PINE }); return end(b, 'blue_closet_shelf', 0);
 }

@@ -288,7 +288,7 @@ export const LAYOUT = {
       { id: 'old_small_switch', prop: 'light_switch', pos: [-2.2, 1.46, 7.102], yaw: FACE.S, opts: { on: true, round: true }, switches: ['old_small_lamp'] },
     ],
   },
-  old_closet: { // between the two bedrooms. What is in it is made up.
+  old_closet: { // between the two bedrooms. Nothing in it but a board above your head (owner).
     rig: { ambient: 0x746c60, fogColor: 0x241c18, fogNear: 2.5, fogFar: 7 }, eyeHeight: 1.55, tone: 'stairwell',
     rooms: [{ id: 'old_closet', bounds: [-0.73, -0.05, 7.1, 9.8], height: 2.3, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
     arches: [], windows: [],
@@ -298,8 +298,7 @@ export const LAYOUT = {
     props: [
       { id: 'old_closet_lamp', prop: 'cellar_bulb', pos: [-0.052, 1.9, 8.75], yaw: FACE.W, opts: { on: true }, light: 'old_closet_bulb' },
       { id: 'old_closet_switch', prop: 'light_switch', pos: [-0.728, 1.15, 8.56], yaw: FACE.E, opts: { on: true }, switches: ['old_closet_lamp'] },
-      { id: 'old_closet_end', prop: 'blue_closet_end', pos: [-0.39, 0, 7.41], yaw: FACE.S, solid: [0.66, 0.62] },
-      { id: 'old_paper_rolls', prop: 'blue_paper_rolls', pos: [-0.16, 0, 9.69], yaw: FACE.N },
+      { id: 'old_closet_shelf', prop: 'blue_closet_shelf', pos: [-0.39, 1.86, 7.75], yaw: FACE.S },
     ],
   },
   // The cellar, two and a half metres down, agreed with the owner room by room. The stair and the room under it come from scans; the rest is

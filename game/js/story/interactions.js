@@ -120,8 +120,7 @@ export const PROP_ACTIONS = {
   old_steel_bed: remark('the bed', 'Lie on your back, and the men on the moon go round and round the room.'),
   old_second_desk: remark('the other desk', 'The screen is off. In it there is a room with somebody standing in it.'),
   old_arm: appliance('old_arm', 'the lamp', 'switch'),
-  old_closet_end: remark('the clothes', 'Two sizes, on the same rail. The smaller ones are nearer the back.'),
-  old_paper_rolls: remark('the wallpaper', 'What was left over. Blue, and a little piece of the moon.'),
+  old_closet_shelf: remark('the shelf', 'A thick board, just above my head. Dust, apart from one square.', { range: 2.2 }),
   old_closet_switch: lightSwitch('the light', 'old_closet_lamp'),
   old_small_switch: lightSwitch('the light', 'old_small_lamp'),
 

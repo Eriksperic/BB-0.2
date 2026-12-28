@@ -12,6 +12,7 @@ const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
 const CEILING = new Set(['cellar_strip', 'ceiling_light', 'old_ball', 'home_spots', 'home_dandelion', 'home_iron_lamp']);
 const RECESS = new Set(['blue_cactus', 'home_bath_sill', 'home_bay_sill', 'home_bay_radiator', 'home_glass_balls']);
+const HUNG = new Set(['blue_closet_shelf']); // from wall to wall
 const WALL = new Set(['blue_curtains', 'blue_sill', 'blue_wall_lamp', 'cellar_bulb', 'cellar_gates', 'cellar_window', 'cellar_skis', 'home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
 const SOFT = 0.03;
 
@@ -89,7 +90,7 @@ test('nothing pokes through the walls of its room', () => {
 
 test('things that stand on furniture find a surface there', () => {
   const ray = new THREE.Raycaster();
-  for (const p of ALL.filter((q) => q.pos[1] > 0.1 && !WALL.has(q.prop) && !RECESS.has(q.prop) && !CEILING.has(q.prop))) {
+  for (const p of ALL.filter((q) => q.pos[1] > 0.1 && !WALL.has(q.prop) && !RECESS.has(q.prop) && !CEILING.has(q.prop) && !HUNG.has(q.prop))) {
     const under = ALL.filter((q) => q.space === p.space && q.solid).find((q) => { const f = propFootprint(q); return p.pos[0] > f[0] && p.pos[0] < f[1] && p.pos[2] > f[2] && p.pos[2] < f[3]; });
     assert.ok(under, `${p.id} stands on nothing`);
     ray.set(new THREE.Vector3(p.pos[0], p.pos[1] + 0.04, p.pos[2]), new THREE.Vector3(0, -1, 0));
