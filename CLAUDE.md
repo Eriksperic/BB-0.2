@@ -25,6 +25,10 @@ Whenever you tell the owner that something is live or ready to try, or point the
 - Exploration Mode: https://eriksperic.github.io/BB-0.2/
 - Story Mode: https://eriksperic.github.io/BB-0.2/?story
 
+## Branch names
+
+Name the working branch after what is being built, for example `claude/cellar-rooms` or `claude/boiler-photos`, and use it instead of the automatically generated name. The owner gives permission to create it and push to it (owner).
+
 ## This repository is public
 
 The house (`?room=old…` in the code) is modelled on private reference material. Never commit:
