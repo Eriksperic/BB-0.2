@@ -10,7 +10,7 @@ import { buildCellar, cellarFloor, cellarWalls } from './cellar.js';
 import { buildNook, nookWalls } from './nook.js';
 
 const OUTER = 0.6; // thickness of an outside wall's collider
-const TRIM = { old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8e4dc, old_cellar: 0x8c7c58, old_garage: 0x8c7c58, old_laundry: 0x8c7c58, old_boiler: 0x8c7c58, old_storage: 0x8c7c58, old_storage_b: 0x8c7c58, old_nook: 0x8c7c58 };
+const TRIM = { old: 0xf0e6d0, old_living: 0xf2ece0, old_bath: 0xf0ece2, old_bedroom: 0xf0ebe0, old_small: 0xe8dfc8, old_closet: 0xe8dfc8, old_cellar: 0x8c7c58, old_garage: 0x8c7c58, old_laundry: 0x8c7c58, old_boiler: 0x8c7c58, old_storage: 0x8c7c58, old_storage_b: 0x8c7c58, old_nook: 0x8c7c58 };
 const LINER = 0x4a3c38, isOutdoors = (w) => ['garden', 'porch', 'road', 'steps'].includes(w.view);
 
 /** An archway seen from one of its rooms: which wall it is in. */
@@ -131,7 +131,7 @@ export function buildSpace(id) {
     }
     const cut = buildShell(b, room, openings, { trim: color });
     const views = layout.windows.filter((w) => w.room === room.id && isOutdoors(w)).map((w) => sideOf(w.yaw)); // nothing may stand in front of the garden
-    liner(b, room, [...layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), ...views], LINER);
+    liner(b, room, [...layout.arches.filter((a) => a.between.includes(room.id)).map((a) => archSide(a, room)), ...views], LINER, 0.2 + Math.max(0, ...layout.windows.filter((w) => w.room === room.id).map((w) => w.recess ?? 0)));
     clad(b, room, cut, openings);
     for (const mesh of [...b.build().children]) roomGroup.add(mesh);
     group.add(roomGroup);

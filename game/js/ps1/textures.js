@@ -6,6 +6,7 @@ import * as scenes from './art-scenes.js';
 import * as objects from './art-objects.js';
 import * as old from './art-old.js';
 import * as home from './art-home.js';
+import * as blue from './art-blue.js';
 import * as outside from './art-outside.js';
 
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
@@ -18,8 +19,9 @@ export const TEXTURE_METRES = {
   clock_face: 1, book_spines: 1,
   water: 0.4,
   pine_floor: 0.9, pine_boards: 0.8, pine_orange: 0.6, cabinet_yellow: 0.6, tile_green: 0.52, wallpaper_old: 0.8, wallpaper_old_hall: 0.8, gingham: 0.14, pine_ceiling: 0.9, door_old: 1, door_pine: 1, wall_border: 0.44, portrait_empty: 1, seat_cloth: 0.3, rag_rug: 1,
-  floor_tile_brown: 0.9, floor_chequer: 0.8, tile_white: 0.6, tile_brown_row: 0.3, border_scroll: 0.5, parquet: 1.2, plaster_pink: 0.9, wallpaper_leaf: 0.6, wallpaper_plain: 0.8, wallpaper_navy: 0.7,
-  curtain_flowers: 1.05, cushion_lines: 0.42, stone_sill: 1, towel_hearts: 0.27, towel_check: 0.4, cloth_stripes: 0.45, rug_vines: 1, picture_collage: 0.4, curtain_fern: 0.8, blind_stars: 0.5, rug_runner: 1, rug_rag: 1, rug_flowers: 1, rug_shag: 0.6, window_forest: 1, cellar_floor: 1.2, cellar_wall: 1.2, plaster_rough: 1.2, concrete_boards: 1.2, door_cellar: 1, door_glass: 1, firewood: 1, wicker: 0.2, brick_fire: 0.3, blanket_grey: 0.5,
+  floor_tile_brown: 0.9, floor_chequer: 0.8, tile_white: 0.6, tile_brown_row: 0.3, border_scroll: 0.5, parquet: 1.2, plaster_pink: 0.9, wallpaper_leaf: 0.6, wallpaper_plain: 0.8,
+  curtain_flowers: 1.05, cushion_lines: 0.42, stone_sill: 1, towel_hearts: 0.27, towel_check: 0.4, cloth_stripes: 0.45, rug_vines: 1, picture_collage: 0.4, blind_stars: 0.5, rug_runner: 1, rug_rag: 1, rug_flowers: 1, rug_shag: 0.6, window_forest: 1, cellar_floor: 1.2, cellar_wall: 1.2, plaster_rough: 1.2, concrete_boards: 1.2, door_cellar: 1, door_glass: 1, firewood: 1, wicker: 0.2, brick_fire: 0.3, blanket_grey: 0.5,
+  wallpaper_blue: 0.9, border_space: 0.62, cloth_vines: 1, picture_owl: 1, blanket_flowers: 0.6, laptop_screen: 1, window_blue_room: 1, // the smaller bedroom
   spice_rack: 1, pantry_shelves: 1, poster_moto: 1, clock_green: 1,
   brick_wall: 0.8, roof_tile: 1.1, roof_corrugated: 1.2, timber_red: 1.4, grass_lawn: 2.2, grass_field: 3, leaf_mass: 1.4, leaf_gold: 1.4, leaf_spray: 1, spray_gold: 1, tree_line: 1, // outside
   photo_blank_0: 1, photo_blank_1: 1, photo_blank_2: 1, photo_blank_3: 1, // snapshots with nobody in them
@@ -27,7 +29,7 @@ export const TEXTURE_METRES = {
 
 const cache = new Map();
 
-const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old, ...home, ...outside };
+const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old, ...home, ...blue, ...outside };
 const pixels = new Map();
 
 /** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image. Cached: do not write to `data`. */

@@ -249,28 +249,57 @@ export const LAYOUT = {
       { id: 'old_bedroom_switch', prop: 'light_switch', pos: [0.002, 1.15, 6.94], yaw: FACE.E, opts: { on: false }, switches: ['old_ceiling_spots'] },
     ],
   },
-  old_small: { // seen once, from the far end of the hall
-    rig: { ambient: 0x74788c, fogColor: 0x5c6480, fogNear: 2.5, fogFar: 10 }, eyeHeight: 1.55, tone: 'day',
-    rooms: [{ id: 'old_small', bounds: [-2.28, -0.15, 7.1, 9.9], height: 2.5, wall: 'wallpaper_navy', floor: 'pine_floor', ceiling: 'ceiling', step: 'lino' }],
+  old_small: { // the smaller bedroom as it was some years ago, measured from one photograph and what the window reflected in it
+    rig: { ambient: 0x787470, fogColor: 0x2c3454, fogNear: 3, fogFar: 10 }, eyeHeight: 1.55, tone: 'day',
+    rooms: [{ id: 'old_small', bounds: [-4.1, -0.85, 7.1, 9.8], height: 2.6, wall: 'wallpaper_blue', floor: 'pine_floor', ceiling: 'ceiling', step: 'lino', border: { tex: 'border_space', y: 1.19, height: 0.16 } }],
     arches: [],
-    windows: [{ room: 'old_small', pos: [-1.4, 1.5, 9.9], yaw: FACE.N, size: [1.1, 1.2], view: 'forest', panes: [2, 2] }],
-    doors: [{ id: 'out', pos: [-1.55, 0, 7.1], yaw: FACE.S, style: 'old', to: { space: 'old', door: 'small' } }],
+    windows: [{ room: 'old_small', pos: [-1.88, 1.5, 9.8], yaw: FACE.N, size: [1.36, 1.2], view: 'forest', panes: [2, 1], post: 0.12, recess: 0.15, reflects: { tex: 'window_blue_room', light: 'old_small_ceiling', level: 0.8 } }],
+    doors: [
+      { id: 'out', pos: [-1.55, 0, 7.1], yaw: FACE.S, style: 'old', out: 0.42, to: { space: 'old', door: 'small' } },
+      { id: 'closet', pos: [-0.85, 0, 9.14], yaw: FACE.W, style: 'closet', width: 0.75, hinge: 'right', pull: true, stand: [-1.82, 8.55], to: { space: 'old_closet', door: 'out' } }, // the table is in front of it: you come out beside that
+    ],
     spawns: {},
     lights: [
-      { id: 'old_small_window', position: [-1.4, 1.5, 9.4], color: 0x98b0e8, intensity: 0.6, radius: 3.2 }, { id: 'old_desk_lamp', position: [-1.25, 1.1, 9.2], color: 0xffd090, intensity: 0.75, radius: 2.6 },
-      { id: 'old_small_ceiling', position: [-1.2, 2.1, 8.4], color: 0xffe0b8, intensity: 0.5, radius: 4 },
+      { id: 'old_small_ceiling', position: [-2.3, 2.1, 8.3], color: 0xfff0dc, intensity: 1.35, radius: 4.8 }, { id: 'old_screen', position: [-2.0, 1.05, 9.15], color: 0x90b4ff, intensity: 0.5, radius: 1.5 },
+      { id: 'old_arm_lamp', position: [-3.15, 1.6, 7.4], color: 0xffe4b0, intensity: 0.8, radius: 2.4 },
     ],
     props: [
-      { id: 'old_single_bed', prop: 'home_single_bed', pos: [-0.62, 0, 8.86], yaw: FACE.N, solid: [0.92, 2.0] },
-      { id: 'old_desk', prop: 'home_desk', pos: [-1.66, 0, 9.4], yaw: FACE.N, solid: [1.0, 0.56], opts: { on: true }, light: 'old_desk_lamp' },
-      { id: 'old_desk_chair', prop: 'home_spindle_chair', pos: [-1.7, 0, 8.92], yaw: -0.25, solid: [0.42, 0.44], opts: { seat: 0x3c5488 } },
-      { id: 'old_bookcase', prop: 'home_bookcase', pos: [-0.52, 0, 7.24], yaw: FACE.S, solid: [0.7, 0.27] },
-      { id: 'old_small_radiator', prop: 'old_radiator', pos: [-1.6, 0, 9.84], yaw: FACE.N, solid: [1.0, 0.12], opts: { width: 1.0 } },
-      { id: 'old_small_sill', prop: 'home_sill', pos: [-1.4, 0.86, 9.899], yaw: FACE.N, opts: { width: 1.2 } },
-      { id: 'old_fern_curtains', prop: 'home_curtains', pos: [-1.36, 2.27, 9.898], yaw: FACE.N, opts: { width: 1.05, wide: 0.36, drop: 1.45, tex: 'curtain_fern' } },
-      { id: 'old_small_rug', prop: 'home_rug', pos: [-1.6, 0, 8.25], yaw: 0, opts: { size: [1.0, 0.6], tex: 'rug_rag', edge: 0xb8b4a4 } },
-      { id: 'old_small_lamp', prop: 'ceiling_light', pos: [-1.2, 2.5, 8.4], yaw: 0, opts: { on: true }, light: 'old_small_ceiling' },
-      { id: 'old_small_switch', prop: 'light_switch', pos: [-1.0, 1.15, 7.102], yaw: FACE.S, opts: { on: true }, switches: ['old_small_lamp'] },
+      // under the window: the blue table, and everything on it
+      { id: 'old_blue_table', prop: 'blue_table', pos: [-1.9, 0, 9.33], yaw: FACE.N, solid: [1.48, 0.66] },
+      { id: 'old_speaker_l', prop: 'blue_speaker', pos: [-1.3, 0.72, 9.49], yaw: FACE.N - 0.3, opts: { top: 'box' } },
+      { id: 'old_drawing', prop: 'blue_speaker', pos: [-2.48, 0.72, 9.49], yaw: FACE.N + 0.12, opts: { top: 'paper' } },
+      { id: 'old_laptop', prop: 'blue_laptop', pos: [-1.99, 0.72, 9.48], yaw: FACE.N },
+      { id: 'old_keys', prop: 'blue_keys', pos: [-1.98, 0.724, 9.18], yaw: FACE.N },
+      { id: 'old_mic', prop: 'blue_mic', pos: [-1.52, 0, 8.9], yaw: FACE.N },
+      { id: 'old_bin', prop: 'blue_bin', pos: [-2.15, 0, 9.27], yaw: 0.3 },
+      { id: 'old_small_radiator', prop: 'old_radiator', pos: [-1.82, 0, 9.73], yaw: FACE.N, solid: [1.1, 0.12], opts: { width: 1.1 } },
+      { id: 'old_cactus', prop: 'blue_cactus', pos: [-1.88, 0.902, 9.8], yaw: FACE.N },
+      { id: 'old_under_window', prop: 'blue_sill', pos: [-1.88, 0, 9.8], yaw: FACE.N },
+      { id: 'old_black_curtains', prop: 'blue_curtains', pos: [-1.93, 2.18, 9.8], yaw: FACE.N },
+      // along the wall with the closet, moved up so that its door is free
+      { id: 'old_chest_drawers', prop: 'blue_chest', pos: [-1.075, 0, 8.28], yaw: FACE.W, solid: [0.94, 0.44] },
+      { id: 'old_owl', prop: 'blue_chest_things', pos: [-1.075, 0.85, 8.28], yaw: FACE.W },
+      // what the window showed of the rest
+      { id: 'old_steel_bed', prop: 'blue_bed', pos: [-3.39, 0, 8.65], yaw: FACE.N, solid: [1.4, 2.02] },
+      { id: 'old_second_desk', prop: 'blue_corner_desk', pos: [-3.56, 0, 7.35], yaw: FACE.S, solid: [1.06, 0.48] },
+      { id: 'old_office_chair', prop: 'blue_office_chair', pos: [-2.7, 0, 7.38], yaw: FACE.W + 0.2, solid: [0.54, 0.54] },
+      { id: 'old_arm', prop: 'blue_wall_lamp', pos: [-3.27, 1.47, 7.1], yaw: FACE.S, opts: { on: false }, light: 'old_arm_lamp' },
+      { id: 'old_small_lamp', prop: 'ceiling_light', pos: [-2.3, 2.6, 8.3], yaw: 0, opts: { on: true }, light: 'old_small_ceiling' },
+      { id: 'old_small_switch', prop: 'light_switch', pos: [-2.2, 1.46, 7.102], yaw: FACE.S, opts: { on: true, round: true }, switches: ['old_small_lamp'] },
+    ],
+  },
+  old_closet: { // between the two bedrooms. What is in it is made up.
+    rig: { ambient: 0x746c60, fogColor: 0x241c18, fogNear: 2.5, fogFar: 7 }, eyeHeight: 1.55, tone: 'stairwell',
+    rooms: [{ id: 'old_closet', bounds: [-0.73, -0.05, 7.1, 9.8], height: 2.3, wall: 'wallpaper_old', floor: 'pine_floor', ceiling: 'pine_ceiling', step: 'lino' }],
+    arches: [], windows: [],
+    doors: [{ id: 'out', pos: [-0.73, 0, 9.14], yaw: FACE.E, style: 'closet', width: 0.75, out: 0.34, to: { space: 'old_small', door: 'closet' } }],
+    spawns: {},
+    lights: [{ id: 'old_closet_bulb', position: [-0.39, 1.9, 8.75], color: 0xffdca0, intensity: 1.0, radius: 3 }],
+    props: [
+      { id: 'old_closet_lamp', prop: 'cellar_bulb', pos: [-0.052, 1.9, 8.75], yaw: FACE.W, opts: { on: true }, light: 'old_closet_bulb' },
+      { id: 'old_closet_switch', prop: 'light_switch', pos: [-0.728, 1.15, 8.56], yaw: FACE.E, opts: { on: true }, switches: ['old_closet_lamp'] },
+      { id: 'old_closet_end', prop: 'blue_closet_end', pos: [-0.39, 0, 7.41], yaw: FACE.S, solid: [0.66, 0.62] },
+      { id: 'old_paper_rolls', prop: 'blue_paper_rolls', pos: [-0.16, 0, 9.69], yaw: FACE.N },
     ],
   },
   // The cellar, two and a half metres down, agreed with the owner room by room. The stair and the room under it come from scans; the rest is
@@ -445,6 +474,7 @@ export function doorSpawn(spaceId, doorId) {
   const d = LAYOUT[spaceId].doors.find((x) => x.id === doorId);
   if (!d) throw new Error(`No door ${spaceId}/${doorId}`);
   const [x, y, z] = d.pos, out = d.out ?? 0.75; // out: how far into the room, where there is less of it
+  if (d.stand) return { pos: [d.stand[0], y, d.stand[1]], yaw: Math.atan2(x - d.stand[0], z - d.stand[1]) }; // beside whatever stands right in front of the door, with your back to it
   return { pos: [x + Math.sin(d.yaw) * out, y + (d.drop ?? 0), z + Math.cos(d.yaw) * out], yaw: d.yaw + PI };
 }
 

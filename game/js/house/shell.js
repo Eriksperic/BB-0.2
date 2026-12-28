@@ -99,8 +99,8 @@ export function wallFrame(side, plane, y = 0) {
  * A dark box around the outside of a room, open toward its archways. Nobody should ever see it:
  * it is what shows through a one-pixel crack, in place of the bright haze of the background.
  */
-export function liner(b, { bounds, height }, open, color) {
-  const gap = 0.2, [x0, x1, z0, z1] = [open.includes('W') ? 0 : -gap, open.includes('E') ? 0 : gap, open.includes('N') ? 0 : -gap, open.includes('S') ? 0 : gap].map((g, i) => bounds[i] + g);
+export function liner(b, { bounds, height }, open, color, gap = 0.2) {
+  const [x0, x1, z0, z1] = [open.includes('W') ? 0 : -gap, open.includes('E') ? 0 : gap, open.includes('N') ? 0 : -gap, open.includes('S') ? 0 : gap].map((g, i) => bounds[i] + g);
   const y0 = -gap, y1 = height + gap, o = { w: 1, h: 1, tex: 'baseboard', color, uvRect: [0, 0.4, 1, 0.6] };
   const sides = {
     N: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], S: [[x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1]],

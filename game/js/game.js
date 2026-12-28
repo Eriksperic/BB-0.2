@@ -24,7 +24,8 @@ const MOODS = {
   old_living: { tint: 0xfff2e0, haze: 0.45, vignette: 0.35 },
   old_bath: { tint: 0xfcfcf0, haze: 0.4, vignette: 0.35 },
   old_bedroom: { tint: 0xffe8cc, haze: 0.45, vignette: 0.5 },
-  old_small: { tint: 0xe8ecff, haze: 0.5, vignette: 0.45 },
+  old_small: { tint: 0xf8f4f4, haze: 0.4, vignette: 0.45 },
+  old_closet: { tint: 0xfff0d8, haze: 0.35, vignette: 0.55 },
   old_cellar: { tint: 0xfff0d0, haze: 0.35, vignette: 0.55 },
   old_garage: { tint: 0xf8fafc, haze: 0.4, vignette: 0.45 },
   old_nook: { tint: 0xffecc8, haze: 0.35, vignette: 0.65 },
@@ -34,7 +35,7 @@ const MOODS = {
   old_storage_b: { tint: 0xf8ecd8, haze: 0.35, vignette: 0.55 },
 };
 
-const DOOR_LABELS = { white: 'the door', old: 'the door', pine: 'the front door', glass: 'the glass doors', cellar: 'the green door' };
+const DOOR_LABELS = { white: 'the door', old: 'the door', pine: 'the front door', glass: 'the glass doors', cellar: 'the green door', closet: 'the closet door' };
 const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 export class Game {

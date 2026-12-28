@@ -509,26 +509,6 @@ export function home_spots(rig, { on = false } = {}) {
   const g = b.done({ name: 'home_spots' }), l = new Shaper(rig); for (let i = 0; i < 4; i++) { const v = (i + 0.5) / 4, m = Shaper.matrix([0.06 * Math.sin(v * TAU), -0.055, (v - 0.5) * 0.8], [PI - 0.35, 0, i % 2 ? 0.5 : -0.5]); l.lathe([[0.031, 0.098], [0, 0.1]], { sides: 8, matrix: m, color: 0xfff4dc, emissive: 1 }); } const m = l.build().children[0]; g.add(m); return lit(g, [m], on);
 }
 
-// ---- the smaller bedroom --------------------------------------------------------------------------------------------
-
-/** Narrow bed, made, with too many squares on the blanket. */
-export function home_single_bed(rig) {
-  const b = new Shaper(rig), w = 0.9, L = 1.95, z = L / 2; for (const [s, h] of [[-1, 0.86], [1, 0.56]]) { box(b, w, h - 0.12, 0.035, 0, 0.12, s * (z - 0.02), 0xe0b078, { tex: PINE, faces: 'xXYzZ' }); for (const x of [-1, 1]) b.box({ size: [0.06, h + 0.05, 0.05], at: [x * (w / 2 - 0.03), 0, s * (z - 0.025)], tex: PINE, color: 0xf0c890 }); } box(b, w - 0.05, 0.16, L - 0.1, 0, 0.2, 0, 0xd0a068, { tex: PINE, faces: 'xX' }); b.box({ size: [w - 0.06, 0.14, L - 0.1], at: [0, 0.34, 0], taper: 0.98, tex: 'sheet', color: 0xe8e4dc });
-  b.surf(8, 6, (u, v) => { const x = (u - 0.5) * (w + 0.02), e = smooth(0, 1, Math.min(u, 1 - u) * 9); return [x, lerp(0.24, 0.5 + 0.008 * Math.sin(v * 21 + u * 5), e), lerp(z - 0.06, -0.42, v)]; }, { tex: 'fabric_blanket_b', w: 1, h: 1.4 }); cushion(b, 0, 0.56, -z + 0.3, 0.6, 0xf0ece4, [-1.35, 0, 0], { tex: 'pillow' }); return end(b, 'home_single_bed', 0.2);
-}
-/** Pine table by the window, with a lamp and somebody's unfinished drawing. */
-export function home_desk(rig, { on = true } = {}) {
-  const b = new Shaper(rig), w = 1.0, d = 0.55, y = 0.73; box(b, w, 0.03, d, 0, y - 0.03, 0, 0xf4cc98, { tex: 'pine_boards', faces: 'xXyYzZ' }); box(b, w - 0.12, 0.09, d - 0.12, 0, y - 0.12, 0, 0xd8a870, { tex: PINE, faces: 'xXzZ' }); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box({ size: [0.05, y - 0.03, 0.05], at: [s * (w / 2 - 0.05), 0, t * (d / 2 - 0.05)], tex: PINE, color: 0xe8bc84 });
-  b.box({ size: [0.3, 0.003, 0.21], at: [0.05, y, 0.1], rot: [0, 0.15, 0], faces: 'Y', color: 0xf0ece0 }); b.quad({ size: [0.12, 0.09], at: [0.05, y + 0.005, 0.1], rot: [-PI / 2, 0, 0.15], color: 0x9cb0c0 }); for (const [x, c] of [[0.24, 0xc83c2c], [0.27, 0x3c6cb0], [0.3, 0xd8b030]]) b.box({ size: [0.007, 0.007, 0.16], at: [x, y, 0.08], rot: [0, x * 4 - 1, 0], color: c }); b.cylinder({ r: 0.035, h: 0.1, sides: 7, at: [0.38, y, -0.12], color: 0x5c7c84 });
-  b.lathe([[0.065, 0], [0.06, 0.02], [0, 0.025]], { sides: 9, at: [-0.34, y, -0.1], color: 0x2c4468 }); b.tube([[-0.34, y + 0.02, -0.1], [-0.38, y + 0.24, -0.12], [-0.24, y + 0.38, -0.05]], 0.008, { sides: 4, color: 0x2c4468 }); b.lathe([[0.075, 0], [0.03, 0.09], [0, 0.1]], { sides: 9, at: [-0.21, y + 0.3, -0.03], color: 0x34507c, doubleSide: true });
-  const g = b.done({ ground: 0.15, name: 'home_desk' }), l = new Shaper(rig); l.lathe([[0, 0.012], [0.035, 0.02], [0, 0.05]], { sides: 7, at: [-0.21, y + 0.29, -0.03], color: 0xfff0c8, emissive: 1 }); const m = l.build().children[0]; g.add(m); return lit(g, [m], on);
-}
-export function home_bookcase(rig) {
-  const b = new Shaper(rig), w = 0.7, h = 1.3, d = 0.25; for (const s of [-1, 1]) b.box({ size: [0.022, h, d], at: [s * (w / 2 - 0.011), 0, 0], tex: PINE, color: 0xecc48c }); box(b, w - 0.04, h, 0.01, 0, 0, -d / 2 + 0.006, 0x9c7448, { faces: 'Z', tex: PINE }); for (const y of [0.05, 0.36, 0.67, 0.98, h - 0.02]) box(b, w - 0.044, 0.02, d - 0.01, 0, y, 0.002, 0xecc48c, { tex: PINE });
-  for (const y of [0.38, 0.69]) b.quad({ size: [0.6, 0.24], at: [0, y + 0.12, 0.05], tex: 'book_spines' }); for (let i = 0; i < 5; i++) b.box({ size: [0.09, 0.1 + rand(i) * 0.1, 0.1], at: [-0.24 + i * 0.12, 0.07, 0.02], color: [0xb8503c, 0x4c6c9c, 0xd8b04c, 0x5c8458, 0x9c8c78][i] }); // a wooden elephant, a globe
-  b.lathe([[0, -0.08], [0.057, -0.057], [0.08, 0], [0.057, 0.057], [0, 0.08]], { sides: 10, at: [-0.16, 1.11, 0], color: 0x3c6c94 }); b.box({ size: [0.1, 0.07, 0.06], at: [0.14, 1.04, 0], color: 0xb0885c }); for (const x of [0.11, 0.17]) b.box({ size: [0.025, 0.04, 0.05], at: [x, 1.0, 0], color: 0xa07848 }); b.tube([[0.19, 1.09, 0], [0.23, 1.07, 0], [0.235, 1.01, 0]], 0.012, { sides: 4, color: 0xb0885c }); return end(b, 'home_bookcase');
-}
-
 // ---- the cellar -----------------------------------------------------------------------------------------------------
 
 export function home_shoe_shelf(rig) {

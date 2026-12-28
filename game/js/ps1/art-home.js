@@ -63,12 +63,6 @@ export function wallpaper_leaf() { // big leaves drawn with one line, on stalks 
   for (const [x, y, s, a, f] of [[18, 40, 30, -0.3, 1], [44, 62, 28, 0.5, 0], [72, 38, 32, 0.15, 0], [100, 60, 30, -0.45, 1], [120, 30, 26, 0.4, 0], [24, 104, 32, 0.35, 0], [54, 122, 30, -0.35, 1], [84, 100, 30, 0.4, 0], [110, 124, 32, -0.1, 0]]) leaf(x, y, s, a, f);
   return p.out({ colors: 12, dither: 0.4 });
 }
-export function wallpaper_navy() {
-  const p = new Px(64, 64, 0x222a44, { wrap: true, ss: 2 }), C = 0x34405c, D = 0x4c5470;
-  for (const [x, y] of [[16, 16], [48, 48]]) { for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; p.ellipse(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 5, 2.6, C, 1, a); } p.ellipse(x, y, 2.4, 2.4, D); }
-  for (const [x, y] of [[48, 16], [16, 48]]) for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.78; p.limb(x, y, 0.8, x + Math.cos(a) * 9, y + Math.sin(a) * 9, 0.5, C).ellipse(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 2, 2, D, 0.7); }
-  return p.out({ colors: 8, dither: 0.3 });
-}
 export function cellar_floor() {
   const r = rng('cellarfloor'), p = new Px(64, 64, 0x9c9078, { wrap: true }), a = noise(r, 4), b = noise(r, 18);
   p.each((c, x, y) => { const v = a(x / 64, y / 64); add(c, v * 16 + b(x / 64, y / 64) * 8 + (r() - 0.5) * 6, 1, 0.92, 0.72); }); return p.out({ colors: 16, dither: 0.6 });
@@ -161,11 +155,6 @@ export function rug_vines() { // dark, with pale flowers on one long stalk
 }
 export function picture_collage() { // too many pictures, all cut out; no one in them is big enough to know
   const r = rng('collage'), p = new Px(64, 80, 0x5c4840); for (let i = 0; i < 150; i++) { const w = r.int(4, 10), h = r.int(4, 11); p.rect(r.int(-3, 60), r.int(-3, 76), w, h, r.pick([0xa87860, 0x3c4c78, 0xc8a890, 0x5c3430, 0x4c6c8c, 0xd8c8b8, 0x2c2c34, 0x8c5040, 0x6c7c5c, 0xb89c50]), 0.9); } const n = noise(r, 20, 26); p.each((c, x, y) => add(c, n(x / 64, y / 80) * 26)); return p.out({ colors: 24, dither: 0.4 });
-}
-export function curtain_fern() {
-  const p = new Px(64, 64, 0xe4e4e0, { wrap: true, ss: 2 }), C = [0x7c8ca4, 0xa4b0c0];
-  [[16, 60, 0.15], [44, 34, -0.2], [30, 24, 0.3], [58, 62, 0.05]].forEach(([x, y, a], i) => { for (let t = 0; t < 26; t += 2) { const X = x + Math.sin(a) * t, Y = y - Math.cos(a) * t, L = 7 * Math.sin(((t + 3) / 30) * Math.PI); for (const k of [-1, 1]) p.limb(X, Y, 0.8, X + k * L, Y - L * 0.5, 0.4, C[i % 2]); } });
-  return p.out({ colors: 10, dither: 0.4 });
 }
 export function blind_stars() { // it is always the middle of the night in here
   const r = rng('blindstars'), p = new Px(64, 64, 0x1c2c64, { wrap: true }), n = noise(r, 8); p.each((c, x, y) => add(c, n(x / 64, y / 64) * 5 + (y % 2 ? 2 : -2)));

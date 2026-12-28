@@ -29,7 +29,7 @@ test('props are inside a room and door/start spawns are standable', () => {
 test('solid props do not overlap doors', () => {
   for (const [sid, s] of Object.entries(LAYOUT)) for (const d of s.doors) for (const p of s.props) {
     const f = propFootprint(p); if (!f) continue;
-    const alongX = Math.abs(Math.sin(d.yaw)) < 0.5, h = DOOR.width / 2, [x, , z] = d.pos;
+    const alongX = Math.abs(Math.sin(d.yaw)) < 0.5, h = Math.min(d.width ?? DOOR.width, DOOR.width) / 2, [x, , z] = d.pos;
     const b = alongX ? [x - h, x + h, z - 0.3, z + 0.3] : [x - 0.3, x + 0.3, z - h, z + h];
     assert.ok(b[1] <= f[0] || b[0] >= f[1] || b[3] <= f[2] || b[2] >= f[3], `${sid}: ${p.id} blocks door ${d.id}`);
   }

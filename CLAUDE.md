@@ -13,6 +13,7 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - **The ground outside is real** (`house/terrain.js`): heights and trees from laser scanning, turned into the coordinates of `outside.js`. It is the one thing not shaped by hand (owner). Never add to it where it is from: no address, place name, coordinates or map. The credit in README.md must stay. Level ground is kept round the house; flat and growing things are laid on the land (`settle`), buildings stand upright on it (`standing`).
 - The front door, the porch door and the green double doors in the garage are locked. What they are for is undecided.
 - **The cellar is whole** (28 December 2026): garage, laundry room, boiler room, two storage rooms, a long passage and a room under the stair, in both modes. `docs/superpowers/specs/2026-12-28-cellar-design.md` says what is known and what is guessed. The owner means to send measurements, and photographs of the boiler room.
+- **The smaller bedroom is as it was some years ago** (28 December 2026): blue paper, a border from space, a table full of music things, and a closet you can step into (`old_closet`), in both modes. It was measured from one photograph and from what the window reflected. Real: the window wall, what stands on the table and the chest, the second desk, the bed. Guessed: the depth of the room (2.7 m) and everything in the closet. On purpose not like the photograph: the painting is an animal of our own, the chest stands 40 cm further from the window so that the closet door is free, and nothing has a brand.
 - `game/js/story/fragments.js` holds the journal, with the rules for writing more at the top.
 - The repository was renamed to `BB-0.2` (December 2026). The game is at https://eriksperic.github.io/BB-0.2/ and its title is still "The House". See "Renaming" below.
 - GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
@@ -83,8 +84,8 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 ## Where things are
 
 - `game/js/house/layout.js` is the source of truth for every position: metres, +X east, +Z south, +Y up. "North" is north on the plan, not on a compass.
-- The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`, and below ground also `old_garage`, `old_laundry`, `old_boiler`, `old_storage`, `old_storage_b` and `old_nook` (under the stair).
-- Its objects are in `game/js/props/old.js`, `home.js` and `cellar.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
+- The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small`, `old_closet` (off the smaller bedroom) and `old_cellar`, and below ground also `old_garage`, `old_laundry`, `old_boiler`, `old_storage`, `old_storage_b` and `old_nook` (under the stair).
+- Its objects are in `game/js/props/old.js`, `home.js`, `blue.js` (the smaller bedroom) and `cellar.js`, their surfaces in `game/js/ps1/art-old.js`, `art-home.js` and `art-blue.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
 - Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
 - **Adding things:** an item is an entry in `story/items.js` (words, picture, the prop that shows it) and an action `prop/part` made with `takeable()`. Something that happens by itself is an event in the list in `story/events.js`, with a file of its own like `wolf-at-window.js`. A creature is a prop in `props/creatures.js`, and knows nothing about when it is used. `game.js` should not need to change for any of them.
 - **The save has two kinds of memory** (`story/state.js`): `items` and `facts` are for good, and anything that may matter later belongs there; `switches` and `flags` are until you wake up again. New fields may be added, but never change `VERSION` or the names in `modes.js`.
@@ -93,6 +94,7 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 
 ## Easy to get wrong
 
+- A door can have a `hinge` and a `pull` (it opens towards you), and a `stand`: where you come out when something stands in front of it.
 - Vertex jitter moves every corner a little. Flat things lying on the floor need the rug treatment (a polygon offset) or the floor shows through them, and walls must run behind the trim by `TUCK` or gaps open. Look at new geometry with jitter at 4 as well.
 - The lamps of a room stop at its walls. What stands outside a window needs a light of its own, as the wolf has.
 - Seen from outside, the house is a separate model from the rooms. A changed window or door has to be changed in both.
@@ -103,5 +105,6 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 - The bathroom door has a round knob; it should be a brass lever. All the older doors share one handle.
 - The tall floor lamp in the dining room is made up: a thin black stem and a pale shade. The owner meant to send a picture of the real one, but it never arrived.
 - Nothing has been measured on the owner's phone. The living room, dining room and title screen draw the most, so ask about those if something stutters.
-- The smaller bedroom is invented, and its far end reaches further than the outside of the house does.
+- The smaller bedroom reaches half a metre further south than the larger one beside it. One of the two is wrong; the owner will adjust.
+- What the window in the smaller bedroom reflects is a painting of the opposite wall (`window_blue_room`), as strong as the ceiling lamp. Move furniture there, and it has to be painted again.
 - The dining room and the larger bedroom come from photos only, so sizes there are estimates. The owner plans to scan the whole house again, which will settle them.
