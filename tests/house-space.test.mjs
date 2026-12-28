@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { LAYOUT, doorSpawn, propFootprint } from '../game/js/house/layout.js';
+import { DOOR, LAYOUT, doorSpawn, propFootprint } from '../game/js/house/layout.js';
 import { buildSpace } from '../game/js/house/space.js';
 import { slide } from '../game/js/house/collide.js';
 
@@ -243,4 +243,12 @@ test('under the stair: every step is overhead where it is on the way down, and o
   const stair = spaces.old_cellar; // from below: the tread of the step that is there, less its thickness
   for (const [x, z] of [[0.5, 4.9], [0.75, 5.1], [1.2, 5.25], [1.6, 5.2], [1.6, 4.6]]) assert.ok(Math.abs(ceiling(x, z) - (stair.floorY(x, z) + 2.4545)) < 0.22, `${x},${z}: ${ceiling(x, z)}`);
   for (const p of flood(s, s.doors[0].spawn.pos)) assert.ok(ceiling(p.x, p.z) > 1.7, `head through the stair at ${p.x},${p.z}`);
+});
+
+test('the laundry door stands by the shelves, hinged on the right and opening into the garage', () => {
+  const garage = LAYOUT.old_garage.doors.find((d) => d.id === 'laundry'), back = LAYOUT.old_laundry.doors.find((d) => d.id === 'out');
+  assert.equal(garage.pos[0], back.pos[0], 'one doorway, seen from both sides');
+  assert.ok(garage.pos[0] < -3.2 && garage.pos[0] - DOOR.width / 2 - 0.08 > LAYOUT.old_garage.rooms[0].bounds[0], `near the west corner, not in it: ${garage.pos[0]}`);
+  assert.equal(garage.hinge, 'right'); assert.equal(garage.pull, true);
+  assert.ok(!back.hinge && !back.pull, 'from the laundry it is hinged on the left and pushed');
 });

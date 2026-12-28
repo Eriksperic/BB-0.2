@@ -96,7 +96,7 @@ export function buildSpace(id) {
 
   // Doors: the frames join their room's trim, the leaves are separate so they can be aimed at.
   const doors = layout.doors.map((def) => {
-    const object = doorLeaf(rig, def.style, { width: def.width });
+    const object = doorLeaf(rig, def.style, { width: def.width, hinge: def.hinge });
     object.name = `door_${def.id}`; object.userData.door = def.id;
     object.position.set(...def.pos); object.rotation.y = def.yaw;
     return { id: def.id, def, object, position: new THREE.Vector3(...def.pos), spawn: doorSpawn(id, def.id) };

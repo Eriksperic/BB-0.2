@@ -223,14 +223,14 @@ export class Game {
 
   async goThrough(spaceId, doorId) {
     if (this.mode !== 'play') return;
-    const { to, style, locked } = this.spaces[spaceId].doors.find((d) => d.id === doorId).def;
+    const { to, style, locked, hinge, pull } = this.spaces[spaceId].doors.find((d) => d.id === doorId).def;
     if (locked) { this.say(locked); return; }
     this.events.stop();
     this.mode = 'door';
     this.ui.setPrompt(null);
     this.audio.play('door_open', {});
     await this.ui.fade(1, 0.35, '#000');
-    this.transition.start(style);
+    this.transition.start(style, { hinge, pull });
     this.ps1.setMood({ tint: 0xffffff, haze: 0.4, vignette: 0.5 }, 0);
     this.ui.fade(0, 0.35, '#000');
     await new Promise((resolve) => { this._doorDark = resolve; });

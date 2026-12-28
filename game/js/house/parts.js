@@ -60,28 +60,28 @@ export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1, widt
 }
 
 /** The closed door in a wall: the thing you aim at. */
-export function doorLeaf(rig, style, { width = DOOR.width } = {}) {
+export function doorLeaf(rig, style, { width = DOOR.width, hinge = 'left' } = {}) {
   const b = new MeshBuilder(rig), y0 = -0.02, y1 = DOOR.height + 0.03;
   b.quad({ size: [width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
-  doorHandle(b, style, { width });
+  doorHandle(b, style, { width, side: hinge === 'right' ? -1 : 1 });
   return b.build();
 }
 
 /**
  * Free-standing door leaves with thickness, both faces and edges: one, or a pair. Each has its origin at its
- * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it away from +z.
+ * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it: away from +z, or towards it for a door that is pulled.
  */
-export function swingingDoor(rig, style) {
+export function swingingDoor(rig, style, { hinge = 'left', pull: pulled = false } = {}) {
   const pair = PAIR.has(style), w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
-  return (pair ? [1, -1] : [1]).map((hand) => { // 1: hinged on the left
+  return (pair ? [1, -1] : [hinge === 'right' ? -1 : 1]).map((hand) => { // 1: hinged on the left
     const b = new MeshBuilder(rig), matrix = MeshBuilder.matrix([(hand * w) / 2, 0, T]), back = MeshBuilder.matrix([(hand * w) / 2, 0, 0], [0, Math.PI, 0]);
     const uvRect = !pair ? [0, 0, 1, 1] : hand > 0 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1], seg = [pair ? 2 : 4, 8];
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix, uvRect });
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix: back, uvRect });
     b.box({ size: [w, h, T], at: [0, 0, -T / 2], faces: 'xXYy', seg: h / 8, tex: 'baseboard', matrix, uvRect: [0, 0.4, 0.05, 0.6] });
-    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0 }); doorHandle(b, style, { matrix: back, z: 0, side: -1 }); }
+    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0, side: hand }); doorHandle(b, style, { matrix: back, z: 0, side: -hand }); }
     const leaf = b.build();
-    leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = hand;
+    leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = pulled ? -hand : hand;
     return leaf;
   });
 }
