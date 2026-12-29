@@ -87,8 +87,11 @@ function sightlines(layout, groups) {
 export function buildSpace(id) {
   const layout = LAYOUT[id];
   if (!layout) throw new Error(`Unknown space: ${id}`);
-  const rig = new LightRig(layout.rig), color = TRIM[id];
+  const rig = new LightRig(layout.rig), color = TRIM[id], rigs = {}, outdoors = [];
   for (const l of layout.lights) rig.addLight(l);
+  for (const r of layout.rooms) rigs[r.id] = rig.room(); // the lights are the same, how dark it is is not
+  const within = ([x0, x1, z0, z1], p) => p[0] >= x0 - 0.01 && p[0] <= x1 + 0.01 && p[2] >= z0 - 0.01 && p[2] <= z1 + 0.01, rigAt = (p) => rigs[layout.rooms.find((r) => within(r.bounds, p))?.id] ?? rig;
+  const seenOutside = (material) => outdoors.push({ uniform: material.uniforms.uColor, base: material.uniforms.uColor.value.clone() });
   const group = new THREE.Group(); group.name = id;
   const floorY = layout.winder ? cellarFloor(layout.winder) : () => 0;
   const colliders = wallColliders(layout);
@@ -96,14 +99,14 @@ export function buildSpace(id) {
 
   // Doors: the frames join their room's trim, the leaves are separate so they can be aimed at.
   const doors = layout.doors.map((def) => {
-    const object = doorLeaf(rig, def.style, { width: def.width, hinge: def.hinge });
+    const object = doorLeaf(rigAt(def.pos), def.style, { width: def.width, hinge: def.hinge });
     object.name = `door_${def.id}`; object.userData.door = def.id;
     object.position.set(...def.pos); object.rotation.y = def.yaw;
     return { id: def.id, def, object, position: new THREE.Vector3(...def.pos), spawn: doorSpawn(id, def.id) };
   });
 
   for (const room of layout.rooms) {
-    const [x0, x1, z0, z1] = room.bounds, b = new MeshBuilder(rig), openings = [], inside = (p) => p[0] >= x0 - 0.01 && p[0] <= x1 + 0.01 && p[2] >= z0 - 0.01 && p[2] <= z1 + 0.01;
+    const b = new MeshBuilder(rigs[room.id]), openings = [], inside = (p) => within(room.bounds, p);
     const roomGroup = new THREE.Group(); roomGroup.name = room.id;
     for (const d of doors) {
       const { def } = d; if (!inside(def.pos)) continue;
@@ -124,10 +127,10 @@ export function buildSpace(id) {
     }
     for (const w of layout.windows) {
       if (w.room !== room.id) continue;
-      const matrix = MeshBuilder.matrix(w.pos, [0, w.yaw, 0]), pane = isOutdoors(w) ? null : windowPane(rig, w);
+      const matrix = MeshBuilder.matrix(w.pos, [0, w.yaw, 0]), pane = isOutdoors(w) ? null : windowPane(rigs[room.id], w);
       openings.push(windowOpening(w, sideOf(w.yaw)));
       windowFrame(b, matrix, w, { color });
-      if (pane) roomGroup.add(pane);
+      if (pane) { roomGroup.add(pane); seenOutside(pane.material); }
     }
     const closets = (layout.closets ?? []).filter((c) => inside(c.pos)); // built by their own props; all the wall has to do is leave room
     for (const c of closets) { const side = sideOf(c.yaw), u = side === 'N' || side === 'S' ? c.pos[0] : c.pos[2]; openings.push({ side, u0: u - c.width / 2, u1: u + c.width / 2, y0: c.from, y1: c.to }); }
@@ -141,12 +144,17 @@ export function buildSpace(id) {
 
   // Nothing painted on those panes: it is really out there. Shown while a room with such a window is.
   const lookouts = [...new Set(layout.windows.filter(isOutdoors).map((w) => w.room))], garden = lookouts.length ? gardenView(lookouts.includes('old_kitchen') ? 'kitchen' : 'living') : null;
-  if (garden) group.add(garden);
+  if (garden) { group.add(garden); for (const material of new Set(garden.children.map((m) => m.material))) seenOutside(material); outdoors.push({ uniform: garden.userData.haze, base: garden.userData.haze.value.clone() }); }
 
   const rooms = layout.rooms, bounds = rooms.map((r) => r.bounds), roomGroups = Object.fromEntries(rooms.map((r, i) => [r.id, group.children[i]])), look = sightlines(layout, roomGroups);
 
   return {
     id, layout, rig, group, colliders, doors, floorY,
+
+    /** Room id -> the rig for whatever stands in that room. */
+    rigs,
+    /** The colours of all that is seen through the windows: [{ uniform, base }]. */
+    outdoors,
 
     /** The room at a point. Inside an archway, the nearer of the two. Outside everything, null. */
     roomAt(x, z) {

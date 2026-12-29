@@ -243,9 +243,9 @@ export function gardenView(kind = 'kitchen') {
     sky.surf(16, 6, (u, v) => { const e = 1.5 * v ** 1.5, [x, z] = around(lerp(to, from, u), R * Math.cos(e)); return [x, R * Math.sin(e) - (v ? 1 : 5), z]; }, { w: 1, h: 1, ...GLOW, doubleSide: true, color: (u, v) => SKY(v, u) });
     for (let i = 0; i < 90; i++) { const a = lerp(from, to, rand(i)), e = 0.13 + 0.7 * rand(i + 300) ** 1.5, [x, z] = around(a, (R - 1) * Math.cos(e)), s = 0.12 + 0.12 * rand(i + 9) ** 4; sky.quad({ size: [s, s], at: [x, (R - 1) * Math.sin(e), z], rot: [0, a + PI, 0], ...GLOW, color: dim(0xe8ecff, 0.4 + 0.6 * rand(i + 40)) }); }
     const land = p.b.build(); moonlight(land, p.crowns, { moon: road ? [-0.25, 0.8, 0.4] : [-0.3, 0.8, -0.42], light: [0.6, 0.8, 1.15], night: [0.13, 0.175, 0.31] });
-    views[kind] = [...sky.build().children, ...land.children];
+    views[kind] = [...sky.build().children, ...land.children]; views[kind].haze = rig.uniforms.uFogColor;
   }
-  const g = new THREE.Group(); g.name = 'garden'; for (const m of views[kind]) { const c = new THREE.Mesh(m.geometry, m.material); c.userData.tex = m.userData.tex; g.add(c); }
+  const g = new THREE.Group(); g.name = 'garden'; g.userData.haze = views[kind].haze; for (const m of views[kind]) { const c = new THREE.Mesh(m.geometry, m.material); c.userData.tex = m.userData.tex; g.add(c); }
   g.position.set(INDOORS.x, INDOORS.y, INDOORS.z); g.rotation.y = PI / 2; still(g); return g; // +Z out there is +X in here
 }
 

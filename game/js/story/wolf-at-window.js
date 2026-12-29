@@ -79,8 +79,8 @@ export const wolfAtWindow = {
       thud: () => { wolf.set('pound', next % 4 === 1 ? -1 : 1); glass.strike(g.time); g.audio.play('glass_thud', { position: from(1.25) }); if (t < 0.5) g.input.rumble(1, 250); else g.input.rumble(0.6, 120); },
     };
     const light = () => {
-      const k = g.isOn('old_dining_lamp') ? 1 : g.isOn('old_floor_lamp') ? 0.45 : 0;
-      lamp.intensity = k; rig.uniforms.uAmbient.value.setHex(k ? 0x6c6458 : 0x4c5468); rig.update();
+      const k = g.isLit('old_dining_lamp') ? 1 : g.isLit('old_floor_lamp') ? 0.45 : 0;
+      lamp.intensity = k; rig.uniforms.uAmbient.value.setHex(k ? 0x6c6458 : 0x404a60); rig.update();
     };
     wolf.reset(); place.x = POST + home * HALF; wolf.set('up', true); light();
     return {

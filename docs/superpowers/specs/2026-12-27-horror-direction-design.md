@@ -104,7 +104,7 @@ Removed on 27 December 2026, with the owner's yes. The last version with it is c
 
 | Piece | What it needs |
 | --- | --- |
-| Darkness | Rooms are fully readable with every lamp off. They need a darker night, and the living room already uses all 8 of its lights. |
+| Darkness | **Built** on 29 December 2026, with the fuses: `2026-12-29-darkness-and-fuses-design.md`. |
 | A key puzzle | Doors that can be unlocked. The front door and the cellar door lead nowhere yet, so there has to be something behind them. |
 | Being hurt | Slower steps, heavier breathing, darker edges, on a layer of its own so that changing rooms does not reset it. **First something has to be able to hurt you.** The window does not break, so the wolf cannot. |
 | More wolves | Eyes at the tree line, the kitchen and living room windows. |

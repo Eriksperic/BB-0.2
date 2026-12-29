@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { LAYOUT, SEAT } from './house/layout.js';
 import { buildOutside } from './house/outside.js';
 import { buildSpace } from './house/space.js';
+import { Darkness } from './house/darkness.js';
+import { FUSES, fuseKey, needsFuse, powered, hushed } from './house/fuses.js';
 import { DoorTransition } from './house/transition.js';
 import { Player } from './player.js';
 import { buildProp } from './props/index.js';
+import { plug, shining } from './props/shapes.js';
 import { houseEmitters } from './audio/placement.js';
 import { DustMotes } from './ps1/motes.js';
 import { globals } from './ps1/material.js';
@@ -16,7 +19,7 @@ import { ITEMS } from './story/items.js';
 import { offered } from './story/modes.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
-import { pickTarget, blocked, nearestOnPath } from './story/pick.js';
+import { pickTarget, blocked, nearestOnPath, nearestOfTwo } from './story/pick.js';
 
 const MOODS = {
   outside: { tint: 0xf0f4ff, haze: 0.45, vignette: 0.4 },
@@ -47,10 +50,11 @@ export class Game {
     this.player = new Player(this.camera);
     this.player.onStep = (surface) => this.audio.play(`step_${surface}`, { volume: 0.7 });
     this.transition = new DoorTransition();
-    this.spaces = {}; this.props = new Map(); this.switchState = new Map(); this.openState = new Map(); this.lights = new Map(); this.emitters = new Map();
+    this.spaces = {}; this.props = new Map(); this.switchState = new Map(); this.unswitched = new Set(); this.shining = new Map(); this.openState = new Map(); this.lights = new Map(); this.emitters = new Map();
     this.time = 0; this.timers = []; this.tweens = []; this.target = null;
     this._dir = new THREE.Vector3();
     for (const id in LAYOUT) this._build(id);
+    this.darkness = new Darkness(this.spaces); this._levelOf = (id) => this.lights.get(id).level;
     this.outside = buildOutside();
     for (const e of houseEmitters()) this.emitters.set(e.id.split('/')[1], audio.addEmitter(e));
     this.events = new Events(offered(EVENTS, play), this); // last: they build things into a finished house
@@ -63,18 +67,18 @@ export class Game {
     this.spaces[id] = space;
     space.targets = targets; space.animated = []; space.extras = [];
     for (const p of LAYOUT[id].props) {
-      const object = buildProp(p.prop, space.rig, p.opts);
+      const room = this._roomOf(id, p.pos), object = buildProp(p.prop, space.rigs[room] ?? space.rig, p.opts);
       object.position.set(...p.pos); object.rotation.y = p.yaw;
-      (space.roomGroups[this._roomOf(id, p.pos)] ?? space.group).add(object); // hidden along with its room
+      (space.roomGroups[room] ?? space.group).add(object); // hidden along with its room
       object.updateMatrixWorld(true);
       const k = p.id;
-      this.props.set(k, object);
-      this.switchState.set(k, p.opts?.on ?? false);
+      this.props.set(k, object); if (needsFuse(k)) this.shining.set(k, shining(object));
+      this.switchState.set(k, p.opts?.on ?? false); if (p.opts?.on === undefined) this.unswitched.add(k);
       if (object.userData.update) space.animated.push(object);
       if (p.light) { const light = space.rig.light(p.light); this.lights.set(k, { light, base: light.intensity, level: 1 }); }
       const action = PROP_ACTIONS[p.id];
       if (action) {
-        const t = this._target(k, object, action), b = LAYOUT[id].rooms.find((r) => r.id === this._roomOf(id, p.pos))?.bounds;
+        const t = this._target(k, object, action), b = LAYOUT[id].rooms.find((r) => r.id === room)?.bounds;
         if (b) { t.center.x = THREE.MathUtils.clamp(t.center.x, b[0], b[1]); t.center.z = THREE.MathUtils.clamp(t.center.z, b[2], b[3]); } // what stands in a recess is reached through the wall's face
         targets.push(t);
       }
@@ -94,7 +98,7 @@ export class Game {
     for (const w of LAYOUT[id].windows) {
       if (w.view === 'frosted' || w.door) continue;
       const [x, , z] = w.pos, nx = Math.sin(w.yaw), nz = Math.cos(w.yaw), r = 1.1;
-      const motes = new DustMotes({ rig: space.rig, bounds: { min: [x + nx * r - r, 0.4, z + nz * r - r], max: [x + nx * r + r, 2.2, z + nz * r + r] }, count: 26 });
+      const motes = new DustMotes({ rig: space.rigs[w.room], bounds: { min: [x + nx * r - r, 0.4, z + nz * r - r], max: [x + nx * r + r, 2.2, z + nz * r + r] }, count: 26 });
       space.group.add(motes.object); space.extras.push(motes);
     }
     // Walls only (not furniture) stop the player from reaching things in the next room.
@@ -131,6 +135,8 @@ export class Game {
 
   prop(id) { return this.props.get(id); }
   isOn(id) { return this.switchState.get(id) ?? false; }
+  /** Its switch is on, or it has none, and its fuse is in. */
+  isLit(id) { return (this.unswitched.has(id) || this.isOn(id)) && powered(id, this.state.switches); }
   isOpen(id) { return this.openState.get(id) ?? false; }
   worldPos(id) { const [prop, part] = id.split('/'), p = this.prop(prop), v = part ? p.userData.parts[part].getWorldPosition(new THREE.Vector3()) : p.position; return [v.x, v.y, v.z]; }
   flag(name) { this.state.flags[name] = true; this.state.save(); }
@@ -168,10 +174,26 @@ export class Game {
 
   setOn(id, on, { remember = true } = {}) {
     this.switchState.set(id, on);
-    this.props.get(id)?.userData.set?.('on', on);
-    this.emitters.get(id)?.setOn(on);
     if (remember) this.state.setSwitch(id, on);
+    this._power(id);
     this._syncSwitchPlates();
+  }
+
+  /** Let a prop show, and sound, whether it is on and has power. */
+  _power(id) {
+    const lit = this.isLit(id), { switches } = this.state;
+    this.props.get(id)?.userData.set('on', lit);
+    if (this.shining.has(id)) plug(this.shining.get(id), powered(id, switches));
+    this.emitters.get(id)?.setOn(lit && !hushed(id, switches));
+  }
+
+  /** Screw a fuse in or out. What it feeds dies at the first turn, and comes back with the last. */
+  async setFuse(i, fitted) {
+    const key = fuseKey(i), { feeds, hushes = [] } = FUSES[i];
+    this.setOpen(key, !fitted, 0.9);
+    if (fitted) { const turn = this._openTurn; await this.wait(0.8); if (this._openBy[key] !== turn) return; } // taken out again meanwhile
+    this.state.setSwitch(key, fitted);
+    for (const id of [...feeds, ...hushes]) this._power(id);
   }
 
   /** A wall switch drives every prop it is wired to, following the first one. */
@@ -194,6 +216,8 @@ export class Game {
     this.tween(seconds, (t) => { if (this._openBy[id] !== turn) return; const v = from + (to - from) * smooth(t); this._openLevel[id] = v; this.props.get(prop).userData.set(part, v); });
   }
 
+  _openAtOnce(id) { const [prop, part] = id.split('/'); this.openState.set(id, true); (this._openLevel ??= {})[id] = 1; (this._openBy ??= {})[id] = 0; this.props.get(prop).userData.set(part, 1); }
+
   /** Every drawer that was left open is shut again, at once. */
   _shutParts() {
     for (const id of this.openState.keys()) {
@@ -212,7 +236,6 @@ export class Game {
     this.spaceId = id;
     const s = this.space;
     this.scene.add(s.group);
-    this.scene.background = s.rig.uniforms.uFogColor.value;
     this.target = null;
     this.player.eyeHeight = LAYOUT[id].eyeHeight;
     this.player.teleport(spawn);
@@ -253,6 +276,8 @@ export class Game {
     }
     for (const [id, { place }] of Object.entries(ITEMS)) this.props.get(place.prop).userData.set(place.state, this.lies(id));
     this._shutParts();
+    FUSES.forEach((f, i) => { const key = fuseKey(i); if (this.state.switches[key] === false) this._openAtOnce(key); for (const id of [...f.feeds, ...(f.hushes ?? [])]) this._power(id); });
+    this.darkness.reset();
   }
 
   /** On the way back to the title: the picture fades, and nothing in the house can be started or finished any more. */
@@ -359,7 +384,7 @@ export class Game {
       if (t.action.when && !(t.enabled = t.action.when(this))) continue;
       if (!t.dynamic) continue;
       t.box.setFromObject(t.object);
-      if (t.home) { t.box.union(t.shut); nearestOnPath(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one
+      if (t.home) { t.box.union(t.shut); (t.action.both ? nearestOfTwo : nearestOnPath)(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one
       else t.box.getCenter(t.center);
     }
     let t = pickTarget(o, this._dir, this.space.targets);
@@ -402,10 +427,13 @@ export class Game {
     for (const o of s.animated) o.userData.update(dt, t);
     for (const m of s.extras) m.update(dt, t);
     for (const [k, l] of this.lights) {
-      const goal = this.switchState.get(k) ? 1 : 0;
-      l.level += (goal - l.level) * Math.min(1, dt * 9);
+      const goal = this.isLit(k) ? 1 : 0;
+      l.level += (goal - l.level) * Math.min(1, dt * 9); if (Math.abs(goal - l.level) < 0.002) l.level = goal;
       l.light.intensity = l.base * l.level;
     }
+    const p = this.camera.position, here = s.roomAt(p.x, p.z)?.id ?? null;
+    this.darkness.update(this.mode === 'title' ? 0 : dt, this.spaceId, here, this._levelOf);
+    this.scene.background = (s.rigs[here] ?? s.rig).uniforms.uFogColor.value;
     s.rig.update();
     if (this.target?.object) this._glow(this.target.object, 0.14 + 0.1 * Math.sin(t * 4));
   }

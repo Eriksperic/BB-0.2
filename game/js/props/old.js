@@ -69,7 +69,7 @@ export function old_range(rig) {
   front(b, -0.58, -0.11, u0 + 0.05, u1 - 0.02, uz, 'r', true); front(b, -0.09, 0.38, u0 + 0.05, u1 - 0.02, uz, 'l', true); front(b, 1.12, 1.54, u0 + 0.03, 2.11, uz, 'l', true);
   for (const [x0, x1] of [[L, -0.98], [-0.42, 0.41], [1.09, R]]) b.surf(Math.round((x1 - x0) * 14), 1, (u, v) => [lerp(x0, x1, u), lerp(u0 - 0.05 - 0.006 * Math.cos(u * (x1 - x0) * 44), u0 + 0.004, v), uz + 0.012], { color: 0xd8a848, w: x1 - x0, h: 0.05 }); // a wavy edge
   b.box({ size: [0.56, 0.055, 0.03], at: [-0.7, u0 - 0.05, uz - 0.004], faces: 'xXyYZ', color: 0xece6d8 }); b.cylinder({ r: 0.018, h: 0.004, sides: 8, at: [-0.6, u0 - 0.022, uz + 0.012], rot: [PI / 2, 0, 0], color: 0xc4bcac }); b.box({ size: [0.022, 0.03, 0.008], at: [-0.5, u0 - 0.037, uz + 0.014], color: 0xd8b0a0 });
-  b.box({ size: [0.5, 0.012, 0.05], at: [-0.7, u0 - 0.03, -0.06], faces: 'xXyZ', color: 0xfff4dc, emissive: 0.8 }); // the strip light over the sink
+  b.box({ size: [0.5, 0.012, 0.05], at: [-0.7, u0 - 0.03, -0.06], faces: 'xXyZ', color: 0xfff4dc, emissive: 1 }); // the strip light over the sink
   b.cylinder({ r: 0.028, h: 0.24, sides: 7, at: [0.19, u0 - 0.045, -0.02], rot: [0, 0, PI / 2], color: 0xece6da }); // paper
   // spices, in a pine box with real shelves in front of the painted jars
   b.quad({ size: [0.66, 0.63], at: [0.75, 1.815, -0.13], tex: 'spice_rack' });
@@ -80,7 +80,7 @@ export function old_range(rig) {
   // hood
   b.box({ size: [0.67, 0.075, 0.46], at: [0.75, 1.42, -0.07], faces: 'xXYyZ', color: 0xccc6b8 }); b.quad({ size: [0.67, 0.012], at: [0.75, 1.426, 0.166], color: 0x2c2826 }); b.quad({ size: [0.03, 0.02], at: [0.62, 1.458, 0.166], color: 0x34302c });
   for (const [x, c] of [[0.5, 0xe0dcd0], [0.99, 0x141212]]) b.cylinder({ r: 0.02, h: 0.012, sides: 8, at: [x, 1.458, 0.161], rot: [PI / 2, 0, 0], color: c });
-  b.quad({ size: [0.3, 0.12], at: [0.75, 1.4185, -0.05], rot: [PI / 2, 0, 0], color: 0xfff0c8, emissive: 0.9 });
+  b.quad({ size: [0.3, 0.12], at: [0.75, 1.4185, -0.05], rot: [PI / 2, 0, 0], color: 0xfff0c8, emissive: 1 });
 
   // washing-up on the left, bottles in the middle, coffee on the right
   b.box({ size: [0.42, 0.012, 0.3], at: [-1.28, y, -0.08], color: 0x9ca09c }); for (const z of [-0.2, 0.05]) b.tube([[-1.48, y + 0.1, z], [-1.08, y + 0.1, z]], 0.006, { sides: 3, color: 0xc4c8c4 });
@@ -105,7 +105,7 @@ export function old_cupboard(rig) {
   b.box({ size: [w - 0.02, 0.08, 0.5], at: [0, 0, -0.03], faces: 'xXZ', color: 0x4c2c18 }); carcass(b, -w / 2, w / 2, 0.08, 0.84, -0.3, 0.262);
   front(b, -0.325, -0.01, 0.68, 0.82, 0.262, 'm'); front(b, 0.01, 0.325, 0.68, 0.82, 0.262, 'm'); front(b, -0.325, -0.01, 0.11, 0.66, 0.262, 'r'); front(b, 0.01, 0.325, 0.11, 0.66, 0.262, 'l');
   b.box({ size: [w, 0.04, 0.6], at: [0, y - 0.04, 0], color: 0xd4ccbc, seg: 0.2, shade: (p) => 0.92 + 0.1 * Math.sin(p.x * 23 + p.z * 17), faces: 'xXYyZ' }); b.box({ size: [0.2, 0.02, 0.05], at: [0.16, y - 0.062, 0.285], tex: PINE, color: 0xb09070 });
-  b.box({ size: [0.44, 0.24, 0.33], at: [-0.1, y + 0.01, -0.08], color: 0x2a2826 }); b.quad({ size: [0.29, 0.17], at: [-0.15, y + 0.13, 0.093], color: 0x121012 }); b.quad({ size: [0.1, 0.2], at: [0.065, y + 0.13, 0.093], color: 0x6c6862 }); b.quad({ size: [0.075, 0.03], at: [0.065, y + 0.2, 0.099], color: 0x4cc07c, emissive: 0.7 });
+  b.box({ size: [0.44, 0.24, 0.33], at: [-0.1, y + 0.01, -0.08], color: 0x2a2826 }); b.quad({ size: [0.29, 0.17], at: [-0.15, y + 0.13, 0.093], color: 0x121012 }); b.quad({ size: [0.1, 0.2], at: [0.065, y + 0.13, 0.093], color: 0x6c6862 }); b.quad({ size: [0.075, 0.03], at: [0.065, y + 0.2, 0.099], color: 0x4cc07c, emissive: 1 });
   for (let i = 0; i < 4; i++) b.box({ size: [0.2 - i * 0.01, 0.014, 0.26], at: [-0.08 + rand(i) * 0.02, y + 0.25 + i * 0.014, -0.08], rot: [0, rand(i + 4) * 0.2, 0], color: [0xd8d0c0, 0x8c9ca8, 0xe0d8c8, 0xb8685c][i] });
   b.box({ size: [0.12, 0.2, 0.16], at: [0.19, y, 0.0], color: 0xece8dc }); for (const yy of [0.09, 0.13]) b.box({ size: [0.03, 0.014, 0.006], at: [0.19, y + yy, 0.082], color: 0xb0a898 }); b.cylinder({ r: 0.014, h: 0.01, sides: 7, at: [0.19, y + 0.05, 0.081], rot: [PI / 2, 0, 0], color: 0xc87020 }); // toaster, on end
   for (const [x, h, c] of [[0.285, 0.28, 0x7c4420], [0.315, 0.33, 0x9c6430]]) b.box({ size: [0.02, h, 0.2], at: [x, y, -0.1], rot: [0, 0, 0.05], color: c });

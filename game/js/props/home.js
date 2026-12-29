@@ -1,6 +1,6 @@
 // The rest of the other house, piece by piece: what stood in the hall, the bathroom, the living room, the bedrooms and the cellar.
 // Everything is built facing +Z with its back at -Z, like every other prop. Every export here is a prop.
-import { Shaper, finish, dim, lerp, smooth, rand, PI, TAU } from './shapes.js';
+import { Shaper, clamp, finish, dim, lerp, smooth, rand, PI, TAU } from './shapes.js';
 import { lamp } from './fixtures.js';
 import { old_radiator } from './old.js';
 
@@ -516,10 +516,37 @@ export function home_shoe_shelf(rig) {
 export function home_crates(rig) {
   const b = new Shaper(rig), B = 0x3468a0; for (const [x, y, t] of [[0, 0, 0], [0.03, 0.31, 0.12]]) { b.box({ size: [0.56, 0.3, 0.38], at: [x, y, 0], rot: [0, t, 0], faces: 'xXzZ', color: B, shade: (p) => 0.85 + 0.2 * Math.sin(p.y * 40) }); b.box({ size: [0.5, 0.28, 0.33], at: [x, y + 0.01, 0], rot: [0, t, 0], faces: 'Y', color: 0x1c1814 }); for (const k of [0.07, 0.17]) b.quad({ size: [0.5, 0.025], at: [x + Math.sin(t) * 0.196, y + k, Math.cos(t) * 0.196], rot: [0, t, 0], color: 0x1c3450 }); } for (let i = 0; i < 4; i++) b.box({ size: [0.05, 0.03, 0.34], at: [-0.12 + i * 0.09, 0.59, 0.02], rot: [0.06, 0.2 * i, 0], color: 0x9c6c40 }); return end(b, 'home_crates', 0.1);
 }
-/** A grey box, a red button and a green one, and all the cables of the house. */
+const FUSE = { across: 9, down: 3, dx: 0.078, dy: 0.128, x: -0.522, y: 0.345, z: 0.1, ledge: [-0.065, 0.03, 0.046] }; // the first of them, its neighbours, and the ledge: its top, its first row, the next
+/**
+ * The fuse box: 27 porcelain fuses in three rows, with something written by each, and a ledge under it to stand them on. Below,
+ * a clock that decides when things are warm, a red button and a green one, and all the cables of the house.
+ * Parts and states fuse_0..fuse_26, row by row: 0 screwed in, 1 standing on the ledge.
+ */
 export function home_meter(rig) {
-  const b = new Shaper(rig), G = 0xc8c0ac; box(b, 0.4, 0.26, 0.09, -0.32, 0.22, 0.045, 0xb0a890); for (let i = 0; i < 10; i++) b.cylinder({ r: 0.018, h: 0.03, sides: 7, at: [-0.47 + (i % 5) * 0.075, 0.41 - ((i / 5) | 0) * 0.07, 0.088], rot: OUT, color: 0xe8e4d8 }); b.quad({ size: [0.1, 0.05], at: [-0.32, 0.27, 0.092], color: 0x2c3030 });
-  box(b, 0.2, 0.28, 0.1, 0.2, -0.16, 0.05, G); for (const [y, c] of [[0.05, 0xc82820], [-0.02, 0x2c8c4c]]) b.cylinder({ r: 0.018, h: 0.018, sides: 8, at: [0.14, y, 0.1], rot: OUT, color: c }); box(b, 0.16, 0.24, 0.12, 0.36, 0.22, 0.06, 0x5c5c58); for (let i = 0; i < 4; i++) b.tube([[-0.12 + i * 0.012, 0.3 + i * 0.012, 0.012], [0.12 + i * 0.03, 0.2 + i * 0.012, 0.012], [0.14 + i * 0.03, 0.12, 0.012]], 0.006, { sides: 3, color: 0xdcd4c0 }); for (let i = 0; i < 2; i++) b.tube([[0.34 + i * 0.02, 0.22, 0.012], [0.34 + i * 0.02, -0.7, 0.012]], 0.007, { sides: 3, color: 0xb8b09c }); box(b, 0.03, 0.2, 0.03, 0.22, -0.5, 0.015, 0x1c1c1c); box(b, 0.022, 0.05, 0.022, 0.22, -0.55, 0.015, 0xd85c1c); return end(b, 'home_meter', 0);
+  const b = new Shaper(rig), F = FUSE, W = 0.76, X = -0.21, G = 0xa89c80, at = (i) => [F.x + (i % F.across) * F.dx, F.y - ((i / F.across) | 0) * F.dy], N = F.across * F.down;
+  box(b, W, 0.44, 0.1, X, 0, 0.05, G); box(b, W + 0.02, 0.018, 0.15, X, F.ledge[0] - 0.018, 0.075, 0x9c7850, { tex: PINE });
+  for (let i = 0; i < N; i++) {
+    const [x, y] = at(i); b.poly(Array.from({ length: 9 }, (_, k) => [x + 0.031 * Math.cos((k / 9) * TAU), y + 0.031 * Math.sin((k / 9) * TAU), F.z + 0.003]), { color: 0xd8ccb0 }); b.quad({ size: [0.03, 0.03], at: [x, y, F.z + 0.007], color: 0x1c1610 }); b.quad({ size: [0.01, 0.01], at: [x, y, F.z + 0.008], color: 0xb08840 });
+    if (i !== 18) for (let k = 0, n = 4 + (i % 3), worn = i === 5 ? 0x988c74 : 0x2c2824; k < n; k++) b.quad({ size: [0.004, 0.007 + 0.007 * rand(i * 7 + k)], at: [x - 0.022 + (k * 0.046) / (n - 1), y - 0.044 + 0.002 * rand(i + k), F.z + 0.001], rot: [0, 0, 0.9 * (rand(i * 3 + k) - 0.5)], color: worn }); // somebody's writing
+  }
+  b.quad({ size: [0.05, 0.004], at: [at(26)[0], at(26)[1] - 0.043, F.z + 0.0015], rot: [0, 0, 0.12], color: 0x2c2824 }); // crossed out
+  for (let i = 0; i < 4; i++) b.tube([[-0.56 + i * 0.012, 0.47 + i * 0.013, 0.012], [0.12 + i * 0.03, 0.47 + i * 0.013, 0.012], [0.32 + i * 0.012, 0.44, 0.012]], 0.006, { sides: 3, color: 0xdcd4c0 });
+  box(b, 0.16, 0.24, 0.12, 0.36, 0.2, 0.06, 0x5c5c58); for (let i = 0; i < 2; i++) b.tube([[0.34 + i * 0.02, 0.2, 0.012], [0.34 + i * 0.02, -0.75, 0.012]], 0.007, { sides: 3, color: 0xb8b09c });
+  box(b, 0.3, 0.2, 0.09, -0.4, -0.36, 0.045, 0xc8bc9c); for (const x of [-0.47, -0.33]) { b.cylinder({ r: 0.056, h: 0.006, sides: 12, at: [x, -0.26, 0.09], rot: OUT, color: 0x24262a }); b.quad({ size: [0.005, 0.044], at: [x, -0.24, 0.098], rot: [0, 0, 0], color: 0xe0dccc }); }
+  box(b, 0.2, 0.28, 0.1, 0.06, -0.42, 0.05, 0xc8c0ac); for (const [y, c] of [[-0.21, 0xc82820], [-0.28, 0x2c8c4c]]) b.cylinder({ r: 0.018, h: 0.018, sides: 8, at: [0.0, y, 0.1], rot: OUT, color: c });
+  const g = b.done({ name: 'home_meter' }), parts = {}, states = {};
+  for (let i = 0; i < N; i++) {
+    const f = new Shaper(rig), [x, y] = at(i), new_ = i === 10, C = new_ ? 0xc4c4c0 : [0xe8e0cc, 0xdcd2bc, 0xe4dccc][i % 3], L = new_ ? 0.052 : 0.036; // one of them is newer than the house
+    f.lathe([[0.021, 0], [0.0225, L], [0.019, L + 0.006], [0, L + 0.0061, new_ ? C : 0x8c8068]], { sides: 8, rot: OUT, color: C });
+    f.quad({ size: [0.0075, 0.0075], at: [0, new_ ? 0 : -0.002, L + 0.0075], color: new_ ? 0x18181a : 0xb04c30 }); if (new_) f.quad({ size: [0.007, 0.016], at: [-0.012, 0.004, L + 0.0075], color: 0xc83020 });
+    const m = f.done({ name: `fuse_${i}` }), stand = [x, F.ledge[0], F.ledge[1] + ((i / F.across) | 0) * F.ledge[2]]; g.add(m); parts[`fuse_${i}`] = m;
+    states[`fuse_${i}`] = (v) => { // out along its thread, then over to the ledge, where it stands up
+      const k = clamp(v), out = smooth(0, 0.55, k), over = smooth(0.5, 1, k), clear = F.z + 0.055 * out;
+      m.position.set(x, lerp(y, stand[1], over) + 0.05 * Math.sin(PI * over), lerp(clear, stand[2], over) + 0.05 * Math.sin(PI * over)); m.rotation.set(-PI / 2 * over, 0, out * 5);
+    };
+    states[`fuse_${i}`](0);
+  }
+  return finish(g, { states, parts });
 }
 /** A round lamp like a moon that somebody hung on the wall. */
 export function home_moon(rig, { on = true } = {}) { const b = new Shaper(rig); b.lathe([[0.17, 0], [0.17, 0.03]], { sides: 16, rot: OUT, color: 0xc8c0b0 }); const g = b.done({ name: 'home_moon' }), l = new Shaper(rig); l.lathe([[0.165, 0.03, 0xffe4b0], [0.13, 0.075, 0xfff4d8], [0, 0.1, 0xfffaf0]], { sides: 16, rot: OUT, emissive: 1 }); const m = l.build().children[0]; g.add(m); return lit(g, [m], on); }

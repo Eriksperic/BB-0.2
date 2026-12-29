@@ -223,6 +223,39 @@ const scenarios = {
     await page.door('old_cellar/storage', 'old_storage'); await page.shot('storage'); await page.door('old_storage/out', 'old_cellar'); await page.door('old_cellar/storage_b', 'old_storage_b'); await page.shot('storage_b'); await page.door('old_storage_b/out', 'old_cellar');
     noErrors(page); await page.context().close();
   },
+  /** The fuse box: every fuse can be aimed at, out and in, and the house does as it should. In the mode everybody sees. */
+  async fuses() {
+    const page = await open(); await page.start();
+    const out = (i) => page.evaluate((i) => game.state.switches[`old_meter/fuse_${i}`] === false, i), lit = (id) => page.evaluate((id) => game.isLit(id), id);
+    const box = () => page.evaluate(() => { game.enter('old_cellar', game.spaces.old_cellar.doors[0].spawn); game.player.teleport({ pos: [-0.1, -2.4545, 3.1], yaw: 0 }); });
+    /** Look straight at a point from where you stand, as a thumb would, and say what is offered. */
+    const aim = (i, ledge = false) => page.evaluate(([i, ledge]) => { const g = game, t = g.space.targets.find((x) => x.id === `old_meter/fuse_${i}`), p = ledge ? t.object.getWorldPosition(t.now.clone()) : t.home, o = g.camera.position, dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z;
+      g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz)); g.player.update(0, { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }, g.space); g.camera.updateMatrixWorld(true); g._pick(); return g.target?.id === t.id ? `${g._verb} ${g._label}` : `${g.target?.id} instead of ${t.id}`; }, [i, ledge]);
+    const press = async (i, ledge) => { const said = await aim(i, ledge); await page.tap('KeyE'); await page.sleep(1500); return said; };
+    await box(); await page.sleep(300); await page.shot('fuses');
+    const missed = []; for (let i = 0; i < 27; i++) { const s = await aim(i); if (!s.startsWith('Unscrew the fuse (')) missed.push(s); }
+    check(missed.length === 0, `each of them can be aimed at ${missed.join('; ')}`);
+    await press(9); check(await out(9) && !await lit('old_bulb') && !await lit('old_dining_lamp') && await lit('old_living_lamp'), 'the kitchen and the dining room are dead, the living room is not');
+    await press(6); check(!await lit('old_moon_lamp'), 'and so is the light you stand in'); await page.sleep(6000); await page.shot('fuses_dark');
+    check((await aim(9)).startsWith('Screw in') && (await aim(9, true)).startsWith('Screw in'), 'it can be put back from its hole and from the ledge');
+    // upstairs
+    await page.evaluate(() => game.enter('old', game.spaces.old.doors.find((d) => d.id === 'north').spawn)); await page.sleep(500); const hum = () => page.evaluate(() => game.shining.get('old_fridge').some((m) => m.material.uniforms.uEmissive.value > 0));
+    check(!await hum(), 'the fridge is dead'); await page.shot('kitchen_dead'); await page.use('old_switch'); await page.sleep(500); check(await page.evaluate(() => !game.isOn('old_bulb') && !game.isLit('old_bulb')), 'the switch only clicks'); await page.use('old_switch'); await page.sleep(300);
+    // the tab is closed, and opened again
+    await page.evaluate(() => { game.leave(); game.showTitle(); }); await page.evaluate(() => game.state.load() && game.begin('continue', 'old_cellar')); await page.sleep(1500);
+    check(await out(9) && await page.evaluate(() => game.isOpen('old_meter/fuse_9') && !game.isLit('old_bulb')), 'they are still out when you come back');
+    await box(); await press(6); await press(9, true); check(!await out(6) && !await out(9) && await lit('old_bulb') && await lit('old_moon_lamp'), 'screwed in again, everything returns');
+    // out, in and out again before it has stopped moving
+    await aim(14); await page.tap('KeyE', 40); await aim(14); await page.tap('KeyE', 40); await aim(14, true); await page.tap('KeyE', 40); await page.sleep(2500);
+    check(await page.evaluate(() => game.isOpen('old_meter/fuse_14') === (game.state.switches['old_meter/fuse_14'] === false)), 'in a hurry, what you see is still what it is');
+    noErrors(page); await page.context().close();
+  },
+  /** The wolf, with the dining room dead. */
+  async wolf_dark() {
+    const page = await open({ story: true, save: { version: 1, fragments: [], items: ['dog_whistle'], facts: { whistle_blown: true }, switches: { 'old_meter/fuse_9': false }, flags: {} } }); await page.start();
+    await page.toWindow(); await page.waitForFunction(() => game.events.running === 'wolf_at_window', null, { timeout: 60000 }).catch(() => {}); check(await page.evaluate(() => game.events.running === 'wolf_at_window'), 'it comes in the dark too'); await page.sleep(700); await page.shot('wolf_dark');
+    noErrors(page); await page.context().close();
+  },
   /** Two things at once: leaving, turning the phone or closing the tab in the middle of something. */
   async interrupted() {
     let page = await open(); await page.start();

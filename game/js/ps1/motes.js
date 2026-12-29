@@ -20,7 +20,7 @@ export class DustMotes {
     this.object = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: this.uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: /* glsl */ `
-        attribute vec4 odd; uniform vec3 uMin, uSpan, uAmbient; uniform vec2 uResolution, uFogRange; uniform float uClock, uStrength;
+        attribute vec4 odd; uniform vec3 uMin, uSpan, uAmbient; uniform vec2 uResolution, uFogRange; uniform float uClock, uStrength; uniform int uLightCount;
         uniform vec4 uLightPos[${MAX_LIGHTS}]; uniform vec3 uLightColor[${MAX_LIGHTS}]; uniform vec4 uLightBounds[${MAX_LIGHTS}];
         varying vec3 vC;
         void main(){
@@ -33,6 +33,7 @@ export class DustMotes {
           float a = clamp(min(e.x, min(e.y, e.z)) * 5.0, 0.0, 1.0);
           vec3 light = uAmbient * 0.18;
           for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+            if (i >= uLightCount) break;
             float att = clamp(1.0 - distance(uLightPos[i].xyz, p) / (uLightPos[i].w * 0.8), 0.0, 1.0); vec4 b = uLightBounds[i];
             light += uLightColor[i] * att * att * 1.5 * step(b.x, p.x) * step(p.x, b.y) * step(b.z, p.z) * step(p.z, b.w);
           }

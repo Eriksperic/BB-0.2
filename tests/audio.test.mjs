@@ -17,7 +17,7 @@ const rms = (x, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++)
 
 test('every sound the plan names exists', () => {
   for (const k of 'fridge faucet fluorescent clock small_fridge quartz_clock'.split(' ')) assert.ok(VOICES[k], k);
-  for (const k of 'step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in magnet_open magnet_shut faucet_squeak door_open door_close door_rattle paper photo_flip ui_move ui_select fragment wolf_growl wolf_bark glass_thud'.split(' ')) assert.ok(SHOTS[k], k);
+  for (const k of 'step_lino step_tile switch lamp_on lamp_off drawer_out drawer_in fuse_out fuse_in magnet_open magnet_shut faucet_squeak door_open door_close door_rattle paper photo_flip ui_move ui_select fragment wolf_growl wolf_bark glass_thud'.split(' ')) assert.ok(SHOTS[k], k);
 });
 
 test('the wolf: short enough that little plays on when the journal opens, and never too loud', () => {

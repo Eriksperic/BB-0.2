@@ -5,7 +5,9 @@ import * as THREE from 'three';
 // PS1 colour was raw framebuffer values. No colour management anywhere.
 THREE.ColorManagement.enabled = false;
 
-export const MAX_LIGHTS = 8;
+/** For one space. Only those that are lit cost anything, but they do so for every corner of every shape in sight. */
+export const MAX_LIGHTS = 16;
+const EVERYWHERE = [-1e3, 1e3, -1e3, 1e3];
 
 /** Uniforms shared by reference by every material in the game. */
 export const globals = {
@@ -28,8 +30,17 @@ export class LightRig {
       uFogRange: { value: new THREE.Vector2(fogNear, fogFar) },
       uLightPos: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, 0, 0, 1)) }, // xyz, radius
       uLightColor: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
-      uLightBounds: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(-1e3, 1e3, -1e3, 1e3)) }, // minX,maxX,minZ,maxZ
+      uLightBounds: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(...EVERYWHERE)) }, // minX,maxX,minZ,maxZ
+      uLightCount: { value: 0 }, // how many of them are lit
+      uLevel: { value: 1 }, // how light the room is: 1 with its lamps on. What only half shines (a mirror, a pane) follows it
     };
+  }
+
+  /** The same lights for one room, with a base light and a haze of its own. See house/darkness.js. */
+  room() {
+    const r = Object.create(this), { uAmbient, uFogColor } = this.uniforms;
+    r.uniforms = { ...this.uniforms, uAmbient: { value: uAmbient.value.clone() }, uFogColor: { value: uFogColor.value.clone() }, uLevel: { value: 1 } };
+    return r;
   }
 
   /** bounds = [minX, maxX, minZ, maxZ] keeps light from leaking through walls. */
@@ -45,20 +56,21 @@ export class LightRig {
 
   /** Push light state to the uniforms. Call after changing any light (cheap; fine every frame). */
   update() {
-    const u = this.uniforms;
-    for (let i = 0; i < MAX_LIGHTS; i++) {
-      const l = this.lights[i];
-      if (!l) { u.uLightColor.value[i].set(0, 0, 0); continue; }
+    const u = this.uniforms; let i = 0;
+    for (const l of this.lights) {
+      if (l.intensity < 0.002) continue;
       u.uLightPos.value[i].set(l.position.x, l.position.y, l.position.z, l.radius);
       u.uLightColor.value[i].set(l.color.r, l.color.g, l.color.b).multiplyScalar(l.intensity);
-      if (l.bounds) u.uLightBounds.value[i].set(...l.bounds);
+      const b = l.bounds ?? EVERYWHERE; u.uLightBounds.value[i].set(b[0], b[1], b[2], b[3]);
+      i++;
     }
+    u.uLightCount.value = i;
   }
 }
 
 const vertexShader = /* glsl */ `
 uniform vec2 uResolution; uniform float uWobble; uniform float uTime;
-uniform vec3 uAmbient; uniform float uEmissive; uniform vec2 uScroll;
+uniform vec3 uAmbient; uniform float uEmissive, uLevel; uniform vec2 uScroll; uniform int uLightCount;
 uniform vec4 uLightPos[${MAX_LIGHTS}]; uniform vec3 uLightColor[${MAX_LIGHTS}]; uniform vec4 uLightBounds[${MAX_LIGHTS}];
 uniform vec2 uRepeat;
 varying vec2 vUv; varying vec3 vUvW; varying vec3 vLight; varying float vDepth;
@@ -67,6 +79,7 @@ void main() {
   vec3 n = normalize(mat3(modelMatrix) * normal);
   vec3 light = uAmbient;
   for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+    if (i >= uLightCount) break;
     vec3 d = uLightPos[i].xyz - world.xyz;
     float dist = length(d);
     float att = clamp(1.0 - dist / uLightPos[i].w, 0.0, 1.0);
@@ -75,7 +88,7 @@ void main() {
     // wrapped diffuse: soft, dreamy, never fully black on the far side
     light += uLightColor[i] * att * att * (0.35 + 0.65 * max(dot(n, d / max(dist, 0.001)), 0.0)) * inside;
   }
-  vLight = mix(light, vec3(1.0), uEmissive);
+  vLight = mix(light, vec3(mix(uLevel, 1.0, step(0.999, uEmissive))), uEmissive); // only what shines by itself is as bright in the dark
   #ifdef USE_COLOR
     vLight *= color.rgb;
   #endif
@@ -117,7 +130,7 @@ const whiteTexture = () => {
  * @param {LightRig} o.rig required
  * @param {THREE.Texture|null} o.map see textures.js getTexture()
  * @param {number} o.color multiplies the texture
- * @param {number} o.emissive 0..1; 1 ignores lighting (screens, windows, bulbs)
+ * @param {number} o.emissive 0..1; 1 ignores lighting (screens, windows, bulbs); less than that goes dark with the room (mirrors)
  * @param {[number,number]} o.repeat multiplies uv
  * @param {[number,number]} o.scroll uv units per second
  * @param {number} o.fog 0..1 fog strength on this surface

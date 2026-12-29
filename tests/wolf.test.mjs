@@ -25,7 +25,7 @@ function play({ lit = true } = {}) {
   const store = { getItem: () => null, setItem() {} }, dining = new THREE.Group(), g = {
     time: 0, spaceId: 'old_living', state: new GameState(store), heard: [], shaken: [], room: 'old_dining', lit,
     player: { position: new THREE.Vector3(1.2, 0, -3.2), yaw: 0, pitch: 0 }, space: { roomAt: () => ({ id: g.room }) }, spaces: { old_living: { roomGroups: { old_dining: dining }, animated: [] } },
-    isOn: () => g.lit, audio: { play: (name, { position }) => g.heard.push({ name, position, at: g.time }) }, input: { rumble: (k) => g.shaken.push(k) }, say() {},
+    isLit: () => g.lit, audio: { play: (name, { position }) => g.heard.push({ name, position, at: g.time }) }, input: { rumble: (k) => g.shaken.push(k) }, say() {},
   };
   g.events = new Events([wolfAtWindow], g); g.state.take('dog_whistle');
   g.blow = () => ITEMS.dog_whistle.use.run(g);

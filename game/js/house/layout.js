@@ -1,6 +1,8 @@
 // The floor plan. Pure data, no three.js: the single source of truth for where everything is.
 // A door has `to`, or `locked`: the line it says instead of opening.
-// On a prop: `light` is the rig light that follows its on/off state, `switches` is what a wall switch controls. Sound levels live in audio/placement.js.
+// On a prop: `light` is the rig light that follows its on/off state, `switches` is what a wall switch controls.
+// A light without a prop is what spills in: `from` the lamps of that room, or from `outdoors`. What the fuses feed is in fuses.js.
+// Sound levels live in audio/placement.js.
 // Metres. +X east, +Z south, +Y up. An object's yaw is rotation.y and its front is +Z at yaw 0.
 // A camera at yaw 0 looks toward -Z.
 const PI = Math.PI;
@@ -39,11 +41,11 @@ export const LAYOUT = {
       { id: 'old_strip', position: [1.9, 1.3, 3.65], color: 0xfff0d0, intensity: 0.45, radius: 1.9, bounds: [0, 3.15, 0, 4.18] },
       { id: 'old_hall', position: [-1.2, 2.1, 5.3], color: 0xffd8a8, intensity: 0.75, radius: 4.6, bounds: [-2.28, -0.1, 2.46, 6.95] },
       { id: 'old_cloak', position: [-3.3, 2.15, 3.8], color: 0xfff4e0, intensity: 1.2, radius: 3.4, bounds: [-4.2, -2.28, 3.12, 4.84] },
-      { id: 'old_spill', position: [-2.0, 1.2, 3.9], color: 0xffecd0, intensity: 0.45, radius: 1.7, bounds: [-2.28, -0.1, 2.46, 6.95] },
-      { id: 'old_spill_2', position: [-0.1, 1.3, 2.95], color: 0xffe4c0, intensity: 0.7, radius: 1.8, bounds: [-2.28, -0.1, 2.46, 6.95] }, // from the kitchen and the cloakroom, across the mat
+      { id: 'old_spill', from: 'old_cloakroom', position: [-2.0, 1.2, 3.9], color: 0xffecd0, intensity: 0.45, radius: 1.7, bounds: [-2.28, -0.1, 2.46, 6.95] },
+      { id: 'old_spill_2', from: 'old_kitchen', position: [-0.1, 1.3, 2.95], color: 0xffe4c0, intensity: 0.7, radius: 1.8, bounds: [-2.28, -0.1, 2.46, 6.95] }, // from the kitchen and the cloakroom, across the mat
     ],
     props: [
-      { id: 'old_range', prop: 'old_range', pos: [1.575, 0, 3.88], yaw: FACE.N, solid: [3.15, 0.6] },
+      { id: 'old_range', prop: 'old_range', pos: [1.575, 0, 3.88], yaw: FACE.N, solid: [3.15, 0.6], opts: { on: true }, light: 'old_strip' },
       { id: 'old_tap', prop: 'faucet', pos: [2.39, 0.9, 4.11], yaw: FACE.N, opts: { on: false, old: true } },
       { id: 'old_cupboard', prop: 'old_cupboard', pos: [1.4, 0, 0.3], yaw: FACE.S, solid: [0.7, 0.6] },
       { id: 'old_fridge', prop: 'old_fridge', pos: [2.08, 0, 0.3], yaw: FACE.S, solid: [0.64, 0.6] },
@@ -189,7 +191,7 @@ export const LAYOUT = {
     windows: [{ room: 'old_bath', pos: [-4.2, 1.88, 5.75], yaw: FACE.E, size: [0.56, 0.58], view: 'steps', deep: 0.26 }],
     doors: [{ id: 'out', pos: [-2.42, 0, 6.2], yaw: FACE.W, style: 'white', out: 0.3, to: { space: 'old', door: 'bath' } }],
     spawns: {},
-    lights: [{ id: 'old_bath_ceiling', position: [-3.2, 2.0, 5.9], color: 0xfff0d8, intensity: 0.85, radius: 3.6 }, { id: 'old_bath_window', position: [-3.8, 1.8, 5.75], color: 0xb0c0e0, intensity: 0.3, radius: 1.6 }],
+    lights: [{ id: 'old_bath_ceiling', position: [-3.2, 2.0, 5.9], color: 0xfff0d8, intensity: 0.85, radius: 3.6 }, { id: 'old_bath_window', outdoors: true, position: [-3.8, 1.8, 5.75], color: 0xb0c0e0, intensity: 0.3, radius: 1.6 }],
     props: [
       { id: 'old_tub', prop: 'home_bath', pos: [-3.84, 0, 6.03], yaw: FACE.E, solid: [1.6, 0.72] },
       { id: 'old_toilet', prop: 'toilet', pos: [-2.95, 0, 5.38], yaw: FACE.S, solid: [0.42, 0.68] },
@@ -224,7 +226,7 @@ export const LAYOUT = {
     spawns: {},
     lights: [
       { id: 'old_bedside_w', position: [0.42, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 }, { id: 'old_bedside_e', position: [2.72, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 },
-      { id: 'old_spots', position: [1.6, 2.2, 7.1], color: 0xffecd0, intensity: 0.85, radius: 5.5 }, { id: 'old_from_hall', position: [0.35, 1.4, 6.5], color: 0xffd8a8, intensity: 0.45, radius: 2.8 },
+      { id: 'old_spots', position: [1.6, 2.2, 7.1], color: 0xffecd0, intensity: 0.85, radius: 5.5 }, { id: 'old_from_hall', from: 'old_bedroom', position: [0.35, 1.4, 6.5], color: 0xffd8a8, intensity: 0.45, radius: 2.8 },
     ],
     props: [
       { id: 'old_chest_white', prop: 'home_chest', pos: [0.72, 0, 5.71], yaw: FACE.S, solid: [0.8, 0.43] },
@@ -318,7 +320,7 @@ export const LAYOUT = {
     ],
     spawns: {},
     lights: [
-      { id: 'old_stair_bulb', position: [0.7, 1.7, 4.9], color: 0xffecc8, intensity: 0.95, radius: 3.2, bounds: [-0.1, 1.85, 3.5, 5.4] }, { id: 'old_moon', position: [0.66, -0.95, 3.35], color: 0xffecc8, intensity: 1.1, radius: 3.6, bounds: [-0.56, 3.2, 2.2, 7.6] }, { id: 'old_shaft', position: [1.3, -0.6, 4.1], color: 0xffe8c4, intensity: 0.7, radius: 2.2, bounds: [-0.56, 1.85, 2.2, 5.4] },
+      { id: 'old_stair_bulb', position: [0.7, 1.7, 4.9], color: 0xffecc8, intensity: 0.95, radius: 3.2, bounds: [-0.1, 1.85, 3.5, 5.4] }, { id: 'old_moon', position: [0.66, -0.95, 3.35], color: 0xffecc8, intensity: 1.1, radius: 3.6, bounds: [-0.56, 3.2, 2.2, 7.6] }, { id: 'old_shaft', from: 'old_stairhead', position: [1.3, -0.6, 4.1], color: 0xffe8c4, intensity: 0.7, radius: 2.2, bounds: [-0.56, 1.85, 2.2, 5.4] },
       { id: 'old_long_bulb', position: [2.5, -0.65, 5.9], color: 0xffdca0, intensity: 0.75, radius: 3, bounds: [1.86, 3.2, 2.2, 7.6] },
     ],
     props: [

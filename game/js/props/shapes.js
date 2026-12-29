@@ -232,5 +232,8 @@ export function rounded(w, h, r, { base = false, steps = 1, top = r, bottom = r 
  * so the current value is always recorded there: a light that went out while you looked at it must not come back when you look away.
  */
 export const tint = (mesh, k) => { (mesh.userData.baseColor ??= new THREE.Color()).setScalar(k); mesh.material.uniforms.uColor.value.setScalar(k); };
+/** Displays and little red lamps: what shines on a new prop and is not one of the lamps that glow() looks after. plug() puts them out, and back. */
+export const shining = (group) => { const list = []; group.traverse((m) => { if (m.material?.uniforms?.uEmissive.value > 0.99 && !m.userData.baseColor) list.push(m); }); return list; };
+export const plug = (meshes, on) => { for (const m of meshes) glow(m, on ? 1 : 0, on ? 1 : 0.4); };
 export const glow = (mesh, emissive, k = 1) => { mesh.material.uniforms.uEmissive.value = emissive; tint(mesh, k); };
 
