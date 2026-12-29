@@ -31,7 +31,7 @@ export function doorFrame(b, matrix, { color, y = 0, width = DOOR.width } = {}) 
   board(b, [-w, -SINK, -DEEP], [w, 0.012, 0.03], { faces: 'ZY', ...o, color: DOORSTEP, shade: null });
 }
 
-const DOOR_TEXTURE = { white: 'door_white', old: 'door_old', pine: 'door_pine', cellar: 'door_cellar', glass: 'door_glass' };
+const DOOR_TEXTURE = { white: 'door_white', old: 'door_old', pine: 'door_pine', cellar: 'door_cellar', closet: 'door_old', glass: 'door_glass' };
 const PAIR = new Set(['glass']);
 
 /** A small round pull, for double doors. */
@@ -43,9 +43,21 @@ function pull(b, x, z, matrix) {
 }
 
 /** The handle on the side facing +z, at about a metre, on the right; double doors have a pull each. `z` is the face of the door. */
-export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {}) {
+export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1, width = DOOR.width } = {}) {
   if (PAIR.has(style)) { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
-  const x = side * (DOOR.width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
+  const x = side * (width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
+  if (style === 'cellar') { // a steel plate with a keyhole, and a lever with a grip the colour of old piano keys
+    const steel = { matrix, color: 0xa8a49c }, Z = z + 0.004;
+    b.box({ size: [0.042, 0.19, 0.006], at: [x, 0.88, z + 0.003], faces: 'xXyYZ', ...steel }); b.quad({ size: [0.01, 0.022], at: [x, 0.93, z + 0.0085], matrix, color: 0x1c1814 });
+    b.cylinder({ r: 0.011, h: 0.045, sides: 5, at: [x, 1.02, Z], rot, matrix, color: 0xb4b0a8 });
+    b.box({ size: [0.055, 0.018, 0.016], at: [x - side * 0.022, 1.011, z + 0.045], ...steel }); b.box({ size: [0.08, 0.024, 0.02], at: [x - side * 0.088, 1.008, z + 0.045], matrix, color: 0xe8dcc0 });
+    return;
+  }
+  if (style === 'closet') { // a brass lever on a round plate, and another plate for the key
+    for (const y of [1.02, 0.945]) b.cylinder({ r: 0.026, rTop: 0.022, h: 0.008, sides: 9, at: [x, y, z], ...brass, color: 0xe8c880 }); b.quad({ size: [0.007, 0.018], at: [x, 0.945, z + 0.0095], matrix, color: 0x241c10 });
+    b.cylinder({ r: 0.01, h: 0.042, sides: 6, at: [x, 1.02, z + 0.006], caps: '', ...brass }); for (const [a, w, h, y] of [[0.018, 0.056, 0.018, 1.012], [0.062, 0.044, 0.023, 1.007], [0.093, 0.022, 0.018, 1.009]]) b.box({ size: [w, h, 0.016], at: [x - side * a, y, z + 0.046], faces: 'xXyYzZ', tex: 'brass', matrix });
+    return;
+  }
   b.cylinder({ r: 0.034, rTop: 0.03, h: 0.01, sides: 8, at: [x, 1, z], ...brass, color: 0xd8c8a8 });
   b.cylinder({ r: 0.012, h: 0.03, sides: 5, at: [x, 1, z + 0.008], caps: '', ...brass, color: 0xb0a080 });
   b.cylinder({ r: 0.018, rTop: 0.034, h: 0.02, sides: 8, at: [x, 1, z + 0.032], caps: '', ...brass });
@@ -53,28 +65,28 @@ export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1 } = {
 }
 
 /** The closed door in a wall: the thing you aim at. */
-export function doorLeaf(rig, style, { width = DOOR.width } = {}) {
+export function doorLeaf(rig, style, { width = DOOR.width, hinge = 'left' } = {}) {
   const b = new MeshBuilder(rig), y0 = -0.02, y1 = DOOR.height + 0.03;
   b.quad({ size: [width + 0.06, y1 - y0], at: [0, (y0 + y1) / 2, LEAF_Z], seg: [2, 4], tex: DOOR_TEXTURE[style], shade: (p, s, t) => (t < 0.01 ? 0.8 : t > 0.99 ? 0.82 : 1) });
-  doorHandle(b, style);
+  doorHandle(b, style, { width, side: hinge === 'right' ? -1 : 1 });
   return b.build();
 }
 
 /**
  * Free-standing door leaves with thickness, both faces and edges: one, or a pair. Each has its origin at its
- * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it away from +z.
+ * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it: away from +z, or towards it for a door that is pulled.
  */
-export function swingingDoor(rig, style) {
+export function swingingDoor(rig, style, { hinge = 'left', pull: pulled = false } = {}) {
   const pair = PAIR.has(style), w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
-  return (pair ? [1, -1] : [1]).map((hand) => { // 1: hinged on the left
+  return (pair ? [1, -1] : [hinge === 'right' ? -1 : 1]).map((hand) => { // 1: hinged on the left
     const b = new MeshBuilder(rig), matrix = MeshBuilder.matrix([(hand * w) / 2, 0, T]), back = MeshBuilder.matrix([(hand * w) / 2, 0, 0], [0, Math.PI, 0]);
     const uvRect = !pair ? [0, 0, 1, 1] : hand > 0 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1], seg = [pair ? 2 : 4, 8];
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix, uvRect });
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix: back, uvRect });
     b.box({ size: [w, h, T], at: [0, 0, -T / 2], faces: 'xXYy', seg: h / 8, tex: 'baseboard', matrix, uvRect: [0, 0.4, 0.05, 0.6] });
-    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0 }); doorHandle(b, style, { matrix: back, z: 0, side: -1 }); }
+    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0, side: hand }); doorHandle(b, style, { matrix: back, z: 0, side: -hand }); }
     const leaf = b.build();
-    leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = hand;
+    leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = pulled ? -hand : hand;
     return leaf;
   });
 }
@@ -179,17 +191,17 @@ function bayWindow(b, matrix, { size: [W, H], pos: [, Y], bay: { depth: D, front
 export function windowFrame(b, matrix, def, { color } = {}) {
   if (def.bay) { bayWindow(b, matrix, def, color); return; }
   if (def.deep) { deepWindow(b, matrix, def); return; }
-  const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color };
-  board(b, [w, -h, -REVEAL], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
-  board(b, [-w - WCASING, -h, -REVEAL], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
-  board(b, [-w - WCASING, h, -REVEAL], [w + WCASING, h + WCASING, 0.022], { faces: 'ZyYxX', ...o });
-  if (def.door) board(b, [-w - WCASING, -h - WCASING, -REVEAL], [w + WCASING, -h, 0.022], { faces: 'ZyYxX', ...o }); // glass in a door has no sill
+  const [W, H] = def.size, w = W / 2, h = H / 2, o = { matrix, color }, deep = def.recess ?? 0, REACH = REVEAL + deep; // recess: how much further in a thick wall the glass stands
+  board(b, [w, -h, -REACH], [w + WCASING, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [-w - WCASING, -h, -REACH], [-w, h, 0.022], { along: 'y', faces: 'ZxX', ...o });
+  board(b, [-w - WCASING, h, -REACH], [w + WCASING, h + WCASING, 0.022], { faces: 'ZyYxX', ...o });
+  if (def.door) board(b, [-w - WCASING, -h - WCASING, -REACH], [w + WCASING, -h, 0.022], { faces: 'ZyYxX', ...o }); // glass in a door has no sill
   else {
-    board(b, [-w - WCASING - 0.03, -h - SILL, -REVEAL], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
+    board(b, [-w - WCASING - 0.03, -h - SILL, -REACH], [w + WCASING + 0.03, -h, 0.07], { faces: 'ZYyxX', ...o });
     board(b, [-w - WCASING, -h - SILL - 0.06, 0], [w + WCASING, -h - SILL, 0.014], { faces: 'ZyxX', ...o, shade: () => 0.85 });
   }
   // Sash and glazing bars, seen against the light. Pieces butt together, so none overlap.
-  const post = def.post ?? 0, r = post ? 0.06 : 0.035, z0 = -0.07, z1 = -0.045, bar = post || 0.022, dim = { ...o, shade: () => (post ? 1.15 : 0.8) }; // post: two casements meeting at a wide middle
+  const post = def.post ?? 0, r = post ? 0.06 : 0.035, z0 = -0.07 - deep, z1 = -0.045 - deep, bar = post || 0.022, dim = { ...o, shade: () => (post ? 1.15 : 0.8) }; // post: two casements meeting at a wide middle
   board(b, [-w, h - r, z0], [w, h, z1], { faces: 'Zy', ...dim });
   board(b, [-w, -h, z0], [w, -h + r, z1], { faces: 'ZY', ...dim });
   board(b, [-w, -h + r, z0], [-w + r, h - r, z1], { along: 'y', faces: 'ZX', ...dim });
@@ -204,33 +216,46 @@ export function windowFrame(b, matrix, def, { color } = {}) {
   }
 }
 
-const VIEW = { depth: 9, size: 13, eye: 1.45, horizon: 0.38 }; // the picture is `size` metres square, with its horizon at eye height
+// what lies behind a pane: a picture `size` metres square, `depth` metres away, with its horizon at eye height
+const VIEW = { depth: 9, size: 13, eye: 1.45, horizon: 0.38 };
+const MIRRORED = { depth: 3.05, size: 4.6, eye: 1.45, horizon: 0.38 }; // the far side of the room, seen in the glass
+
+/** Shift and scale a picture for the camera's position, so that it slides behind the glazing bars as you walk by. */
+function behind(mesh, material, def, view, each = null) {
+  const u = material.uniforms, W = def.size[0] + 0.02, H = def.size[1] + 0.02, front = new THREE.Vector3(Math.sin(def.yaw), 0, Math.cos(def.yaw));
+  u.uTime = { value: 1 }; // makes uScroll a plain offset
+  u.uAffine = { value: 0 };
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    const e = camera.matrixWorld.elements, m = mesh.matrixWorld.elements, dx = e[12] - m[12], dz = e[14] - m[14];
+    const away = Math.max(0.05, dx * front.x + dz * front.z), k = view.depth / away;
+    const cx = dx * front.z - dz * front.x, cy = e[13] - def.pos[1]; // camera, along the pane and above its centre
+    const rx = (W * (1 + k)) / view.size, ry = (H * (1 + k)) / view.size;
+    u.uRepeat.value.set(rx, ry);
+    u.uScroll.value.set(0.5 - rx / 2 - (cx * k) / view.size, view.horizon - ry / 2 - (cy * k) / view.size + (def.pos[1] - view.eye) / view.size);
+    each?.(u);
+    material.uniformsNeedUpdate = true;
+  };
+}
 
 /**
- * The world outside, painted on the pane but placed `VIEW.depth` metres behind it: the texture is shifted and scaled
- * for the camera's position, so it slides behind the glazing bars as you walk by. Costs one quad.
+ * The world outside, painted on the pane but placed a way behind it. Costs one quad. `reflects`: { tex, light, level }, a picture
+ * of the opposite wall lying over it, as strong as that light is at the moment: in the dark you see out, with the lamp on you see in.
  */
 export function windowPane(rig, def) {
   const [w, h] = def.size, frosted = def.view === 'frosted', name = `window_${def.view}`;
   const mirrored = (n) => { const t = getTexture(n).clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; return t; };
   const map = frosted ? getTexture(name) : mirrored(name);
-  const material = ps1Material({ rig, map, emissive: 1, fog: frosted ? 0.3 : 0.2 });
+  const material = ps1Material({ rig, map, emissive: 1, color: def.reflects ? 0x5c6070 : 0xffffff, fog: frosted ? 0.3 : 0.2 }), z = PANE_Z - (def.recess ?? 0);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.02, h + 0.02), material);
   mesh.name = 'pane'; mesh.userData.tex = name;
-  mesh.position.set(def.pos[0] + Math.sin(def.yaw) * PANE_Z, def.pos[1], def.pos[2] + Math.cos(def.yaw) * PANE_Z);
+  mesh.position.set(def.pos[0] + Math.sin(def.yaw) * z, def.pos[1], def.pos[2] + Math.cos(def.yaw) * z);
   mesh.rotation.y = def.yaw;
   if (frosted) return mesh;
-  const u = material.uniforms, W = w + 0.02, H = h + 0.02, front = new THREE.Vector3(Math.sin(def.yaw), 0, Math.cos(def.yaw));
-  u.uTime = { value: 1 }; // makes uScroll a plain offset
-  u.uAffine = { value: 0 };
-  mesh.onBeforeRender = (renderer, scene, camera) => {
-    const e = camera.matrixWorld.elements, dx = e[12] - mesh.position.x, dz = e[14] - mesh.position.z;
-    const away = Math.max(0.05, dx * front.x + dz * front.z), k = VIEW.depth / away;
-    const cx = dx * front.z - dz * front.x, cy = e[13] - def.pos[1]; // camera, along the pane and above its centre
-    const rx = (W * (1 + k)) / VIEW.size, ry = (H * (1 + k)) / VIEW.size;
-    u.uRepeat.value.set(rx, ry);
-    u.uScroll.value.set(0.5 - rx / 2 - (cx * k) / VIEW.size, VIEW.horizon - ry / 2 - (cy * k) / VIEW.size + (def.pos[1] - VIEW.eye) / VIEW.size);
-    material.uniformsNeedUpdate = true;
-  };
+  behind(mesh, material, def, VIEW);
+  if (def.reflects) {
+    const { tex, light, level } = def.reflects, glass = ps1Material({ rig, map: mirrored(tex), emissive: 1, opacity: level, transparent: true, fog: 0 }), over = new THREE.Mesh(mesh.geometry, glass), lamp = rig.light(light), full = lamp.intensity;
+    over.name = 'reflection'; over.userData.tex = tex; over.position.z = 0.006; mesh.add(over);
+    behind(over, glass, def, MIRRORED, (u) => { u.uOpacity.value = (level * lamp.intensity) / full; });
+  }
   return mesh;
 }

@@ -95,6 +95,9 @@ export const SHOTS = {
   // Old wood in old wood, no rails: a dry, low rub that follows the hand, with the grain in it. Kept quiet.
   drawer_out: { peak: 0.075, takes: 4, make: (r) => rub(r, between(r, 0.78, 0.86), (x, end) => { knock(x, r, 0.004, WOOD, 0.16, 0.005); knock(x, r, end, WOOD, 0.3, 0.006); }) },
   drawer_in: { peak: 0.085, takes: 4, make: (r) => rub(r, between(r, 0.76, 0.82), (x, end) => { knock(x, r, end, WOOD, 0.5, 0.004); knock(x, r, end, [[96, 0.04, 0.5]], 0.4, 0.005); puff(x, r, end, { attack: 0.004, decay: 0.014, lo: 120, hi: 900, amp: 0.4 }); }) },
+  // A thin cupboard door: the magnet letting go, or taking hold when the door is home.
+  magnet_open: { peak: 0.09, takes: 4, make(r) { const x = seconds(0.3); knock(x, r, 0.006, [[610, 0.007, 0.6], [1350, 0.004, 0.4]], 0.8, 0.001); knock(x, r, 0.012, [[165, 0.03, 0.5], [290, 0.02, 0.6]], 0.6); swish(x, r, 0.03, 0.22, { band: () => 700, amp: (t) => 0.1 * hill(0.22)(t) }); return finish(x, { hi: 3000 }); } },
+  magnet_shut: { peak: 0.11, takes: 4, make(r) { const x = seconds(0.75), at = between(r, 0.44, 0.47); swish(x, r, 0.05, 0.38, { band: () => 600, amp: (t) => 0.08 * hill(0.38)(t) }); knock(x, r, at, [[150, 0.035, 0.7], [270, 0.022, 0.8]], 0.8); knock(x, r, at + 0.011, [[640, 0.007, 0.6], [1400, 0.004, 0.4]], 0.7, 0.001); return finish(x, { hi: 3000 }); } },
   door_open: { peak: 0.17, takes: 3, make(r) {
     const x = seconds(1.9), base = between(r, 24, 30);
     latch(x, r, 0.01, 0.8);

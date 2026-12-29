@@ -5,11 +5,14 @@ import { faucet } from './kitchen.js';
 import { toilet } from './bath.js';
 import * as old from './old.js';
 import * as home from './home.js';
+import * as cellar from './cellar.js';
+import * as blue from './blue.js';
+import * as closets from './closets.js';
 import * as creatures from './creatures.js';
 
 const PROPS = {
   ceiling_light, light_switch, faucet, toilet,
-  ...old, ...home, ...creatures, // every export there is a prop
+  ...old, ...home, ...cellar, ...blue, ...closets, ...creatures, // every export there is a prop
 };
 
 export const PROP_NAMES = Object.keys(PROPS);

@@ -460,7 +460,7 @@ export function home_chest(rig) {
 }
 /** Gold frame, lying on its side. */
 export function home_gold_mirror(rig, { size: [w, h] = [0.68, 0.5] } = {}) { const b = new Shaper(rig); for (const s of [-1, 1]) { box(b, 0.055, h, 0.025, s * (w / 2 - 0.0275), -h / 2, 0.0125, 0xa88444); box(b, w - 0.11, 0.055, 0.025, 0, s > 0 ? h / 2 - 0.055 : -h / 2, 0.0125, 0xb49050); } mirrorGlass(b, w - 0.1, h - 0.1, 0, 0.01); return end(b, 'home_gold_mirror', 0); }
-export function home_tall_mirror(rig) { const b = new Shaper(rig); box(b, 0.36, 1.5, 0.014, 0, 0, 0.007, 0x4c5454); mirrorGlass(b, 0.35, 1.48, 0.75, 0.024, { seg: [3, 8] }); return end(b, 'home_tall_mirror', 0); }
+export function home_tall_mirror(rig) { const b = new Shaper(rig); box(b, 0.36, 1.66, 0.014, 0, 0, 0.007, 0x4c5454); mirrorGlass(b, 0.35, 1.64, 0.83, 0.024, { seg: [3, 8] }); return end(b, 'home_tall_mirror', 0); }
 /** Clothes on a rail with wheels, and a duvet rolled up below. */
 export function home_clothes_rail(rig) {
   const b = new Shaper(rig), w = 0.84; for (const s of [-1, 1]) { b.tube([[s * (w / 2 - 0.02), 0.05, 0], [s * (w / 2 - 0.02), 1.5, 0]], 0.013, { sides: 5, color: 0x26262a }); b.box({ size: [0.03, 0.03, 0.4], at: [s * (w / 2 - 0.02), 0.05, 0], color: 0x1c1c20 }); for (const z of [-0.18, 0.18]) b.box({ size: [0.02, 0.05, 0.045], at: [s * (w / 2 - 0.02), 0, z], color: 0x141416 }); }
@@ -498,35 +498,11 @@ export function home_bedside(rig, { kind = 0, on = true } = {}) {
   else { b.box({ size: [0.2, 0.03, 0.14], at: [0.05, y, 0.08], rot: [0, 0.25, 0], color: 0x2c4c7c, per: { X: { color: 0xe8e4d4 }, Z: { color: 0xe8e4d4 } } }); b.box({ size: [0.13, 0.022, 0.19], at: [0.12, y, -0.05], rot: [0, -0.2, 0], color: 0x3c8c94 }); for (const s of [-1, 1]) { b.box({ size: [0.02, 0.008, 0.12], at: [0.04 + s * 0.012, y + 0.031, 0.06], rot: [0, s * 0.18, 0], color: 0xb0b4b8 }); b.lathe([[0.022, 0], [0.012, 0.008]], { sides: 7, at: [0.04 + s * 0.03, y + 0.031, 0.13], color: 0xe07c1c, doubleSide: true }); } }
   b.lathe([[0.105, 0.32, 0x141416], [0.05, 0.45, 0x202024]], { sides: 11, at: [X, y, Z] }); const g = b.done({ ground: 0.15, name: 'home_bedside' }), l = new Shaper(rig); l.lathe([[0.1, 0.323, 0xffe8b0], [0.047, 0.449, 0xfff4d0]], { sides: 11, inside: true, at: [X, y, Z], emissive: 1 }); l.lathe([[0, 0.33], [0.026, 0.36], [0, 0.41]], { sides: 6, at: [X, y, Z], color: 0xfffbe8, emissive: 1 }); const m = l.build().children[0]; m.userData.off = 0.3; g.add(m); return lit(g, [m], on, { off: 0.3 });
 }
-/** Light birch wardrobe doors set in the wall, with orange handles. */
-export function home_birch_doors(rig, { width = 0.96 } = {}) {
-  const b = new Shaper(rig), n = 2, w = width / n, c = 0xe8cc98, h = 2.1; for (let i = 0; i < n; i++) { const x = -width / 2 + w * (i + 0.5); box(b, w - 0.012, h, 0.022, x, 0.02, 0.011, c); for (const [y, k] of [[0.1, 0.82], [1.06, 0.98]]) { b.quad({ size: [w - 0.13, k], at: [x, y + k / 2, 0.026], color: 0xb89458 }); b.quad({ size: [w - 0.16, k - 0.03], at: [x, y + k / 2, 0.03], seg: [6, 1], color: 0xecd09c, shade: (p, u) => 0.94 + 0.06 * Math.sin(u * 40) }); } box(b, 0.022, 0.13, 0.03, x + (i ? -1 : 1) * (w / 2 - 0.04), 0.95, 0.036, 0xb8682c); } return end(b, 'home_birch_doors', 0);
-}
 export function home_low_bench(rig, { clothes = 0x28304c } = {}) { const b = new Shaper(rig); box(b, 0.46, 0.03, 0.27, 0, 0.36, 0, 0xf0b880, { tex: PINE, faces: 'xXyYzZ' }); for (const s of [-1, 1]) { b.box({ size: [0.03, 0.36, 0.23], at: [s * 0.18, 0, 0], tex: PINE, color: 0xd8a068 }); } if (clothes) b.surf(6, 5, (u, v) => { const r = 1 - (Math.abs(u - 0.5) * 2) ** 4; return [(u - 0.5) * 0.4, 0.39 + 0.05 * r * Math.sin(v * PI) + 0.012 * Math.sin(u * 13), (0.5 - v) * 0.26]; }, { color: clothes, w: 0.4, h: 0.3, doubleSide: true }); return end(b, 'home_low_bench'); }
 /** Four white spots on a bent rail. Off: nobody uses the big light. */
 export function home_spots(rig, { on = false } = {}) {
   const b = new Shaper(rig); b.lathe([[0.05, -0.03], [0.055, 0]], { sides: 9, color: 0xe4e4e0 }); b.surf(1, 12, (u, v) => [0.06 * Math.sin(v * TAU) + (u - 0.5) * 0.02, -0.05, (v - 0.5) * 0.8], { color: 0xb0b4b8, w: 0.02, h: 0.8, doubleSide: true }); for (let i = 0; i < 4; i++) { const v = (i + 0.5) / 4; b.lathe([[0.02, 0], [0.035, 0.05], [0.032, 0.1]], { sides: 8, at: [0.06 * Math.sin(v * TAU), -0.055, (v - 0.5) * 0.8], rot: [PI - 0.35, 0, i % 2 ? 0.5 : -0.5], color: 0xf0eee8 }); }
   const g = b.done({ name: 'home_spots' }), l = new Shaper(rig); for (let i = 0; i < 4; i++) { const v = (i + 0.5) / 4, m = Shaper.matrix([0.06 * Math.sin(v * TAU), -0.055, (v - 0.5) * 0.8], [PI - 0.35, 0, i % 2 ? 0.5 : -0.5]); l.lathe([[0.031, 0.098], [0, 0.1]], { sides: 8, matrix: m, color: 0xfff4dc, emissive: 1 }); } const m = l.build().children[0]; g.add(m); return lit(g, [m], on);
-}
-
-// ---- the smaller bedroom --------------------------------------------------------------------------------------------
-
-/** Narrow bed, made, with too many squares on the blanket. */
-export function home_single_bed(rig) {
-  const b = new Shaper(rig), w = 0.9, L = 1.95, z = L / 2; for (const [s, h] of [[-1, 0.86], [1, 0.56]]) { box(b, w, h - 0.12, 0.035, 0, 0.12, s * (z - 0.02), 0xe0b078, { tex: PINE, faces: 'xXYzZ' }); for (const x of [-1, 1]) b.box({ size: [0.06, h + 0.05, 0.05], at: [x * (w / 2 - 0.03), 0, s * (z - 0.025)], tex: PINE, color: 0xf0c890 }); } box(b, w - 0.05, 0.16, L - 0.1, 0, 0.2, 0, 0xd0a068, { tex: PINE, faces: 'xX' }); b.box({ size: [w - 0.06, 0.14, L - 0.1], at: [0, 0.34, 0], taper: 0.98, tex: 'sheet', color: 0xe8e4dc });
-  b.surf(8, 6, (u, v) => { const x = (u - 0.5) * (w + 0.02), e = smooth(0, 1, Math.min(u, 1 - u) * 9); return [x, lerp(0.24, 0.5 + 0.008 * Math.sin(v * 21 + u * 5), e), lerp(z - 0.06, -0.42, v)]; }, { tex: 'fabric_blanket_b', w: 1, h: 1.4 }); cushion(b, 0, 0.56, -z + 0.3, 0.6, 0xf0ece4, [-1.35, 0, 0], { tex: 'pillow' }); return end(b, 'home_single_bed', 0.2);
-}
-/** Pine table by the window, with a lamp and somebody's unfinished drawing. */
-export function home_desk(rig, { on = true } = {}) {
-  const b = new Shaper(rig), w = 1.0, d = 0.55, y = 0.73; box(b, w, 0.03, d, 0, y - 0.03, 0, 0xf4cc98, { tex: 'pine_boards', faces: 'xXyYzZ' }); box(b, w - 0.12, 0.09, d - 0.12, 0, y - 0.12, 0, 0xd8a870, { tex: PINE, faces: 'xXzZ' }); for (const s of [-1, 1]) for (const t of [-1, 1]) b.box({ size: [0.05, y - 0.03, 0.05], at: [s * (w / 2 - 0.05), 0, t * (d / 2 - 0.05)], tex: PINE, color: 0xe8bc84 });
-  b.box({ size: [0.3, 0.003, 0.21], at: [0.05, y, 0.1], rot: [0, 0.15, 0], faces: 'Y', color: 0xf0ece0 }); b.quad({ size: [0.12, 0.09], at: [0.05, y + 0.005, 0.1], rot: [-PI / 2, 0, 0.15], color: 0x9cb0c0 }); for (const [x, c] of [[0.24, 0xc83c2c], [0.27, 0x3c6cb0], [0.3, 0xd8b030]]) b.box({ size: [0.007, 0.007, 0.16], at: [x, y, 0.08], rot: [0, x * 4 - 1, 0], color: c }); b.cylinder({ r: 0.035, h: 0.1, sides: 7, at: [0.38, y, -0.12], color: 0x5c7c84 });
-  b.lathe([[0.065, 0], [0.06, 0.02], [0, 0.025]], { sides: 9, at: [-0.34, y, -0.1], color: 0x2c4468 }); b.tube([[-0.34, y + 0.02, -0.1], [-0.38, y + 0.24, -0.12], [-0.24, y + 0.38, -0.05]], 0.008, { sides: 4, color: 0x2c4468 }); b.lathe([[0.075, 0], [0.03, 0.09], [0, 0.1]], { sides: 9, at: [-0.21, y + 0.3, -0.03], color: 0x34507c, doubleSide: true });
-  const g = b.done({ ground: 0.15, name: 'home_desk' }), l = new Shaper(rig); l.lathe([[0, 0.012], [0.035, 0.02], [0, 0.05]], { sides: 7, at: [-0.21, y + 0.29, -0.03], color: 0xfff0c8, emissive: 1 }); const m = l.build().children[0]; g.add(m); return lit(g, [m], on);
-}
-export function home_bookcase(rig) {
-  const b = new Shaper(rig), w = 0.7, h = 1.3, d = 0.25; for (const s of [-1, 1]) b.box({ size: [0.022, h, d], at: [s * (w / 2 - 0.011), 0, 0], tex: PINE, color: 0xecc48c }); box(b, w - 0.04, h, 0.01, 0, 0, -d / 2 + 0.006, 0x9c7448, { faces: 'Z', tex: PINE }); for (const y of [0.05, 0.36, 0.67, 0.98, h - 0.02]) box(b, w - 0.044, 0.02, d - 0.01, 0, y, 0.002, 0xecc48c, { tex: PINE });
-  for (const y of [0.38, 0.69]) b.quad({ size: [0.6, 0.24], at: [0, y + 0.12, 0.05], tex: 'book_spines' }); for (let i = 0; i < 5; i++) b.box({ size: [0.09, 0.1 + rand(i) * 0.1, 0.1], at: [-0.24 + i * 0.12, 0.07, 0.02], color: [0xb8503c, 0x4c6c9c, 0xd8b04c, 0x5c8458, 0x9c8c78][i] }); // a wooden elephant, a globe
-  b.lathe([[0, -0.08], [0.057, -0.057], [0.08, 0], [0.057, 0.057], [0, 0.08]], { sides: 10, at: [-0.16, 1.11, 0], color: 0x3c6c94 }); b.box({ size: [0.1, 0.07, 0.06], at: [0.14, 1.04, 0], color: 0xb0885c }); for (const x of [0.11, 0.17]) b.box({ size: [0.025, 0.04, 0.05], at: [x, 1.0, 0], color: 0xa07848 }); b.tube([[0.19, 1.09, 0], [0.23, 1.07, 0], [0.235, 1.01, 0]], 0.012, { sides: 4, color: 0xb0885c }); return end(b, 'home_bookcase');
 }
 
 // ---- the cellar -----------------------------------------------------------------------------------------------------

@@ -42,6 +42,12 @@ const drawer = (id, item = null, name = '') => {
   };
 };
 
+/** The door of a closet, by 'prop/part'. Most of them are held shut by a magnet. */
+const closetDoor = (id, [out, shut] = ['magnet_open', 'magnet_shut']) => ({
+  verb: (g) => (g.isOpen(id) ? 'Close' : 'Open'), label: 'the closet', priority: 0.05, slides: true,
+  run: (g) => { const open = !g.isOpen(id); g.audio.play(open ? out : shut, { position: g.worldPos(id), volume: 0.7 }); g.setOpen(id, open, open ? 0.8 : 0.5); },
+});
+
 /** Something lying in an open drawer, or anywhere else, that can be carried. */
 const takeable = (id, label, within) => ({ verb: 'Take', label, priority: 0.3, when: (g) => g.lies(id) && g.isOpen(within), run: (g) => g.take(id) });
 
@@ -110,15 +116,65 @@ export const PROP_ACTIONS = {
   old_bedside_b: appliance('old_bedside_b', 'the lamp', 'switch'),
   old_bedroom_switch: lightSwitch('the light', 'old_ceiling_spots', LAMP),
 
-  old_desk: look('the drawing', 'old_small'),
-  old_single_bed: remark('the bed', 'My feet would stick out. They did not use to.'),
-  old_bookcase: remark('the globe', 'There is a pencil dot on it. It is in the middle of the sea.'),
+  old_drawing: look('the drawing', 'old_small', { priority: 0.2 }),
+  old_laptop: remark('the laptop', 'The list goes on for a long way. Nothing is playing. It thinks something is.', { priority: 0.2 }),
+  old_keys: remark('the keys', 'One of them is worn more than the others. I can hear which one.', { priority: 0.1 }),
+  old_mic: remark('the microphone', 'It is on. It has been listening to an empty chair.'),
+  old_cactus: remark('the cactus', 'It has grown toward the room, not toward the window.'),
+  old_chest_drawers: remark('the drawers', 'The two small ones at the top were for things that mattered.'),
+  old_owl: remark('the painting', 'An owl, woken too early. Whoever painted it knew how that feels.', { priority: 0.1 }),
+  old_steel_bed: remark('the bed', 'Lie on your back, and the men on the moon go round and round the room.'),
+  old_second_desk: remark('the other desk', 'The screen is off. In it there is a room with somebody standing in it.'),
+  old_arm: appliance('old_arm', 'the lamp', 'switch'),
+  'old_white_closet/door': closetDoor('old_white_closet/door', ['door_open', 'door_close']),
+  'old_closet_1/door': closetDoor('old_closet_1/door'), 'old_closet_2/door': closetDoor('old_closet_2/door'),
   old_small_switch: lightSwitch('the light', 'old_small_lamp'),
 
   old_meter: remark('the fuses', 'Ten fuses. One of them has my room written on it.', { range: 2.2 }),
   old_shoe_shelf: remark('the shoes', 'All sizes. They get bigger towards the top.'),
   old_bottles: remark('the bottles', 'Blackcurrant, it says. The year has been rubbed out.'),
   old_boots: remark('the boots', 'Wet. It has not rained.'),
+  old_buckets: remark('the buckets', 'One of them is for the drip. I have never found the drip.'),
+  old_long_switch: lightSwitch('the light', 'old_long_lamp', LAMP),
+
+  old_garage_switch: lightSwitch('the light', 'old_garage_strip_n', LAMP),
+  old_garage_doors: remark('the garage doors', 'Barred. The air that comes in under them is from outside.'),
+  old_garage_window: remark('the window', 'Ribbed glass, level with the grass.', { range: 2.4 }),
+  old_workbench: remark('the workbench', 'Everything on it was put down for a minute.', { range: 2.1 }),
+  old_garage_shelves: remark('the shelves', 'Boxes. What it says on them is not what is in them.'),
+  old_garage_rack: remark('the shelves', 'The same box, four times. Only one of them is taped shut.'),
+  old_paint: remark('the tins', 'Every colour the rooms upstairs have ever been.'),
+  old_workwear: remark('the working clothes', 'Six coats. The one on the end is still warm at the collar.'),
+  old_locker_a: remark('the locker', 'It is not locked. It is only heavy.'),
+  old_locker_b: remark('the locker', 'The same as the other one. Something in it leans on the door.'),
+  old_tyres: remark('the tyres', 'Three winter tyres. The basket is from a shop that closed.'),
+  old_snow_thrower: remark('the snow thrower', 'Full tank. It has been a long time since there was that much snow.'),
+  old_trestle: remark('the toolbox', 'All of it in its place, apart from the hammer.'),
+  old_hose: remark('the hose', 'It has been rolled up by somebody who cared how.'),
+
+  old_washer: remark('the washing machine', 'Finished. The drum is still turning, if you do not look straight at it.'),
+  old_laundry_sink: remark('the sink', 'A bar of soap, worn to the shape of a hand.', { priority: 0.1 }),
+  old_freezer: remark('the freezer', 'Berries, bread, and a birthday cake with one slice gone.'),
+  old_washing: remark('the sheets', 'Dry a long time ago. Nobody has come down for them.', { priority: 0.1 }),
+  old_laundry_shelf: remark('the shelves', 'One basket for everybody. One more than I can count.'),
+  old_laundry_switch: lightSwitch('the light', 'old_laundry_lamp', LAMP),
+
+  old_furnace: remark('the boiler', 'It ticks when it is thinking of stopping.'),
+  old_tank: remark('the tank', 'Warm, like the side of a large animal.'),
+  old_boiler_wood: remark('the firewood', 'Enough for the winter. The pile upstairs came from here.'),
+  old_boiler_switch: lightSwitch('the light', 'old_boiler_lamp', LAMP),
+
+  old_jars: remark('the jars', 'Plums, beetroot, something golden. The years on the lids go on past this one.'),
+  old_potatoes: remark('the potatoes', 'They have started to grow towards the door.'),
+  old_storage_switch: lightSwitch('the light', 'old_storage_lamp', LAMP),
+  old_boxes: remark('the boxes', 'Christmas. All of these are Christmas.'),
+  old_skis: remark('the skis', 'Two pairs and a sledge. The small tracks always came home first.'),
+  old_crates: remark('the crates', 'They are only here because they were here.'),
+  old_storage_b_switch: lightSwitch('the light', 'old_storage_b_lamp', LAMP),
+
+  old_nook_lamp: appliance('old_nook_lamp', 'the lamp', 'switch'),
+  old_inner_tubes: remark('the inner tubes', 'For bicycles nobody has now.'),
+  old_canisters: remark('the canisters', 'Empty. Someone has written nothing on both of them.'),
 
   old_ball: remark('the silver ball', 'The whole kitchen is in it. I am not.', { priority: 0.3 }),
 };

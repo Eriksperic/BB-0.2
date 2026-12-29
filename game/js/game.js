@@ -24,8 +24,14 @@ const MOODS = {
   old_living: { tint: 0xfff2e0, haze: 0.45, vignette: 0.35 },
   old_bath: { tint: 0xfcfcf0, haze: 0.4, vignette: 0.35 },
   old_bedroom: { tint: 0xffe8cc, haze: 0.45, vignette: 0.5 },
-  old_small: { tint: 0xe8ecff, haze: 0.5, vignette: 0.45 },
+  old_small: { tint: 0xf8f4f4, haze: 0.4, vignette: 0.45 },
   old_cellar: { tint: 0xfff0d0, haze: 0.35, vignette: 0.55 },
+  old_garage: { tint: 0xf8fafc, haze: 0.4, vignette: 0.45 },
+  old_nook: { tint: 0xffecc8, haze: 0.35, vignette: 0.65 },
+  old_laundry: { tint: 0xf4f8f4, haze: 0.4, vignette: 0.45 },
+  old_boiler: { tint: 0xffe4c8, haze: 0.4, vignette: 0.6 },
+  old_storage: { tint: 0xffecc8, haze: 0.35, vignette: 0.55 },
+  old_storage_b: { tint: 0xf8ecd8, haze: 0.35, vignette: 0.55 },
 };
 
 const DOOR_LABELS = { white: 'the door', old: 'the door', pine: 'the front door', glass: 'the glass doors', cellar: 'the green door' };
@@ -93,7 +99,7 @@ export class Game {
     }
     // Walls only (not furniture) stop the player from reaching things in the next room.
     const solid = new Set(LAYOUT[id].props.map((p) => p.id));
-    space.walls = space.colliders.filter((c) => !solid.has(c.id));
+    space.walls = space.colliders.filter((c) => !solid.has(c.id) && !c.low);
   }
 
   _roomOf(id, [x, , z]) { return LAYOUT[id].rooms.find(({ bounds: [a, b, c, d] }) => x >= a - 0.05 && x <= b + 0.05 && z >= c - 0.05 && z <= d + 0.05)?.id; }
@@ -217,14 +223,14 @@ export class Game {
 
   async goThrough(spaceId, doorId) {
     if (this.mode !== 'play') return;
-    const { to, style, locked } = this.spaces[spaceId].doors.find((d) => d.id === doorId).def;
+    const { to, style, locked, hinge, pull } = this.spaces[spaceId].doors.find((d) => d.id === doorId).def;
     if (locked) { this.say(locked); return; }
     this.events.stop();
     this.mode = 'door';
     this.ui.setPrompt(null);
     this.audio.play('door_open', {});
     await this.ui.fade(1, 0.35, '#000');
-    this.transition.start(style);
+    this.transition.start(style, { hinge, pull });
     this.ps1.setMood({ tint: 0xffffff, haze: 0.4, vignette: 0.5 }, 0);
     this.ui.fade(0, 0.35, '#000');
     await new Promise((resolve) => { this._doorDark = resolve; });

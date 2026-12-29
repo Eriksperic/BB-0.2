@@ -34,11 +34,12 @@ export function ceiling_light(rig, { on = false } = {}) {
   return finish(g, { states: { on: l.set }, update: l.update, parts: { dome } });
 }
 
-export function light_switch(rig, { on = false } = {}) {
+export function light_switch(rig, { on = false, round = false } = {}) {
   const b = new Shaper(rig);
-  b.extrude(rounded(0.092, 0.142, 0.012), 0.009, { at: [0, 0, 0.0045], front: 0.9, color: 0xe6dcc4, cap: { color: 0xf2e8d0 } });
+  if (round) b.lathe([[0.043, 0], [0.041, 0.006], [0.034, 0.0092], [0, 0.0093]], { sides: 14, rot: [PI / 2, 0, 0], color: 0xf0ece0 });
+  else b.extrude(rounded(0.092, 0.142, 0.012), 0.009, { at: [0, 0, 0.0045], front: 0.9, color: 0xe6dcc4, cap: { color: 0xf2e8d0 } });
   b.quad({ size: [0.022, 0.044], at: [0, 0, 0.0095], color: 0x8c8068 });
-  for (const y of [-1, 1]) b.quad({ size: [0.011, 0.011], at: [0, y * 0.05, 0.0098], rot: [0, 0, 0.5 + y], color: 0x9c9078 });
+  if (!round) for (const y of [-1, 1]) b.quad({ size: [0.011, 0.011], at: [0, y * 0.05, 0.0098], rot: [0, 0, 0.5 + y], color: 0x9c9078 });
   const g = b.done({ name: 'light_switch' }), l = new Shaper(rig);
   l.box({ size: [0.017, 0.032, 0.02], at: [0, 0, 0], rot: [PI / 2, 0, 0], taper: 0.8, color: 0xfff6e0, faces: 'xXYzZ' });
   const lever = l.done(); lever.position.z = 0.005; g.add(lever);

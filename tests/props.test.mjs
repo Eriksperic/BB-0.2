@@ -10,9 +10,10 @@ import { buildProp, PROP_NAMES } from '../game/js/props/index.js';
 
 const rig = () => new LightRig();
 const ALL = Object.entries(LAYOUT).flatMap(([space, s]) => s.props.map((p) => ({ ...p, space })));
-const CEILING = new Set(['ceiling_light', 'old_ball', 'home_spots', 'home_dandelion', 'home_iron_lamp']);
-const RECESS = new Set(['home_bath_sill', 'home_bay_sill', 'home_bay_radiator', 'home_glass_balls']);
-const WALL = new Set(['home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_birch_doors', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
+const CEILING = new Set(['cellar_strip', 'ceiling_light', 'old_ball', 'home_spots', 'home_dandelion', 'home_iron_lamp']);
+const RECESS = new Set(['blue_cactus', 'home_bath_sill', 'home_bay_sill', 'home_bay_radiator', 'home_glass_balls']);
+const BEHIND = new Set(['white_closet', 'thin_closet']); // set into the wall
+const WALL = new Set(['blue_curtains', 'blue_sill', 'blue_wall_lamp', 'cellar_bulb', 'cellar_gates', 'cellar_window', 'cellar_skis', 'home_porch_door', 'home_round_mirror', 'home_oval', 'home_hall_mirror', 'home_keypad', 'home_mirror_cabinet', 'home_hooks', 'home_drying_rack', 'home_plaque', 'home_globe_lamp', 'home_thermometer', 'home_sconce', 'home_poster', 'home_red_towel', 'home_door_clock', 'home_curtains', 'home_sill', 'home_uplight', 'home_gold_mirror', 'home_tall_mirror', 'home_closet_door', 'home_blind', 'home_meter', 'home_moon', 'home_jacket', 'wall_clock', 'photo', 'light_switch', 'thermostat', 'calendar', 'towel_rail', 'mirror_frame', 'height_marks', 'old_sill', 'old_valance', 'old_poster', 'old_board', 'old_clock', 'old_cat', 'old_towels', 'old_wainscot', 'old_frame', 'old_glass_door', 'old_sconce', 'old_calendar']);
 const SOFT = 0.03;
 
 /** Bounds of what is actually drawn (setFromObject would count hidden meshes too). */
@@ -65,15 +66,15 @@ test('wall props stick out of the wall, ceiling props hang from the ceiling', ()
   for (const p of ALL) {
     const b = bounds(buildProp(p.prop, rig(), p.opts));
     if (WALL.has(p.prop)) { assert.ok(b.min.z >= -0.004 && b.min.z < 0.02, `${p.id} back at ${b.min.z}`); assert.ok(b.max.z > 0 && b.max.z < 0.16, `${p.id} sticks out ${b.max.z}`); }
-    if (CEILING.has(p.prop)) { assert.ok(b.max.y <= 0.001 && b.max.y > -0.02, `${p.id} top at ${b.max.y}`); const over = ALL.some((q) => { const f = q.space === p.space && q.solid && propFootprint(q); return f && p.pos[0] > f[0] && p.pos[0] < f[1] && p.pos[2] > f[2] && p.pos[2] < f[3]; }); assert.ok(p.pos[1] + b.min.y > (over ? 1.4 : 1.8), `${p.id} hangs to ${p.pos[1] + b.min.y}`); }
+    if (CEILING.has(p.prop)) { assert.ok(b.max.y <= 0.001 && b.max.y > -0.02, `${p.id} top at ${b.max.y}`); const over = ALL.some((q) => { const f = q.space === p.space && q.solid && propFootprint(q); return f && p.pos[0] > f[0] && p.pos[0] < f[1] && p.pos[2] > f[2] && p.pos[2] < f[3]; }); const floor = LAYOUT[p.space].winder && LAYOUT[p.space].rooms.some((r) => r.height < 0 && p.pos[0] >= r.bounds[0] && p.pos[0] <= r.bounds[1] && p.pos[2] >= r.bounds[2] && p.pos[2] <= r.bounds[3]) ? -2.4545 : 0; assert.ok(p.pos[1] + b.min.y - floor > (over ? 1.4 : 1.8), `${p.id} hangs to ${p.pos[1] + b.min.y}`); }
   }
 });
 
 test('what stands in a deep window stands inside its recess', () => {
-  const on = ALL.filter((p) => RECESS.has(p.prop)); assert.equal(on.length, 4);
+  const on = ALL.filter((p) => RECESS.has(p.prop)); assert.equal(on.length, 5);
   for (const p of on) {
-    const w = LAYOUT[p.space].windows.find((q) => q.deep || q.bay), b = bounds(buildProp(p.prop, rig(), p.opts)), sill = w.pos[1] - w.size[1] / 2, y = p.pos[1]; assert.equal(p.pos[2], w.pos[2]);
-    assert.ok(b.min.z > -(w.deep ?? w.bay.depth) + 0.02 && b.max.z < 0.001 && b.min.x > -w.size[0] / 2 && b.max.x < w.size[0] / 2 && y + b.max.y < w.pos[1] + w.size[1] / 2, `${p.id}: ${JSON.stringify(b)}`);
+    const w = LAYOUT[p.space].windows.find((q) => q.deep || q.bay || q.recess), b = bounds(buildProp(p.prop, rig(), p.opts)), sill = w.pos[1] - w.size[1] / 2, y = p.pos[1]; assert.equal(p.pos[2], w.pos[2]);
+    assert.ok(b.min.z > -(w.deep ?? w.bay?.depth ?? w.recess + 0.04) + 0.02 && b.max.z < 0.001 && b.min.x > -w.size[0] / 2 && b.max.x < w.size[0] / 2 && y + b.max.y < w.pos[1] + w.size[1] / 2, `${p.id}: ${JSON.stringify(b)}`);
     if (p.prop === 'home_bay_radiator') assert.ok(y + b.max.y < sill - 0.045 && b.min.z > -0.17, `${p.id} is under the stone, in its niche: ${JSON.stringify(b)}`);
     else if (p.prop === 'home_glass_balls') assert.ok(y + b.min.y > sill + 0.45, `${p.id} hangs clear of the lamps`);
     else assert.ok(y - sill >= 0 && y - sill < 0.02, `${p.id}: ${y - sill} above the sill`);
@@ -81,7 +82,7 @@ test('what stands in a deep window stands inside its recess', () => {
 });
 
 test('nothing pokes through the walls of its room', () => {
-  for (const p of ALL.filter((q) => !RECESS.has(q.prop))) {
+  for (const p of ALL.filter((q) => !RECESS.has(q.prop) && !BEHIND.has(q.prop))) {
     const room = LAYOUT[p.space].rooms.find(({ bounds: [a, b, c, d] }) => p.pos[0] >= a - 0.02 && p.pos[0] <= b + 0.02 && p.pos[2] >= c - 0.02 && p.pos[2] <= d + 0.02), [a, b, c, d] = room.bounds, B = bounds(placed(p)), e = 0.012;
     assert.ok(B.min.x >= a - e && B.max.x <= b + e && B.min.z >= c - e && B.max.z <= d + e && B.max.y <= room.height + e, `${p.space}/${p.id}: ${JSON.stringify(B)} vs ${room.bounds}`);
   }
@@ -189,4 +190,18 @@ test('the wolf stands as high as the window, moves its parts, and goes out of si
   const x = middle(); set('side', 0.68); go(0.3); const mid = middle() - x; assert.ok(mid > 0.2 && mid < 0.5, `slides, does not jump: ${mid}`); go(0.8); assert.ok(Math.abs(middle() - x - 0.68) < 0.05);
   assert.ok(Math.abs(bounds(parts.paw_l).max.z - 0.38) < 0.08, 'paws stay on the glass');
   set('up', false); go(0.5); assert.ok(bounds(g).isEmpty()); set('up', true); go(0.2); reset(); assert.ok(bounds(g).isEmpty());
+});
+
+test('closets fit their openings, do not run into each other through the wall, and open without going through anything', () => {
+  const places = [];
+  for (const p of ALL.filter((q) => BEHIND.has(q.prop))) {
+    const c = LAYOUT[p.space].closets.find((q) => q.pos[2] === p.pos[2] && q.pos[0] === p.pos[0]), g = placed(p), { parts, set } = g.userData, east = p.yaw > 0; assert.ok(c, p.id);
+    parts.door.visible = false; const b = bounds(g); parts.door.visible = true; places.push([p.id, b]);
+    const deep = east ? p.pos[0] - b.min.x : b.max.x - p.pos[0]; assert.ok(Math.abs(deep - c.depth) < 0.02, `${p.id} is ${deep} deep`); assert.ok(b.max.z - b.min.z > c.width - 0.001, `${p.id} covers its opening`);
+    const shut = bounds(parts.door); set('door', 1); g.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), near = ALL.filter((q) => q.space === p.space && q.solid).map((q) => [q, propFootprint(q), bounds(placed(q)).max.y]); let out = 0;
+    parts.door.traverse((m) => { if (!m.isMesh) return; for (const i of m.geometry.index.array) { v.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld); out = Math.max(out, east ? v.x - p.pos[0] : p.pos[0] - v.x); for (const [q, f, top] of near) assert.ok(!(v.x > f[0] && v.x < f[1] && v.z > f[2] && v.z < f[3] && v.y < top), `${p.id} runs into ${q.id}`); } });
+    assert.ok(out > 0.25, `${p.id} opens into the room`); set('door', 0); g.updateMatrixWorld(true); assert.ok(bounds(parts.door).equals(shut), 'and shuts');
+  }
+  assert.equal(places.length, 3); for (const [a, A] of places) for (const [b, B] of places) if (a < b) assert.ok(!A.clone().expandByScalar(-0.021).intersectsBox(B), `${a} runs into ${b}`);
 });

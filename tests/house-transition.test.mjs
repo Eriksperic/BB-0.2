@@ -68,3 +68,20 @@ test('the camera takes the shape of whatever it is drawn to', () => {
   t.scene.onBeforeRender(null, t.scene, t.camera, { width: 520, height: 240 });
   assert.ok(Math.abs(t.camera.aspect - 520 / 240) < 1e-9);
 });
+
+test('a door hinged on the right and pulled opens towards you, clear of the camera', () => {
+  const t = new DoorTransition(), p = new THREE.Vector3();
+  t.start('cellar', { hinge: 'right', pull: true });
+  let widest = 0;
+  while (t.update(1 / 60) !== 'dark') {
+    const leaves = []; t.scene.traverseVisible((o) => { if (o.name === 'leaf') leaves.push(o); });
+    assert.equal(leaves.length, 1); const [leaf] = leaves;
+    assert.ok(leaf.position.x > 0, 'hinged on the right');
+    widest = Math.max(widest, leaf.rotation.y * leaf.userData.swing);
+    leaf.updateWorldMatrix(true, true); let gap = Infinity;
+    leaf.traverse((o) => { if (o.isMesh && o.userData.tex !== 'brass') { o.geometry.computeBoundingBox(); gap = Math.min(gap, o.geometry.boundingBox.distanceToPoint(o.worldToLocal(p.copy(t.camera.position)))); } });
+    assert.ok(gap > 0.12, `camera ${gap.toFixed(3)} m from the door`);
+    if (widest > 0.5) assert.ok(new THREE.Box3().setFromObject(leaf).max.z > 0.3, 'it comes out on our side');
+  }
+  assert.ok(widest > 1.5, 'and it opens');
+});

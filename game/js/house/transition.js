@@ -28,22 +28,23 @@ export class DoorTransition {
     };
   }
 
-  _set(style) {
+  _set(style, { hinge = 'left', pull = false } = {}) {
     if (!STYLES[style]) throw new Error(`Unknown door style: ${style}`);
-    if (!this._sets.has(style)) {
-      const root = new THREE.Group(), b = new MeshBuilder(this.rig), leaves = swingingDoor(this.rig, style);
+    const key = `${style}/${hinge}/${pull}`;
+    if (!this._sets.has(key)) {
+      const root = new THREE.Group(), b = new MeshBuilder(this.rig), leaves = swingingDoor(this.rig, style, { hinge, pull });
       standingFrame(b, { color: STYLES[style].frame });
       for (const leaf of leaves) leaf.position.z = -0.06;
       root.add(b.build(), ...leaves);
       root.visible = false; this.scene.add(root);
-      this._sets.set(style, { root, leaves });
+      this._sets.set(key, { root, leaves });
     }
-    return this._sets.get(style);
+    return this._sets.get(key);
   }
 
-  /** style: a key of STYLES */
-  start(style) {
-    const set = this._set(style);
+  /** style: a key of STYLES. `how`: a door's `hinge` and `pull`, as in the layout */
+  start(style, how) {
+    const set = this._set(style, how);
     for (const s of this._sets.values()) s.root.visible = s === set;
     this._current = set; this._t = 0; this._dark = false; this.active = true;
     this._pose();
@@ -72,7 +73,7 @@ export class DoorTransition {
     c.position.set(0.1 * (1 - k) + 0.08 * smooth(0.5, 1.6, t), 1.16 + 0.24 * k + 0.012 * Math.sin(t * 2.4), START_Z - TRAVEL * (0.3 * k + 0.7 * k * k));
     c.rotation.set(0.01 - 0.03 * k, 0.05 * (1 - k), 0.006 * Math.sin(t * 1.3), 'YXZ');
     const swing = smooth(0.5, 1.95, t), up = smooth(0, 0.5, t), u = this.rig.uniforms;
-    for (const leaf of leaves) leaf.rotation.y = leaf.userData.swing * swing * 1.75; // away from us
+    for (const leaf of leaves) leaf.rotation.y = leaf.userData.swing * swing * 1.75; // away from us, unless it is pulled
     this._key.intensity = 1.5 * up;
     u.uAmbient.value.setHex(0x383440).multiplyScalar(up);
     // At the end the dark closes over everything.

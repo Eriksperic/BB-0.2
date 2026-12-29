@@ -7,6 +7,7 @@ const PROP_SOUND = {
   old_fridge: { kind: 'fridge', volume: 0.7, reach: 7, rise: 0.5 },
   home_short_fridge: { kind: 'small_fridge', volume: 0.5, reach: 10, rise: 0.4 }, // heard all through the living room too
   home_meter: { kind: 'fluorescent', volume: 0.4, reach: 2.6, rise: 0 }, // the one thing awake down there
+  cellar_boiler: { kind: 'fridge', volume: 0.6, reach: 7, rise: 0.6 }, // a big slow machine that starts and stops by itself
   old_clock: { kind: 'clock', volume: 0.8, reach: 5, rise: 0 },
   home_door_clock: { kind: 'quartz_clock', volume: 0.8, reach: 3, rise: 0 },
   faucet: { kind: 'faucet', volume: 1, reach: 8, rise: 0 },

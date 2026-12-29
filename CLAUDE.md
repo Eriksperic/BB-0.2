@@ -11,11 +11,33 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - **There is no ending yet.** You wake on the sofa and explore. There will be one ending, the same whatever the player does on the way.
 - **The first house has been removed.** The game began with another house, with a hallway that stretched, a mirror with a faceless figure, an evening and an ending in a bed. The last version with it is commit `0afd1c7`; look there for how those were done. Much of the first design document describes that house.
 - **The ground outside is real** (`house/terrain.js`): heights and trees from laser scanning, turned into the coordinates of `outside.js`. It is the one thing not shaped by hand (owner). Never add to it where it is from: no address, place name, coordinates or map. The credit in README.md must stay. Level ground is kept round the house; flat and growing things are laid on the land (`settle`), buildings stand upright on it (`standing`).
-- The front door, the porch door and the green cellar door are locked. What they are for is undecided.
+- The front door, the porch door and the green double doors in the garage are locked. What they are for is undecided.
+- **The cellar is whole** (28 December 2026): garage, laundry room, boiler room, two storage rooms, a long passage and a room under the stair, in both modes. `docs/superpowers/specs/2026-12-28-cellar-design.md` says what is known and what is guessed. The owner means to send measurements, and photographs of the boiler room.
+- **The smaller bedroom is as it was some years ago** (28 December 2026): blue paper, a border from space, and a table full of music things, in both modes. It was measured from one photograph and from what the window reflected. Real: the window wall, what stands on the table and the chest, the second desk, the bed. Guessed: the depth of the room (2.7 m). On purpose not like the photograph: the painting is an animal of our own, the chest stands 40 cm further from the window so that the closet door is free, and nothing has a brand.
+- **The closets between the bedrooms** (28 December 2026, owner and photographs): the larger bedroom has two next to each other, one thin birch door each, handles towards each other, held by magnets and closing on a smooth white baseboard at least 15 cm high. The southern one shares its depth with the smaller bedroom's closet behind it, so those two get half each. The smaller bedroom's has a proper white door and nothing in it but a thick board above your head (owner). The shelves and the rail in the other two are made up. They open where you stand: `props/closets.js`, with `closets` in the layout for the hole in the wall. The white door only opens a third of the way, because the table stands there.
 - `game/js/story/fragments.js` holds the journal, with the rules for writing more at the top.
 - The repository was renamed to `BB-0.2` (December 2026). The game is at https://eriksperic.github.io/BB-0.2/ and its title is still "The House". See "Renaming" below.
 - GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
+
+## Links for the owner
+
+Whenever you tell the owner that something is live or ready to try, or point them to the game at all, give both links, for convenience (owner):
+
+- Exploration Mode: https://eriksperic.github.io/BB-0.2/
+- Story Mode: https://eriksperic.github.io/BB-0.2/?story
+
+## Straight to main, or a branch
+
+The owner is the only one working on this (owner).
+
+- **Cosmetic and smaller changes, which change nothing in the code's architecture or structure:** commit them straight to `main`, with a short, clear, descriptive message, and push, without asking. That puts them live. Then give both links (above), and say what to look at. "Before pushing" still applies.
+- **Larger features, refactorings, and experiments the owner may not want in the game:** work on a branch, and ask before merging it into `main`.
+- When it is unclear which a change is, ask.
+
+## Branch names
+
+Name a branch after what is being built, for example `claude/cellar-rooms` or `claude/boiler-photos`, and use it instead of the automatically generated name. The owner gives permission to create it and push to it (owner).
 
 ## Next step and what is still to come
 
@@ -57,10 +79,9 @@ A second, private game set in the same house is made elsewhere. Its material doe
 The owner has since chosen horror; see the design document named under Status. These are older ideas, from before that:
 
 1. A light in one window on the title screen, in a different room each time you come back
-2. The locked front door as the goal: finding the key, or deciding not to leave
-3. The cellar changes the house: one small thing is different each time you come back up
-4. An ending in the big bed: you lie down, and wake on the sofa again
-5. Going out into the moonlit garden, much of which already exists
+2. The cellar changes the house: one small thing is different each time you come back up
+3. An ending in the big bed: you lie down, and wake on the sofa again
+4. Going out into the moonlit garden, much of which already exists
 6. Night sounds: wind in the trees, the house creaking, the fire ticking
 7. Vertex jitter that grows when something is wrong
 
@@ -79,8 +100,8 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 ## Where things are
 
 - `game/js/house/layout.js` is the source of truth for every position: metres, +X east, +Z south, +Y up. "North" is north on the plan, not on a compass.
-- The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`.
-- Its objects are in `game/js/props/old.js` and `home.js`, their surfaces in `game/js/ps1/art-old.js` and `art-home.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
+- The ids in the house start with `old`, because it began as "the other kitchen". Its rooms are `old`, `old_living`, `old_bath`, `old_bedroom`, `old_small` and `old_cellar`, and below ground also `old_garage`, `old_laundry`, `old_boiler`, `old_storage`, `old_storage_b` and `old_nook` (under the stair).
+- Its objects are in `game/js/props/old.js`, `home.js`, `blue.js` (the smaller bedroom), `closets.js` and `cellar.js`, their surfaces in `game/js/ps1/art-old.js`, `art-home.js` and `art-blue.js`. The garden is in `game/js/house/outside.js` and `outbuildings.js`.
 - Sounds are made in code, in `game/js/audio/`, except the recorded ones listed in `recordings.js`. A recording replaces the generated sample with the same key, which is the fallback if the file is missing. The recorded lamp button is on the wall switches in the current house except the bathroom's and the smaller bedroom's; the floor lamp and bedside lamps keep the generated click.
 - **Adding things:** an item is an entry in `story/items.js` (words, picture, the prop that shows it) and an action `prop/part` made with `takeable()`. Something that happens by itself is an event in the list in `story/events.js`, with a file of its own like `wolf-at-window.js`. A creature is a prop in `props/creatures.js`, and knows nothing about when it is used. `game.js` should not need to change for any of them.
 - **The save has two kinds of memory** (`story/state.js`): `items` and `facts` are for good, and anything that may matter later belongs there; `switches` and `flags` are until you wake up again. New fields may be added, but never change `VERSION` or the names in `modes.js`.
@@ -89,6 +110,7 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 
 ## Easy to get wrong
 
+- A door can have a `hinge` and a `pull` (it opens towards you).
 - Vertex jitter moves every corner a little. Flat things lying on the floor need the rug treatment (a polygon offset) or the floor shows through them, and walls must run behind the trim by `TUCK` or gaps open. Look at new geometry with jitter at 4 as well.
 - The lamps of a room stop at its walls. What stands outside a window needs a light of its own, as the wolf has.
 - Seen from outside, the house is a separate model from the rooms. A changed window or door has to be changed in both.
@@ -97,8 +119,10 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 
 - Fix before the next scare: an event whose `stop()` throws is caught only when the event ends by itself, not when `game.js` ends it (leaving the room or returning to the title).
 - Small things from the last review, left as they are: moving left on the journal's Notes tab may jump to the newest note (not confirmed), the wolf scare makes a few small objects every frame, and two tests repeat the code's numbers instead of testing what they do.
+- The garage's double doors are not on the outside of the house. That gable cannot be seen from anywhere yet; it must have them before the garden can be walked in.
 - The bathroom door has a round knob; it should be a brass lever. All the older doors share one handle.
 - The tall floor lamp in the dining room is made up: a thin black stem and a pale shade. The owner meant to send a picture of the real one, but it never arrived.
 - Nothing has been measured on the owner's phone. The living room, dining room and title screen draw the most, so ask about those if something stutters.
-- The smaller bedroom is invented, and its far end reaches further than the outside of the house does.
+- Both bedrooms now end at the same wall to the south, half a metre further out than the owner's plan has it. The owner will adjust.
+- What the window in the smaller bedroom reflects is a painting of the opposite wall (`window_blue_room`), as strong as the ceiling lamp. Move furniture there, and it has to be painted again.
 - The dining room and the larger bedroom come from photos only, so sizes there are estimates. The owner plans to scan the whole house again, which will settle them.
