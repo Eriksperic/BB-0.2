@@ -17,6 +17,14 @@ A first-person browser game in the style of a PlayStation 1 game. README.md has 
 - GitHub Pages serves the default branch, `main` (renamed from `claude/friendly-cannon-qi47zz`, 27 December 2026), so **a push there goes live**. The other `claude/house-*` branches are old and already merged.
 - The owner develops from an Android phone and plays with a Bluetooth controller. They judge feel on the phone, so explain changes in plain words and say what to look at.
 
+## Next step and what is still to come
+
+**Next step, suggested on 29 December 2026 and not yet approved:** darkness and the fuses together. With every lamp off the rooms are still fully readable, so a darker night would make everything after it more frightening, and pulling a fuse would put part of the house out. The fuses belong in both modes (see "A puzzle" above); what darkness does in Exploration Mode is for the owner to say. Start with a short design and get the owner's yes. The design document's table "Later" says what darkness needs (the living room already uses all 8 of its lights), and fuses need "the switch is on" to be separate from "the lamp is lit".
+
+**Built** of what the owner asked for: the inventory, choices saved for good, a list of events for scares, creatures apart from their scares, two modes, and the first piece (whistle and wolf).
+
+**Planned only, no code yet:** being hurt (something has to be able to hurt you first), walls that bend or breathe, the mirrored house, the upside-down house, the endless corridor, mouse-sized and chased, puzzles (using items on things, doors that unlock), more wolves, the one ending, choosing the mode on the title screen, and anything but a door moving you somewhere (mirrors, dreams, blackouts). Sizes and what was tried are in the design document's "The surreal parts". Something that hunts you indoors, and walking in the garden, are expensive whenever they are done.
+
 ## This repository is public
 
 The house (`?room=old…` in the code) is modelled on private reference material. Never commit:
@@ -87,6 +95,8 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 
 ## Known leftovers
 
+- Fix before the next scare: an event whose `stop()` throws is caught only when the event ends by itself, not when `game.js` ends it (leaving the room or returning to the title).
+- Small things from the last review, left as they are: moving left on the journal's Notes tab may jump to the newest note (not confirmed), the wolf scare makes a few small objects every frame, and two tests repeat the code's numbers instead of testing what they do.
 - The bathroom door has a round knob; it should be a brass lever. All the older doors share one handle.
 - The tall floor lamp in the dining room is made up: a thin black stem and a pale shade. The owner meant to send a picture of the real one, but it never arrived.
 - Nothing has been measured on the owner's phone. The living room, dining room and title screen draw the most, so ask about those if something stutters.
