@@ -27,9 +27,17 @@ Whenever you tell the owner that something is live or ready to try, or point the
 - Exploration Mode: https://eriksperic.github.io/BB-0.2/
 - Story Mode: https://eriksperic.github.io/BB-0.2/?story
 
+## Straight to main, or a branch
+
+The owner is the only one working on this (owner).
+
+- **Cosmetic and smaller changes, which change nothing in the code's architecture or structure:** commit them straight to `main`, with a short, clear, descriptive message, and push, without asking. That puts them live. Then give both links (above), and say what to look at. "Before pushing" still applies.
+- **Larger features, refactorings, and experiments the owner may not want in the game:** work on a branch, and ask before merging it into `main`.
+- When it is unclear which a change is, ask.
+
 ## Branch names
 
-Name the working branch after what is being built, for example `claude/cellar-rooms` or `claude/boiler-photos`, and use it instead of the automatically generated name. The owner gives permission to create it and push to it (owner).
+Name a branch after what is being built, for example `claude/cellar-rooms` or `claude/boiler-photos`, and use it instead of the automatically generated name. The owner gives permission to create it and push to it (owner).
 
 ## This repository is public
 
