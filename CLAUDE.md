@@ -120,7 +120,7 @@ One unit test, "update() does not allocate", counts memory and now and then fail
 - Fix before the next scare: an event whose `stop()` throws is caught only when the event ends by itself, not when `game.js` ends it (leaving the room or returning to the title).
 - Small things from the last review, left as they are: moving left on the journal's Notes tab may jump to the newest note (not confirmed), the wolf scare makes a few small objects every frame, and two tests repeat the code's numbers instead of testing what they do.
 - The garage's double doors are not on the outside of the house. That gable cannot be seen from anywhere yet; it must have them before the garden can be walked in.
-- The bathroom door has a round knob; it should be a brass lever. All the older doors share one handle.
+- The glass double doors still have small round pulls. Every other older door has the same brass lever, which goes down and up when you walk through.
 - The tall floor lamp in the dining room is made up: a thin black stem and a pale shade. The owner meant to send a picture of the real one, but it never arrived.
 - Nothing has been measured on the owner's phone. The living room, dining room and title screen draw the most, so ask about those if something stutters.
 - Both bedrooms now end at the same wall to the south, half a metre further out than the owner's plan has it. The owner will adjust.

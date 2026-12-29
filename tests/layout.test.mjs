@@ -46,3 +46,7 @@ test('light, sound and switch references resolve within their space', () => {
     if (p.prop === 'light_switch') assert.ok(p.switches?.length, `${sid}/${p.id} does nothing`);
   }
 });
+
+test('every lamp gives light', () => {
+  for (const [sid, s] of Object.entries(LAYOUT)) for (const p of s.props) if (p.light) assert.ok(s.lights.find((l) => l.id === p.light).intensity > 0.2, `${sid}/${p.id}`);
+});

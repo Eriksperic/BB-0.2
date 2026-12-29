@@ -72,8 +72,11 @@ export class DoorTransition {
     // A slow approach that gathers a little as the way opens.
     c.position.set(0.1 * (1 - k) + 0.08 * smooth(0.5, 1.6, t), 1.16 + 0.24 * k + 0.012 * Math.sin(t * 2.4), START_Z - TRAVEL * (0.3 * k + 0.7 * k * k));
     c.rotation.set(0.01 - 0.03 * k, 0.05 * (1 - k), 0.006 * Math.sin(t * 1.3), 'YXZ');
-    const swing = smooth(0.5, 1.95, t), up = smooth(0, 0.5, t), u = this.rig.uniforms;
-    for (const leaf of leaves) leaf.rotation.y = leaf.userData.swing * swing * 1.75; // away from us, unless it is pulled
+    const swing = smooth(0.62, 1.97, t), up = smooth(0, 0.35, t), press = smooth(0.32, 0.6, t) - smooth(0.9, 1.25, t), u = this.rig.uniforms;
+    for (const leaf of leaves) {
+      leaf.rotation.y = leaf.userData.swing * swing * 1.75; // away from us, unless it is pulled
+      for (const lever of leaf.userData.levers) lever.rotation.z = lever.userData.down * press; // down, and up again once the door is on its way
+    }
     this._key.intensity = 1.5 * up;
     u.uAmbient.value.setHex(0x383440).multiplyScalar(up);
     // At the end the dark closes over everything.
