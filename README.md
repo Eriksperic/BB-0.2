@@ -1,6 +1,6 @@
 # The House
 
-A first-person walk through a house you may or may not remember. Enjoy your stay. 
+A first-person walk through a house you may or may not remember, in the style of PlayStation 1 graphics. Enjoy your stay. 
 
 **Play:** https://eriksperic.github.io/BB-0.2/ (Android Chrome in landscape, best with a controller and headphones)
 
