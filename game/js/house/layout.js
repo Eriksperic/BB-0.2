@@ -224,7 +224,7 @@ export const LAYOUT = {
     spawns: {},
     lights: [
       { id: 'old_bedside_w', position: [0.42, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 }, { id: 'old_bedside_e', position: [2.72, 1.05, 9.35], color: 0xffd8a0, intensity: 0.9, radius: 2.9 },
-      { id: 'old_spots', position: [1.6, 2.2, 7.1], color: 0xffecd0, intensity: 0, radius: 5.5 }, { id: 'old_from_hall', position: [0.35, 1.4, 6.5], color: 0xffd8a8, intensity: 0.45, radius: 2.8 },
+      { id: 'old_spots', position: [1.6, 2.2, 7.1], color: 0xffecd0, intensity: 0.85, radius: 5.5 }, { id: 'old_from_hall', position: [0.35, 1.4, 6.5], color: 0xffd8a8, intensity: 0.45, radius: 2.8 },
     ],
     props: [
       { id: 'old_chest_white', prop: 'home_chest', pos: [0.72, 0, 5.71], yaw: FACE.S, solid: [0.8, 0.43] },

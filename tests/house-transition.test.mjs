@@ -85,3 +85,15 @@ test('a door hinged on the right and pulled opens towards you, clear of the came
   }
   assert.ok(widest > 1.5, 'and it opens');
 });
+
+test('the lever goes down before the door moves, and is up again before you are through; no door has a round knob', () => {
+  const t = new DoorTransition(), box = new THREE.Box3();
+  for (const [style, how] of [['white'], ['old'], ['pine'], ['cellar'], ['cellar', { hinge: 'right', pull: true }]]) {
+    t.start(style, how); let lowest = 0, atMove = null, last = 0;
+    const leaf = () => { let l; t.scene.traverseVisible((o) => { if (o.name === 'leaf') l = o; }); return l; }, { levers } = leaf().userData;
+    assert.equal(levers.length, 2, `${style}: one on each side`);
+    const tip = () => { leaf().updateWorldMatrix(true, true); return box.setFromObject(levers[0]).min.y; }, rest = tip();
+    while (t.update(1 / 60) !== 'dark') { const down = rest - tip(); if (atMove === null && Math.abs(leaf().rotation.y) > 0.02) atMove = down; lowest = Math.max(lowest, down); last = down; }
+    assert.ok(lowest > 0.03 && lowest < 0.12, `${style}: the tip sinks ${lowest}`); assert.ok(atMove > lowest * 0.9, `${style}: down before the door opens (${atMove})`); assert.ok(last < 0.001, `${style}: and up again`);
+  }
+});

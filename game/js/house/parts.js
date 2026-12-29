@@ -42,26 +42,32 @@ function pull(b, x, z, matrix) {
   b.cylinder({ r: 0.02, rTop: 0.011, h: 0.01, at: [x, 1.03, z + 0.026], ...brass });
 }
 
-/** The handle on the side facing +z, at about a metre, on the right; double doors have a pull each. `z` is the face of the door. */
-export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1, width = DOOR.width } = {}) {
+const LEVER_Y = 1.02, handleX = (side, width) => side * (width / 2 - 0.075); // what the lever turns about
+
+/** The handle on the side facing +z, at about a metre, on the right; double doors have a pull each. `z` is the face of the door. `part`: only the 'plate' or only the 'lever'. */
+export function doorHandle(b, style, { matrix = null, z = LEAF_Z, side = 1, width = DOOR.width, part = null } = {}) {
   if (PAIR.has(style)) { for (const s of [-1, 1]) pull(b, s * 0.047, z, matrix); return; }
-  const x = side * (width / 2 - 0.075), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
+  const plate = part !== 'lever', lever = part !== 'plate', x = handleX(side, width), rot = [Math.PI / 2, 0, 0], brass = { tex: 'brass', rot, matrix };
   if (style === 'cellar') { // a steel plate with a keyhole, and a lever with a grip the colour of old piano keys
     const steel = { matrix, color: 0xa8a49c }, Z = z + 0.004;
-    b.box({ size: [0.042, 0.19, 0.006], at: [x, 0.88, z + 0.003], faces: 'xXyYZ', ...steel }); b.quad({ size: [0.01, 0.022], at: [x, 0.93, z + 0.0085], matrix, color: 0x1c1814 });
-    b.cylinder({ r: 0.011, h: 0.045, sides: 5, at: [x, 1.02, Z], rot, matrix, color: 0xb4b0a8 });
+    if (plate) { b.box({ size: [0.042, 0.19, 0.006], at: [x, 0.88, z + 0.003], faces: 'xXyYZ', ...steel }); b.quad({ size: [0.01, 0.022], at: [x, 0.93, z + 0.0085], matrix, color: 0x1c1814 }); }
+    if (!lever) return;
+    b.cylinder({ r: 0.011, h: 0.045, sides: 5, at: [x, LEVER_Y, Z], rot, matrix, color: 0xb4b0a8 });
     b.box({ size: [0.055, 0.018, 0.016], at: [x - side * 0.022, 1.011, z + 0.045], ...steel }); b.box({ size: [0.08, 0.024, 0.02], at: [x - side * 0.088, 1.008, z + 0.045], matrix, color: 0xe8dcc0 });
     return;
   }
-  if (style === 'closet') { // a brass lever on a round plate, and another plate for the key
-    for (const y of [1.02, 0.945]) b.cylinder({ r: 0.026, rTop: 0.022, h: 0.008, sides: 9, at: [x, y, z], ...brass, color: 0xe8c880 }); b.quad({ size: [0.007, 0.018], at: [x, 0.945, z + 0.0095], matrix, color: 0x241c10 });
-    b.cylinder({ r: 0.01, h: 0.042, sides: 6, at: [x, 1.02, z + 0.006], caps: '', ...brass }); for (const [a, w, h, y] of [[0.018, 0.056, 0.018, 1.012], [0.062, 0.044, 0.023, 1.007], [0.093, 0.022, 0.018, 1.009]]) b.box({ size: [w, h, 0.016], at: [x - side * a, y, z + 0.046], faces: 'xXyYzZ', tex: 'brass', matrix });
-    return;
-  }
-  b.cylinder({ r: 0.034, rTop: 0.03, h: 0.01, sides: 8, at: [x, 1, z], ...brass, color: 0xd8c8a8 });
-  b.cylinder({ r: 0.012, h: 0.03, sides: 5, at: [x, 1, z + 0.008], caps: '', ...brass, color: 0xb0a080 });
-  b.cylinder({ r: 0.018, rTop: 0.034, h: 0.02, sides: 8, at: [x, 1, z + 0.032], caps: '', ...brass });
-  b.cylinder({ r: 0.034, rTop: 0.02, h: 0.018, sides: 8, at: [x, 1, z + 0.052], ...brass });
+  // a brass lever on a round plate, and another plate for the key
+  if (plate) { for (const y of [LEVER_Y, 0.945]) b.cylinder({ r: 0.026, rTop: 0.022, h: 0.008, sides: 9, at: [x, y, z], ...brass, color: 0xe8c880 }); b.quad({ size: [0.007, 0.018], at: [x, 0.945, z + 0.0095], matrix, color: 0x241c10 }); }
+  if (lever) { b.cylinder({ r: 0.01, h: 0.042, sides: 6, at: [x, LEVER_Y, z + 0.006], caps: '', ...brass }); for (const [a, w, h, y] of [[0.018, 0.056, 0.018, 1.012], [0.062, 0.044, 0.023, 1.007], [0.093, 0.022, 0.018, 1.009]]) b.box({ size: [w, h, 0.016], at: [x - side * a, y, z + 0.046], faces: 'xXyYzZ', tex: 'brass', matrix }); }
+}
+
+/** A lever that can be pressed: turn `.rotation.z` by userData.down for all the way down. `face`: the side of the door it is on. */
+function pressable(rig, style, { side, width, face }) {
+  const b = new MeshBuilder(rig), x = handleX(side, width), holder = new THREE.Group();
+  doorHandle(b, style, { matrix: MeshBuilder.matrix([-x, -LEVER_Y, 0]), z: 0, side, width, part: 'lever' });
+  const lever = b.build(); lever.name = 'lever'; lever.position.set(x, LEVER_Y, 0); lever.userData.down = side * 0.62;
+  face.decompose(holder.position, holder.quaternion, holder.scale); holder.add(lever);
+  return { holder, lever };
 }
 
 /** The closed door in a wall: the thing you aim at. */
@@ -74,7 +80,7 @@ export function doorLeaf(rig, style, { width = DOOR.width, hinge = 'left' } = {}
 
 /**
  * Free-standing door leaves with thickness, both faces and edges: one, or a pair. Each has its origin at its
- * hinge, at the back, so it opens clear of the frame. userData.swing is the sign of rotation.y that opens it: away from +z, or towards it for a door that is pulled.
+ * hinge, at the back, so it opens clear of the frame. userData.levers: the handles that can be pressed. userData.swing is the sign of rotation.y that opens it: away from +z, or towards it for a door that is pulled.
  */
 export function swingingDoor(rig, style, { hinge = 'left', pull: pulled = false } = {}) {
   const pair = PAIR.has(style), w = DOOR.width / (pair ? 2 : 1), h = DOOR.height, T = pair ? 0.03 : 0.045, tex = DOOR_TEXTURE[style];
@@ -84,8 +90,10 @@ export function swingingDoor(rig, style, { hinge = 'left', pull: pulled = false 
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix, uvRect });
     b.quad({ size: [w, h], at: [0, h / 2, 0], seg, tex, matrix: back, uvRect });
     b.box({ size: [w, h, T], at: [0, 0, -T / 2], faces: 'xXYy', seg: h / 8, tex: 'baseboard', matrix, uvRect: [0, 0.4, 0.05, 0.6] });
-    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0, side: hand }); doorHandle(b, style, { matrix: back, z: 0, side: -hand }); }
-    const leaf = b.build();
+    if (pair) { const x = hand * (w / 2 - 0.047); pull(b, x, 0, matrix); pull(b, -x, 0, back); } else { doorHandle(b, style, { matrix, z: 0, side: hand, part: 'plate' }); doorHandle(b, style, { matrix: back, z: 0, side: -hand, part: 'plate' }); }
+    const leaf = b.build(), handles = pair ? [] : [[hand, matrix], [-hand, back]].map(([side, face]) => pressable(rig, style, { side, width: w, face }));
+    for (const h of handles) leaf.add(h.holder);
+    leaf.userData.levers = handles.map((h) => h.lever);
     leaf.name = 'leaf'; leaf.position.x = (-hand * DOOR.width) / 2; leaf.userData.swing = pulled ? -hand : hand;
     return leaf;
   });
