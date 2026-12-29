@@ -112,13 +112,13 @@ export function blue_cactus(rig) {
   b.box({ size: [0.1, 0.09, 0.004], at: [-0.17, 0, z], rot: [-0.2, 0.5, 0], color: 0xd4c4b0 }); return end(b, 'blue_cactus', 0);
 }
 
-/** Double bed with a frame of grey tubes, a dark blanket with flowers on it. */
+/** Double bed with a frame of grey tubes, a black cover on the blanket, flowered pillows. */
 export function blue_bed(rig) {
   const b = new Shaper(rig), w = 1.4, L = 2.02, z = L / 2 - 0.03, G = 0x9ca0a4, S = { sides: 5, color: G };
   const hoop = (Z, h, rails, r = 0.02) => { const x = w / 2 - 0.025, c = 0.13; b.tube([[-x, 0, Z], [-x, h - c, Z], [-x + c * 0.3, h - c * 0.3, Z], [-x + c, h, Z], [x - c, h, Z], [x - c * 0.3, h - c * 0.3, Z], [x, h - c, Z], [x, 0, Z]], r, S); for (const y of rails) b.tube([[-x, y, Z], [x, y, Z]], 0.008, { sides: 4, color: 0xb0b4b8, caps: false }); };
   hoop(-z, 1.17, [1.06, 0.96, 0.87, 0.77, 0.66]); hoop(z, 0.72, [0.61, 0.5]); for (const s of [-1, 1]) b.tube([[s * (w / 2 - 0.03), 0.3, -z], [s * (w / 2 - 0.03), 0.3, z]], 0.018, { ...S, caps: false }); b.box({ size: [w - 0.09, 0.2, L - 0.12], at: [0, 0.3, 0], taper: 0.985, tex: 'sheet', color: 0xdcdce0 });
-  b.surf(12, 9, (u, v) => { const q = Math.min(u, 1 - u) * 12, side = u < 0.5 ? -1 : 1, Z = lerp(z - 0.05, -0.38, v); return [side * (w / 2 - 0.006) * (1 - Math.max(0, q - 1) / 5), lerp(0.24 + 0.03 * Math.sin(v * 9), 0.545 + 0.018 * Math.sin(u * 9 + v * 13) + 0.014 * Math.sin(v * 21), Math.min(1, q)), Z]; }, { tex: 'blanket_flowers', w: 1.5, h: 1.4 });
-  b.surf(8, 2, (u, v) => [(u - 0.5) * (w - 0.08), 0.548 + 0.025 * Math.sin(v * PI) + 0.012 * Math.sin(u * 11), lerp(-0.33, -0.52, v)], { color: 0xc8b8bc, w: 1.3, h: 0.2 }); for (const s of [-1, 1]) b.lathe([[0, -0.07], [0.27, -0.045], [0.31, 0], [0.27, 0.045], [0, 0.07]], { sides: 10, pow: 5, sz: 0.68, at: [s * 0.32, 0.61, -z + 0.27], rot: [0.32, s * 0.06, 0], tex: s < 0 ? 'blanket_flowers' : 'pillow', color: s < 0 ? 0xffffff : 0xdcdce4 }); return end(b, 'blue_bed', 0.2);
+  b.surf(12, 9, (u, v) => { const q = Math.min(u, 1 - u) * 12, side = u < 0.5 ? -1 : 1, Z = lerp(z - 0.05, -0.38, v); return [side * (w / 2 - 0.006) * (1 - Math.max(0, q - 1) / 5), lerp(0.24 + 0.03 * Math.sin(v * 9), 0.545 + 0.018 * Math.sin(u * 9 + v * 13) + 0.014 * Math.sin(v * 21), Math.min(1, q)), Z]; }, { tex: 'sheet', color: 0x26262c, w: 1.5, h: 1.4 });
+  b.surf(8, 2, (u, v) => [(u - 0.5) * (w - 0.08), 0.548 + 0.025 * Math.sin(v * PI) + 0.012 * Math.sin(u * 11), lerp(-0.33, -0.52, v)], { tex: 'sheet', color: 0x34343c, w: 1.3, h: 0.2 }); for (const s of [-1, 1]) b.lathe([[0, -0.07], [0.27, -0.045], [0.31, 0], [0.27, 0.045], [0, 0.07]], { sides: 10, pow: 5, sz: 0.68, at: [s * 0.32, 0.61, -z + 0.27], rot: [0.32, s * 0.06, 0], tex: 'blanket_flowers' }); return end(b, 'blue_bed', 0.2);
 }
 
 /** The other desk, in the corner behind the door: dark, a black screen, papers, and whatever was put down on it. */
