@@ -63,10 +63,9 @@ A second, private game set in the same house is made elsewhere. Its material doe
 The owner has since chosen horror; see the design document named under Status. These are older ideas, from before that:
 
 1. A light in one window on the title screen, in a different room each time you come back
-2. The locked front door as the goal: finding the key, or deciding not to leave
-3. The cellar changes the house: one small thing is different each time you come back up
-4. An ending in the big bed: you lie down, and wake on the sofa again
-5. Going out into the moonlit garden, much of which already exists
+2. The cellar changes the house: one small thing is different each time you come back up
+3. An ending in the big bed: you lie down, and wake on the sofa again
+4. Going out into the moonlit garden, much of which already exists
 6. Night sounds: wind in the trees, the house creaking, the fire ticking
 7. Vertex jitter that grows when something is wrong
 
