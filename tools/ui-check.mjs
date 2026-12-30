@@ -1,17 +1,14 @@
 // Plays through every UI screen three ways - controller, touch, keyboard - in a headless browser.
 //   node tools/ui-check.mjs [--shots]     exit code 1 if anything fails; --shots also saves pictures to .shots/ui-*
-import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
 
-const require = createRequire(import.meta.url);
-let playwright;
-try { playwright = require('playwright'); } catch { playwright = require(path.join(process.env.NODE_PATH?.split(':')[0] ?? '/opt/node22/lib/node_modules', 'playwright')); }
 
 const SHOTS = process.argv.includes('--shots');
 const { server, url } = await serve();
-const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 let passed = 0; const failed = [];
 const check = (name, ok, got) => { if (ok) passed++; else { failed.push(name); console.log(`FAIL ${name}${got === undefined ? '' : `  got ${JSON.stringify(got)}`}`); } };
 

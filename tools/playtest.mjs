@@ -1,15 +1,13 @@
 // Plays the real game headlessly, reading and steering it through ?debug (window.game). Exits 1 on any failure.
 //   node tools/playtest.mjs [--shots] [--only name]
-import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
-const require = createRequire(import.meta.url);
-let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 
 const shots = process.argv.includes('--shots'), only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 if (shots) await mkdir('.shots/play', { recursive: true });
 const { server, url } = await serve();
-const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch();
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}`); if (!ok) failed++; };
 
@@ -212,6 +210,11 @@ const scenarios = {
     await page.door('old_living/kitchen', 'old'); await page.door('old/bath', 'old_bath'); await page.shot('bath'); await page.use('old_tub'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the bath'); await page.door('old_bath/out', 'old');
     await page.door('old/bedroom', 'old_bedroom'); for (const i of [1, 2]) await page.closet(`old_closet_${i}/door`); await page.use('old_double_bed'); await page.sleep(900); check(await has(page, 'old_bed'), 'the big bed'); await page.use('old_bedside_a'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_bedside_a')), 'a lamp goes out'); await page.shot('bedroom'); await page.door('old_bedroom/out', 'old');
     await page.door('old/small', 'old_small'); await page.use('old_drawing'); await page.sleep(900); check(await has(page, 'old_small'), 'the drawing'); await page.shot('small'); await page.closet('old_white_closet/door'); await page.door('old_small/out', 'old');
+    noErrors(page); await page.context().close();
+  },
+  /** Down the stair on foot, and every room there. */
+  async cellar() {
+    const page = await open(); await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
     await page.door('old/cellar', 'old_cellar'); await page.shot('stairhead'); await page.keyboard.down('KeyW');
     await page.waitForFunction(() => { const p = game.player; p.yaw = p.position.x < 1.2 ? -Math.PI / 2 : 0; p.pitch = -0.4; return p.position.y < -2.45 && p.position.z < 3.3; }, null, { timeout: 40000 }).catch(() => {}); await page.keyboard.up('KeyW');
     check(await page.evaluate(() => game.player.position.y < -2.44), 'walked down to the cellar'); await page.shot('cellar'); await page.use('old_meter'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the fuses');

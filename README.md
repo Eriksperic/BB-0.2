@@ -19,12 +19,11 @@ In Chrome, "Add to Home screen" gives you a full-screen version.
 Plain ES modules, no build step. three.js is vendored in `game/vendor`.
 
 ```
-npm ci                        # three.js for the node tests
-npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game, ?room=old to start in that room)
-npm test                      # unit tests
-node tools/playtest.mjs       # plays the whole game headlessly (--only name, --shots)
-node tools/ui-check.mjs       # controller, touch and keyboard through every screen
-node tools/audio-check.mjs    # renders and measures every sound (slow; --fast)
+npm run serve                 # http://127.0.0.1:8080/game/  (add ?debug for window.game, ?room=old to start in that room, ?fps for speed)
+npm run check                 # everything that has to pass: unit tests, the whole game, every screen, sound if it changed
+npm run look -- living        # pictures of rooms on one sheet (--dark, --phone, --compare main)
+npm run where -- old_tv       # where one thing is, in the house and in the code
+npm run live                  # is the live page what is on main
 ```
 
 - `game/js/house/layout.js`: the floor plan, furniture, lights and doors

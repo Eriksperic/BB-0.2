@@ -2,20 +2,17 @@
 //   node tools/audio-check.mjs [--png .shots/audio] [--wav .shots/audio] [--only fridge,faucet,paper] [--fast]
 // Renders voices, one-shots and whole spaces through OfflineAudioContext in headless Chromium, prints level tables,
 // writes spectrograms, and fails if something clicks, clips, drifts off centre, or is in the wrong ear.
-import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
+import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
 
-const require = createRequire(import.meta.url);
-let playwright;
-try { playwright = require('playwright'); } catch { playwright = require(path.join(process.env.NODE_PATH?.split(':')[0] ?? '/opt/node22/lib/node_modules', 'playwright')); }
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const pngDir = opt('png'), wavDir = opt('wav'), only = opt('only')?.split(','), wanted = (n) => !only || only.includes(n);
 
 const { server, url } = await serve();
-const browser = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch();
 const tab = await browser.newPage();
 const pageErrors = [];
 tab.on('pageerror', (e) => pageErrors.push(String(e)));
@@ -282,7 +279,7 @@ if (!only) {
 
   // ---------------------------------------------------------------- the real thing, in a page that has not been touched yet
   console.log('\nLIVE');
-  const strict = await playwright.chromium.launch({ args: ['--autoplay-policy=document-user-activation-required'] }), page = await strict.newPage();
+  const strict = await launch({ strict: true }), page = await strict.newPage();
   page.on('pageerror', (e) => pageErrors.push(`live: ${e}`));
   await page.route('**/blank.html', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><link rel="icon" href="data:,"><body>touch me<script type="module">
     import { AudioEngine } from '/game/js/audio/engine.js'; import { houseEmitters } from '/game/js/audio/placement.js';

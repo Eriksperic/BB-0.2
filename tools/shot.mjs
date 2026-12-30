@@ -1,19 +1,16 @@
 // Screenshot a page headlessly and report console errors.
 //   node tools/shot.mjs <path-with-query> <out.png> [--w 960] [--h 432] [--wait 1500] [--eval "js"] [--touch]
 // Example: node tools/shot.mjs "game/dev/props.html?prop=home_sofa" .shots/sofa.png
-import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
 
-const require = createRequire(import.meta.url);
-let playwright;
-try { playwright = require('playwright'); } catch { playwright = require(path.join(process.env.NODE_PATH?.split(':')[0] ?? '/opt/node22/lib/node_modules', 'playwright')); }
 
 const [page, out, ...rest] = process.argv.slice(2);
 const opt = (k, d) => { const i = rest.indexOf(`--${k}`); return i < 0 ? d : rest[i + 1]; };
 const { server, url } = await serve();
-const browser = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: +opt('w', 960), height: +opt('h', 432) }, hasTouch: rest.includes('--touch'), isMobile: rest.includes('--touch') });
 const tab = await ctx.newPage();
 const errors = [];
