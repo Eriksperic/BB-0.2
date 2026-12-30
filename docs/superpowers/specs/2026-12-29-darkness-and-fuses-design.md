@@ -42,6 +42,7 @@ Nothing is explained, and nothing frightening happens because of it.
 - **How dark a room is follows the lamps lit in it.** With the lamps that are on at the start, it is exactly as today.
 - **Each room has a darkness of its own**, also where rooms share one set of lights.
 - **Eyes get used to it** (owner). In a dark room you see little at first, and more after a few seconds. In a lit room your eyes are used to the light, so a dark room seen from there is darker than it is once you stand in it (owner).
+- **Light falls through an open doorway** into a darker room (owner, 30 December). Without it a dark room looked like a black wall. Between two lit rooms nothing is added, so they look as before.
 - **The night outside sinks too** (owner), or the garden seems to glow behind a dark room. Only as your eyes get used to the dark: from a lit room it is as before.
 - **Never quite black once you are used to it.** Doors and the fuse box can always be found, also at the lowest Brightness setting.
 - **Not on any fuse:** the fire, the clocks, the meter's own faint hum, the laptop (battery), the moonlight in the windows.

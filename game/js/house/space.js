@@ -87,7 +87,7 @@ function sightlines(layout, groups) {
 export function buildSpace(id) {
   const layout = LAYOUT[id];
   if (!layout) throw new Error(`Unknown space: ${id}`);
-  const rig = new LightRig(layout.rig), color = TRIM[id], rigs = {}, outdoors = [];
+  const rig = new LightRig(layout.rig), color = TRIM[id], rigs = {}, frames = [], outdoors = [];
   for (const l of layout.lights) rig.addLight(l);
   for (const r of layout.rooms) rigs[r.id] = rig.room(); // the lights are the same, how dark it is is not
   const within = ([x0, x1, z0, z1], p) => p[0] >= x0 - 0.01 && p[0] <= x1 + 0.01 && p[2] >= z0 - 0.01 && p[2] <= z1 + 0.01, rigAt = (p) => rigs[layout.rooms.find((r) => within(r.bounds, p))?.id] ?? rig;
@@ -123,7 +123,10 @@ export function buildSpace(id) {
     for (const arch of layout.arches) {
       if (!arch.between.includes(room.id)) continue;
       openings.push(archOpening(arch, archSide(arch, room)));
-      if (arch.between[0] === room.id) archway(b, arch, { color });
+      if (arch.between[0] !== room.id) continue;
+      const between = rig.room(), f = new MeshBuilder(between); // seen from both rooms, so it is as light as the lighter of them
+      archway(f, arch, { color }); for (const mesh of [...f.build().children]) roomGroup.add(mesh);
+      frames.push({ between: arch.between, rig: between });
     }
     for (const w of layout.windows) {
       if (w.room !== room.id) continue;
@@ -153,6 +156,8 @@ export function buildSpace(id) {
 
     /** Room id -> the rig for whatever stands in that room. */
     rigs,
+    /** The frames of the archways: [{ between: two room ids, rig }]. */
+    frames,
     /** The colours of all that is seen through the windows: [{ uniform, base }]. */
     outdoors,
 

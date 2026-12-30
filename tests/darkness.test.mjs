@@ -48,11 +48,20 @@ test('with every lamp out every room is dark, but not black once you are used to
 test('eyes: a dark room is darker from a lit one, and opens up slowly when you stand in it', () => {
   const d = new Darkness(spaces), level = (id) => (id === 'old_dining_lamp' || id === 'old_floor_lamp' ? 0 : START(id));
   settle(d, 'old_living', 'old_living', level); const from = bright('old_living', 'old_dining'), lit = bright('old_living', 'old_living');
-  assert.ok(from < lit * 0.1, 'nearly black through the doorway');
+  assert.ok(from < lit * 0.16, 'very dark through the doorway');
   settle(d, 'old_living', 'old_dining', level, 1); const soon = bright('old_living', 'old_dining'); settle(d, 'old_living', 'old_dining', level, 12); const later = bright('old_living', 'old_dining');
   assert.ok(soon < later * 0.8 && later > from * 2, `${from} ${soon} ${later}`);
   settle(d, 'old_living', 'old_living', level, 1.5); assert.ok(bright('old_living', 'old_dining') < later * 0.6, 'and it is lost again quickly in the light');
   assert.equal(bright('old_living', 'old_living'), lit, 'the lit room has not changed');
+});
+
+test('light falls through an open doorway into the dark room, and only into that', () => {
+  const d = new Darkness(spaces), out = new Set(['old_dining_lamp', 'old_floor_lamp']), { rig } = spaces.old_living, through = (a, b) => rig.lights.filter((l) => l.id.startsWith(`through_${a}_${b}`)).map((l) => l.intensity), dark = (id) => (out.has(id) ? 0 : START(id));
+  settle(d, 'old_living', 'old_living', START); assert.ok([...through('old_living', 'old_dining'), ...through('old_dining', 'old_living')].every((i) => i === 0), 'nothing between two lit rooms');
+  settle(d, 'old_living', 'old_living', dark); const [door, hatch] = through('old_living', 'old_dining'); assert.ok(door > 0.5 && hatch > 0.05 && hatch < door, `${door} ${hatch}`); assert.ok(through('old_dining', 'old_living').every((i) => i === 0));
+  for (const lamps of [dark, (id) => (out.has(id) ? 1 : 0)]) { settle(d, 'old_living', 'old_living', lamps); const lit = Math.max(bright('old_living', 'old_living'), bright('old_living', 'old_dining')); for (const f of spaces.old_living.frames) { const c = f.rig.uniforms.uAmbient.value; assert.ok(Math.abs(c.r * 0.3 + c.g * 0.59 + c.b * 0.11 - lit) < 1e-6, 'the frame is as light as the lighter room'); } }
+  settle(d, 'old_living', 'old_dining', () => 0); assert.ok(through('old_living', 'old_dining').every((i) => i === 0), 'no light from a dark room');
+  for (const s of Object.values(spaces)) for (const l of s.rig.lights) assert.ok([l.position.x, l.position.y, l.position.z, l.intensity].every(Number.isFinite), l.id);
 });
 
 test('the garden sinks as you get used to the dark, and comes back', () => {
