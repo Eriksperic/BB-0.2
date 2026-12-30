@@ -58,7 +58,7 @@ function sweep(x, z, dx, dz, b, R) {
 export function slide(pos, dx, dz, colliders, radius, out = { x: 0, z: 0 }) {
   let { x, z } = pos;
   const R = radius + SKIN;
-  // Something may have moved onto us (the sliding wall upstairs): step out first.
+  // Placed inside something, or something was put on top of us: step out first.
   for (let pass = 0; pass < 6; pass++) {
     let moved = false;
     for (const b of colliders) {

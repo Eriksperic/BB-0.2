@@ -99,4 +99,5 @@ export const wolfAtWindow = {
   },
 };
 
-function whereabouts({ player }) { return { x: player.position.x, z: player.position.z, yaw: player.yaw, pitch: player.pitch }; }
+const here = { x: 0, z: 0, yaw: 0, pitch: 0 }; // one for all, since it is asked every frame
+function whereabouts({ player }) { here.x = player.position.x; here.z = player.position.z; here.yaw = player.yaw; here.pitch = player.pitch; return here; }

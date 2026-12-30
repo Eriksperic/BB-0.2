@@ -1,7 +1,7 @@
 // The screens that take the player's attention. Each has .el, .update(dt, input) and closes itself with ui.close(this, value).
 import { choice, el, focusOn, glyph, scrollCue } from './dom.js';
 import { moveJournalFocus } from './logic.js';
-import { HOUSE, paintDusk, toCanvas } from './pixelart.js';
+import { toCanvas } from './pixelart.js';
 import { SETTINGS, notches, saveSettings, step } from './settings.js';
 
 const DIRS = ['up', 'down', 'left', 'right'];
@@ -13,43 +13,18 @@ const hint = (action, label, onTap) => choice('hint', onTap, glyph(action), el('
 // ---- title
 
 export class TitleScreen {
-  constructor(ui, { hasSave = false, backdrop = true, outside = false }) {
-    this.ui = ui; this.hasSave = hasSave; this.index = 0; this.t = 0; this.lit = 0; this.next = 16;
-    this.sky = el('div.title-sky', { 'aria-hidden': 'true' });
+  constructor(ui, { hasSave = false }) {
+    this.ui = ui; this.hasSave = hasSave; this.index = 0;
     this.options = hasSave ? ['Continue', 'Start over'].map((label, i) => choice('menu-item', () => { this.index = i; this._choose(); }, label)) : [];
     const ask = el('p.title-ask', {}, el('span.for-gamepad', {}, 'Press ', glyph('interact')), el('span.for-keyboard', {}, 'Press Enter'), el('span.for-touch', {}, 'Tap'));
-    this.el = el(`section.screen.title${backdrop ? '' : '.is-bare'}${outside ? '.is-outside' : ''}`, { 'aria-label': 'The House' },
-      this.sky, el('h1.title-name', {}, 'The House'), hasSave ? el('div.title-menu', {}, ...this.options) : ask);
+    this.el = el('section.screen.title', { 'aria-label': 'The House' },
+      el('h1.title-name', {}, 'The House'), hasSave ? el('div.title-menu', {}, ...this.options) : ask);
     if (!hasSave) this.el.addEventListener('click', () => this.ui.canTap(this) && this._choose());
     this.slow = true; // fades in and out slowly
-    if (backdrop) this.resize();
     focusOn(this.options, 0);
   }
 
-  /** Paints the evening at the UI's pixel size: once dark, and once per window with its light on. */
-  resize() {
-    if (this.el.classList.contains('is-bare')) return;
-    const { columns: w, lines: h } = this.ui;
-    if (w === this.w && h === this.h) return;
-    this.w = w; this.h = h;
-    this.lights = HOUSE.windows.map(() => null);
-    this.sky.replaceChildren(this._paint(-1));
-    this._light(this.lit);
-  }
-
-  _paint(lit) { const c = toCanvas(paintDusk(this.w, this.h, { lit })), u = this.ui.unit; c.style.width = `${this.w * u}px`; c.style.height = `${this.h * u}px`; return c; }
-
-  _light(n) {
-    if (n >= 0 && !this.lights[n]) { this.lights[n] = this._paint(n); this.lights[n].className = 'title-light'; this.sky.append(this.lights[n]); void this.lights[n].offsetWidth; }
-    this.lights.forEach((c, i) => c?.classList.toggle('is-lit', i === n));
-  }
-
   update(dt, input) {
-    this.t += dt;
-    if (this.lights && !this.ui.calm && this.t > this.next) { // now and then the light moves to another room
-      if (this.lit >= 0) { this.last = this.lit; this.lit = -1; this.next = this.t + 3.5; } else { this.lit = (this.last + 1 + Math.floor(Math.random() * 2)) % HOUSE.windows.length; this.next = this.t + 14 + Math.random() * 10; }
-      this._light(this.lit);
-    }
     const d = direction(input);
     if (d && this.hasSave) { const i = d === 'left' || d === 'up' ? 0 : 1; if (i !== this.index) { this.index = i; focusOn(this.options, i); this.ui.sound('ui_move'); } }
     if (input.pressed('interact') || (!this.hasSave && input.pressed('journal'))) this._choose();
@@ -174,6 +149,7 @@ export class JournalScreen {
   }
 
   _go(f) {
+    if (f.area === 'tabs' && f.index === this.open && f.last === undefined) f = { ...f, last: this.shown }; // a tap on the page that is already open
     if (f.area !== this.focus.area || f.index !== this.focus.index) this.ui.sound('ui_move');
     this.focus = f;
     if (f.area === 'tabs' && f.index !== this.open) this._turnTo(f.index);

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ps1Material } from './material.js';
 import { getTexture, TEXTURE_METRES } from './textures.js';
 
-const _m = new THREE.Matrix4(), _e = new THREE.Euler(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
+const _e = new THREE.Euler(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
 
 /** Surface options accepted by every shape: { tex, color, emissive, opacity, alphaTest, doubleSide, scroll, fog, uv:'tile'|'fit', shade } */
 export class MeshBuilder {

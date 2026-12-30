@@ -94,5 +94,3 @@ export class BackGuard {
 let shared = null;
 /** The one Immersive of this page. */
 export const immersive = () => (shared ??= new Immersive(window));
-/** Fullscreen, landscape and wake lock. Call from a user gesture. Never throws. @returns {Promise<{fullscreen, landscape, wakeLock}>} */
-export const enterImmersive = () => immersive().enter();

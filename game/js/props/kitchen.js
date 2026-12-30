@@ -4,7 +4,7 @@ import { Shaper, finish, rounded, lerp, smooth, rand, PI } from './shapes.js';
 const SINK = { x0: -0.3, x1: 0.3, z0: -0.12, z1: 0.22, depth: 0.17 };
 
 export function faucet(rig, { on = false, small = false, old = false } = {}) {
-  const k = small ? 0.62 : 1, reach = small ? 0.135 : old ? 0.17 : 0.225, rise = small ? 0.1 : old ? 0.16 : 0.24, drop = small ? 0.115 : SINK.depth - 0.002, chrome = old ? 0x8c8c86 : 0xc8ccc8, tapX = small ? 0.075 : old ? 0.085 : 0.11, top = old ? 0.115 : 0.058;
+  const reach = small ? 0.135 : old ? 0.17 : 0.225, rise = small ? 0.1 : old ? 0.16 : 0.24, drop = small ? 0.115 : SINK.depth - 0.002, chrome = old ? 0x8c8c86 : 0xc8ccc8, tapX = small ? 0.075 : old ? 0.085 : 0.11, top = old ? 0.115 : 0.058;
   const b = new Shaper(rig);
   b.extrude(rounded(tapX * 2 + 0.07, 0.055, 0.02), 0.022 + (small ? 0.02 : 0), { at: [0, 0.011 + (small ? 0.01 : 0), 0], rot: [-PI / 2, 0, 0], color: chrome, cap: { color: old ? 0x74746e : 0xe4e6e0 } });
   // spout: a swan neck in the kitchen, a stubby curve in the bathroom

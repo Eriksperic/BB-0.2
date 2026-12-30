@@ -90,16 +90,9 @@ body > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display
 .foot > .hint:last-child { margin-left: auto; }
 .foot-title ~ .hint:last-child { margin-left: 0; }
 
-/* title */
-.title { background: var(--ink); padding: 0; }
-.title.is-bare { background: linear-gradient(rgb(23 21 43 / .72), rgb(61 58 99 / .3) 60%, rgb(23 21 43 / .72)); }
-.title.is-bare.is-outside { background: linear-gradient(transparent 70%, rgb(12 14 30 / .4)); }
-.title.is-outside .title-name { top: 7%; font-size: calc(26 * var(--u)); }
-.title-sky canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
-.title-sky { position: absolute; inset: 0; overflow: hidden; }
-.title-light { opacity: 0; transition: opacity 1.4s; }
-.title-light.is-lit { opacity: 1; }
-.title-name { position: absolute; left: max(calc(38 * var(--u)), env(safe-area-inset-left)); top: 24%; font-size: calc(32 * var(--u)); line-height: 1; letter-spacing: calc(4 * var(--u)); text-shadow: calc(2 * var(--u)) calc(2 * var(--u)) 0 rgb(23 21 43 / .45); }
+/* title, over the picture of the house */
+.title { background: linear-gradient(transparent 70%, rgb(12 14 30 / .4)); padding: 0; }
+.title-name { position: absolute; left: max(calc(38 * var(--u)), env(safe-area-inset-left)); top: 7%; font-size: calc(26 * var(--u)); line-height: 1; letter-spacing: calc(4 * var(--u)); text-shadow: calc(2 * var(--u)) calc(2 * var(--u)) 0 rgb(23 21 43 / .45); }
 .title-ask, .title-menu { position: absolute; left: max(calc(38 * var(--u)), env(safe-area-inset-left)); bottom: max(calc(10 * var(--u)), env(safe-area-inset-bottom)); }
 .title-ask { animation: breathe 4.5s ease-in-out infinite; }
 .title-menu { display: flex; gap: calc(10 * var(--u)); margin: 0 0 calc(-4 * var(--u)) calc(-14 * var(--u)); }

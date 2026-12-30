@@ -44,11 +44,12 @@ export class Events {
     const { now } = this;
     if (!now) return;
     this.now = null; // first, so that it is never stopped twice
-    now.run.stop();
+    try { now.run.stop(); } catch (e) { this._broke(now.id, e); } // you may be on your way through a door: that has to go on
   }
 
   reset() { this.stop(); this.held = {}; }
 
   /** One bad event must not take the game with it. */
-  _try(id, f) { try { f(); } catch (e) { console.error(`Event ${id}:`, e); this.broken.add(id); this.stop(); } }
+  _try(id, f) { try { f(); } catch (e) { this._broke(id, e); this.stop(); } }
+  _broke(id, e) { console.error(`Event ${id}:`, e); this.broken.add(id); }
 }

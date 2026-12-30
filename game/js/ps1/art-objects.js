@@ -48,31 +48,6 @@ export function clock_face() {
   return p.out({ colors: 16, dither: 0.4 });
 }
 
-export function book_spines() {
-  const r = rng('books'), p = new Px(128, 48, 0x2a1d16);
-  const cloth = [0x7c4038, 0x4e5e52, 0x3f4c68, 0x9a7c48, 0x6a4a5a, 0x8c8470, 0x5c4030, 0xa3654a, 0x71807c, 0xb5a27c, 0x39302c];
-  let x = 1;
-  while (x < 126) {
-    if (r() < 0.05 && x < 110) { // a leaner
-      const c = r.pick(cloth), h = 36; p.poly([[x + 6, 48 - h], [x + 11, 48 - h + 2], [x + 6, 48], [x, 48]], c); p.line(x + 7, 50 - h, x + 1, 47, scale(c, 1.25)); x += 12; continue;
-    }
-    if (r() < 0.12 && x < 112) { // tapes
-      for (let k = 0; k < r.int(2, 3) && x < 122; k++, x += 5) { p.rect(x, 16, 4, 32, 0x231f1e).rect(x, 16, 4, 1, 0x4a4442).rect(x + 1, 20, 2, 22, 0xd8ceb6).rect(x + 1, 23, 1, r.int(6, 14), 0x5a6a94, 0.8); } continue;
-    }
-    const w = Math.min(r.int(3, 9), 127 - x), h = r.int(27, 43), y = 48 - h, c = scale(r.pick(cloth), r.range(0.88, 1.12)), band = r.pick([0xd9c28a, 0xe0d6c0, 0x2e241c]);
-    p.rect(x, y, w, h, c).rect(x, y, 1, h, scale(c, 1.22)).rect(x + w - 1, y, 1, h, scale(c, 0.65)).rect(x, y, w, 1, scale(c, 1.35));
-    if (w > 4) {
-      const k = r.int(0, 3);
-      if (k !== 1) p.rect(x, y + 4, w, 1, band, 0.85).rect(x, y + 6, w, 1, band, 0.6).rect(x, 42, w, 1, band, 0.8);
-      if (k === 1) p.rect(x + 1, y + 6, w - 2, 9, band, 0.9);
-      const m = x + (w >> 1); for (let j = y + 9; j < y + 9 + h * 0.42; j++) if (r() < 0.75) p.rect(m - (r() < 0.5 ? 1 : 0), j, r() < 0.5 ? 2 : 1, 1, k === 1 && j < y + 15 ? scale(c, 0.8) : band, 0.8); // titles, sideways
-    } else p.rect(x + 1, y + 7, Math.max(1, w - 2), h * 0.4, band, 0.55);
-    x += w + (r() < 0.12 ? 1 : 0);
-  }
-  p.rect(0, 0, 128, 48, (X, Y) => (Y < 14 ? rgb(0x120b08) : null), 0.3).rect(0, 47, 128, 1, 0x1a110c, 0.8);
-  return p.out({ colors: 28, dither: 0.3 });
-}
-
 // ---------------------------------------------------------------- fur
 
 export function wolf_fur() { // coarse hair hanging down, undyed: the props tint it

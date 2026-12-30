@@ -3,7 +3,7 @@
 import { Shaper, finish, dim, lerp, rand, PI, TAU } from './shapes.js';
 import { lamp } from './fixtures.js';
 
-const FLAT = [-PI / 2, 0, 0], OUT = [PI / 2, 0, 0], STEEL = 0x8c9094, GREEN = 0x5c6c54, ORANGE = 0xd86820, BLACK = 0x1c1c20, PINE = 'pine_orange';
+const OUT = [PI / 2, 0, 0], STEEL = 0x8c9094, GREEN = 0x5c6c54, ORANGE = 0xd86820, BLACK = 0x1c1c20, PINE = 'pine_orange';
 const end = (b, name, ground = 0.15) => finish(b.done({ ground, name }));
 const box = (b, w, h, d, x, y, z, color, o = {}) => b.box({ size: [w, h, d], at: [x, y, z], faces: 'xXYyZ', color, ...o });
 /** A ring lying on its side, like a tyre: r to the middle of the rubber, t half as thick as it. */

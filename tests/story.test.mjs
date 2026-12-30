@@ -120,3 +120,11 @@ test('blowing it while something is happening is not answered as if nothing were
   const state = new GameState(memory()), said = [], g = { state, say: (t) => said.push(t), events: { hold() {}, running: 'wolf_at_window' } }; state.remember('event/wolf_at_window');
   ITEMS.dog_whistle.use.run(g); assert.equal(said.length, 1); assert.doesNotMatch(said[0], /^Nothing/);
 });
+
+test('nobody says that a lamp is lit, or that something hums, when it does not', async () => {
+  const { PROP_ACTIONS } = await import('../game/js/story/interactions.js');
+  for (const id of ['old_fridge', 'old_hall_mirror', 'old_tv', 'old_low_shelf', 'old_short_fridge', 'old_washer', 'old_furnace']) {
+    const say = (lit) => { let said = null; PROP_ACTIONS[id].run({ isLit: () => lit, isSilent: () => !lit, say: (t) => { said = t; } }); return said; };
+    assert.ok(say(true) && say(false) && say(true) !== say(false), id);
+  }
+});

@@ -71,12 +71,12 @@ export class UI {
 
   // ---- screens
 
-  /** hasSave adds Continue. `backdrop: false` leaves your own scene visible instead of the painted evening. */
-  title({ hasSave = false, backdrop = true, outside = false } = {}) {
+  /** Over your own picture. hasSave adds Continue. */
+  title({ hasSave = false } = {}) {
     while (this.stack.length) this.close(this.stack[this.stack.length - 1]);
     this.setPrompt(null); this.caption(null);
     this.guard.mayLeave = true; this._begun = true;
-    return this.open(new TitleScreen(this, { hasSave, backdrop, outside })).then((choice) => { this.guard.mayLeave = false; this.immersive.enter(); return choice; });
+    return this.open(new TitleScreen(this, { hasSave })).then((choice) => { this.guard.mayLeave = false; this.immersive.enter(); return choice; });
   }
 
   /** A turns it over (when it has a back), B puts it down (`down`: what that is called). @returns {Promise<{flipped: boolean}>} flipped: the back was seen */

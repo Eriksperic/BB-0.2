@@ -62,3 +62,8 @@ test('journal focus with two pages: everything is reachable, and the tabs change
   assert.equal(moveJournalFocus({ area: 'tabs', index: 1 }, 'down', 0, 3, true).area, 'foot');
   assert.equal(moveJournalFocus({ area: 'foot', index: 0 }, 'down', 3, 3, true).area, 'tabs');
 });
+
+test('pressing towards the page that is already open does not lose your place on it', () => {
+  const at = moveJournalFocus({ area: 'list', index: 0 }, 'up', 3, 3, true); assert.equal(at.last, 0);
+  assert.equal(moveJournalFocus(at, 'left', 3, 3, true).last, 0); assert.equal(moveJournalFocus(at, 'right', 3, 3, true).last, undefined, 'the other page is another list');
+});

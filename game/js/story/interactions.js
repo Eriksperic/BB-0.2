@@ -11,6 +11,9 @@ const look = (label, fragment, extra = {}) => ({ verb: 'Look at', label, run: (g
 /** A thought that is not worth writing down. */
 const remark = (label, line, extra = {}) => ({ verb: 'Look at', label, priority: -0.1, run: (g) => g.say(line), ...extra });
 
+/** The same, with another thought for when none of `ids` is lit, or it has no power. */
+const remarkBy = (ids, label, line, dark, extra) => ({ ...remark(label, line, extra), run: (g) => g.say(ids.some((id) => g.isLit(id)) ? line : dark) });
+
 /** Something with its own on/off control. `after(g, on)` may add a line. */
 const appliance = (id, label, sounds, after) => ({
   verb: onOff(id), label,
@@ -70,7 +73,7 @@ export const PROP_ACTIONS = {
   old_coats: look('the coats', 'old_coats'),
   old_tap: { ...tap('old_tap'), priority: 0.5, range: 2.1 },
   old_switch: lightSwitch('the light', 'old_bulb', LAMP),
-  old_fridge: remark('the fridge', 'It hums a note I know.'),
+  old_fridge: remarkBy(['old_fridge'], 'the fridge', 'It hums a note I know.', 'Quiet. I still know the note.'),
   old_clock: remark('the clock', 'Thirteen to four. It has been that for a while.', { priority: 0.4 }),
   old_cat: remark('the cat', 'I think it was facing the other way.', { priority: 0.5 }),
   old_poster: remark('the poster', 'I was never there. I remember how loud it was.'),
@@ -84,7 +87,7 @@ export const PROP_ACTIONS = {
   old_dresser: remark('the dresser', 'Eleven drawers. I open the one with the keys in it, first try.'),
   old_round_mirror: remark('the mirror', 'The hall is in it, all the way down. It takes a moment to notice me.', { priority: 0.3 }),
   old_oval: remark('the small picture', 'Too dark to see who it is. They are looking this way.', { priority: 0.4 }),
-  old_hall_mirror: remark('the mirror', 'Somebody has left both lamps on, for whoever comes home last.', { priority: 0.2 }),
+  old_hall_mirror: remarkBy(['old_hall_mirror'], 'the mirror', 'Somebody has left both lamps on, for whoever comes home last.', 'Both lamps are out. Then everybody is home.', { priority: 0.2 }),
   old_extinguisher: remark('the extinguisher', 'Checked every year. The last tag is from next year.', { priority: 0.2 }),
   old_keypad: remark('the alarm', 'Four numbers. My fingers know them. I do not.', { priority: 0.4 }),
   old_baskets: remark('the baskets', 'One inside the other inside the other.'),
@@ -93,7 +96,7 @@ export const PROP_ACTIONS = {
   old_fire: { ...look('the fire', 'old_fire'), range: 2.3 },
   old_sofa: remark('the sofa', 'Five cushions and a roll. Room for everyone, if everyone was here.'),
   old_armchair: remark('the armchair', 'It is still turning a little.'),
-  old_tv: remark('the screen', 'Off. The whole room is in the glass, and the lamps are lit in there too.'),
+  old_tv: remarkBy(['old_living_lamp', 'old_uplight_a', 'old_lamp_table', 'old_living_sill'], 'the screen', 'Off. The whole room is in the glass, and the lamps are lit in there too.', 'Off. The whole room is in the glass, and it is darker in there.'),
   old_corner_desk: remark('the boxes', 'One orange, one blue. Put down here for now, some time ago.', { priority: 0.1 }),
   old_coffee_table: remark('the table', 'A lantern with a candle in it. The candle has never been any shorter.', { priority: -0.2 }),
   old_logs: remark('the firewood', 'Birch. Somebody split it, and stacked it, and meant to stay.', { priority: 0.2 }),
@@ -102,8 +105,8 @@ export const PROP_ACTIONS = {
   old_inner_sill: remark('the little window', 'A window from one room into another. Someone in there could see if you were asleep.', { priority: 0.3 }),
   old_living_switch: lightSwitch('the light', 'old_living_lamp', LAMP),
   old_porch_door: remark('the porch door', 'Locked. The glass is cold.'),
-  old_low_shelf: remark('the photographs', 'Frames, side by side. The lamp is in all of them, just where the faces are.', { priority: 0.1 }),
-  old_short_fridge: remark('the radio', 'It is off. The fridge under it has kept it a little warm.', { priority: 0.1 }),
+  old_low_shelf: remarkBy(['old_dining_lamp', 'old_floor_lamp'], 'the photographs', 'Frames, side by side. The lamp is in all of them, just where the faces are.', 'Frames, side by side. It is too dark to see who is missing.', { priority: 0.1 }),
+  old_short_fridge: remarkBy(['old_short_fridge'], 'the radio', 'It is off. The fridge under it has kept it a little warm.', 'It is off. So is the fridge under it. I turn the knob anyway.', { priority: 0.1 }),
   old_dining_table: look('the table', 'old_dining'),
   old_floor_lamp: appliance('old_floor_lamp', 'the lamp', 'switch'),
   old_dining_switch: lightSwitch('the light', 'old_dining_lamp', LAMP),
@@ -161,14 +164,14 @@ export const PROP_ACTIONS = {
   old_trestle: remark('the toolbox', 'All of it in its place, apart from the hammer.'),
   old_hose: remark('the hose', 'It has been rolled up by somebody who cared how.'),
 
-  old_washer: remark('the washing machine', 'Finished. The drum is still turning, if you do not look straight at it.'),
+  old_washer: remarkBy(['old_washer'], 'the washing machine', 'Finished. The drum is still turning, if you do not look straight at it.', 'No light on it. The drum is still turning, if you do not look straight at it.'),
   old_laundry_sink: remark('the sink', 'A bar of soap, worn to the shape of a hand.', { priority: 0.1 }),
   old_freezer: remark('the freezer', 'Berries, bread, and a birthday cake with one slice gone.'),
   old_washing: remark('the sheets', 'Dry a long time ago. Nobody has come down for them.', { priority: 0.1 }),
   old_laundry_shelf: remark('the shelves', 'One basket for everybody. One more than I can count.'),
   old_laundry_switch: lightSwitch('the light', 'old_laundry_lamp', LAMP),
 
-  old_furnace: remark('the boiler', 'It ticks when it is thinking of stopping.'),
+  old_furnace: { ...remark('the boiler'), run: (g) => g.say(g.isSilent('old_furnace') ? 'It has stopped thinking. The fire has not noticed.' : 'It ticks when it is thinking of stopping.') },
   old_tank: remark('the tank', 'Warm, like the side of a large animal.'),
   old_boiler_wood: remark('the firewood', 'Enough for the winter. The pile upstairs came from here.'),
   old_boiler_switch: lightSwitch('the light', 'old_boiler_lamp', LAMP),

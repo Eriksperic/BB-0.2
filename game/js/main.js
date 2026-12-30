@@ -48,7 +48,7 @@ async function boot() {
     input.setTouchVisible(false);
     game.showTitle();
     ui.fade(0, 2.5, '#000');
-    const choice = await ui.title({ hasSave: state.begun, backdrop: false, outside: true });
+    const choice = await ui.title({ hasSave: state.begun });
     audio.start();
     input.setTouchVisible(true);
     const start = room; room = null;
@@ -88,6 +88,7 @@ async function boot() {
   };
   requestAnimationFrame(frame);
   if (query.has('debug')) window.game = game;
+  if (query.has('fps')) import('./ui/speed.js').then(({ showSpeed }) => showSpeed(game)); // ?fps: how the phone keeps up
 }
 
 boot().catch((e) => { console.error(e); const l = $('loading'); if (l) l.textContent = 'The house could not be loaded. ' + e.message; });

@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../style.css">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 <canvas></canvas><div id="hands"></div><div id="ui"></div>
-<!-- ?screen=title|walk|prompt|caption|toast|examine|back|note|journal|empty|settings|ask|fade  &save=1 &bare=1 &device=gamepad|touch|keyboard  &n=entries  &mock=0 (flat picture) -->
+<!-- ?screen=title|walk|prompt|caption|toast|examine|back|note|journal|empty|settings|ask|fade  &save=1 &device=gamepad|touch|keyboard  &n=entries  &mock=0 (flat picture) -->
 <script type="module">
 import { Input } from '../js/input/input.js';
 import { UI } from '../js/ui/ui.js';
@@ -39,7 +39,7 @@ const BACK = 'summer, the good one.\nyou wouldn’t stop laughing long enough fo
 
 let pressed = [], resets = 0;
 const show = {
-  title: async () => log.push(['title', await ui.title({ hasSave: q.has('save'), backdrop: !q.has('bare') })]),
+  title: async () => log.push(['title', await ui.title({ hasSave: q.has('save') })]),
   walk: () => {},
   prompt: () => { ui.setPrompt({ verb: 'Turn off', label: 'the tap' }); },
   caption: () => { ui.caption(q.get('text') ?? 'The water is warm, as if someone had only just let go.', 600); ui.setPrompt({ verb: 'Turn on', label: 'the tap' }); },

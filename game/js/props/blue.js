@@ -1,9 +1,9 @@
 // The smaller bedroom as it was some years ago. Placed and measured from one photograph; what the photograph does not
 // show is made up. Like every other prop: facing +Z, back at -Z. Every export here is a prop. No brand names and nothing to read on any of it.
-import { Shaper, finish, dim, lerp, smooth, rand, rounded, PI, TAU } from './shapes.js';
+import { Shaper, finish, lerp, rand, rounded, PI, TAU } from './shapes.js';
 import { lamp } from './fixtures.js';
 
-const BLACK = 0x1c1c20, WHITE = 0xece8de, BLUE = 0x2c78ac, PINE = 'pine_orange', FLAT = [-PI / 2, 0, 0], OUT = [PI / 2, 0, 0];
+const BLACK = 0x1c1c20, WHITE = 0xece8de, BLUE = 0x2c78ac, FLAT = [-PI / 2, 0, 0], OUT = [PI / 2, 0, 0];
 const end = (b, name, ground = 0.15) => finish(b.done({ ground, name }));
 const box = (b, w, h, d, x, y, z, color, o = {}) => b.box({ size: [w, h, d], at: [x, y, z], faces: 'xXYyZ', color, ...o });
 const dot = (b, x, y, z, s, color) => b.quad({ size: [s, s], at: [x, y, z], rot: FLAT, color, emissive: 1 }); // a small lamp, seen from above

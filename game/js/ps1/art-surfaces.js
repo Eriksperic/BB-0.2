@@ -64,17 +64,6 @@ export function fabric_couch() {
   return p.out({ colors: 20, dither: 0.35 });
 }
 
-export function fabric_blanket_b() {
-  // heavy wool, oxblood and navy, a pale line, gone fuzzy
-  const r = rng('wool'), p = new Px(64, 64, 0x7a4a45, { wrap: true }), fuzz = noise(r, 24), slow = noise(r, 3);
-  const band = (t) => (t < 20 ? 0x7a4a45 : t < 22 ? 0xb8a482 : t < 32 ? 0x474c60 : t < 34 ? 0xb8a482 : t < 46 ? 0x7a4a45 : t < 52 ? 0x5e424a : 0x87564e);
-  p.each((c, x, y) => {
-    const k = mix(band(x), band(y), (x + y) % 2 ? 0.62 : 0.38), v = fuzz(x / 64, y / 64) * 7 + slow(x / 64, y / 64) * 5 + (r() - 0.5) * 8;
-    c[0] = k[0] + v; c[1] = k[1] + v; c[2] = k[2] + v;
-  });
-  return p.out({ colors: 18, dither: 0.4 });
-}
-
 export function sheet() {
   const r = rng('sheet'), p = new Px(64, 64, 0xd7d2c6, { wrap: true }), a = noise(r, 3, 5), b = noise(r, 6, 4);
   for (let x = 0; x < 64; x += 8) p.rect(x, 0, 1, 64, 0xb6bfc6, 0.7).rect(x + 2, 0, 1, 64, 0xc4b6b2, 0.45); // washed-out stripe

@@ -137,6 +137,8 @@ export class Game {
   isOn(id) { return this.switchState.get(id) ?? false; }
   /** Its switch is on, or it has none, and its fuse is in. */
   isLit(id) { return (this.unswitched.has(id) || this.isOn(id)) && powered(id, this.state.switches); }
+  /** It has no sound, though it may still be on. */
+  isSilent(id) { return !this.isLit(id) || hushed(id, this.state.switches); }
   isOpen(id) { return this.openState.get(id) ?? false; }
   worldPos(id) { const [prop, part] = id.split('/'), p = this.prop(prop), v = part ? p.userData.parts[part].getWorldPosition(new THREE.Vector3()) : p.position; return [v.x, v.y, v.z]; }
   flag(name) { this.state.flags[name] = true; this.state.save(); }
@@ -184,7 +186,7 @@ export class Game {
     const lit = this.isLit(id), { switches } = this.state;
     this.props.get(id)?.userData.set('on', lit);
     if (this.shining.has(id)) plug(this.shining.get(id), powered(id, switches));
-    this.emitters.get(id)?.setOn(lit && !hushed(id, switches));
+    this.emitters.get(id)?.setOn(!this.isSilent(id));
   }
 
   /** Screw a fuse in or out. What it feeds dies at the first turn, and comes back with the last. */

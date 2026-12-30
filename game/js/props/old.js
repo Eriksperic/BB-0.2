@@ -379,16 +379,6 @@ export function old_frame(rig, { size = [0.2, 0.26], picture = 'portrait_empty',
   return finish(b.done({ name: 'old_frame' }));
 }
 
-/** Door with textured glass, painted shut long ago. */
-export function old_glass_door(rig) {
-  const b = new Shaper(rig), c = 0x9c8c78, w = 0.8, h = 2.02;
-  for (const s of [-1, 1]) b.box({ size: [0.08, h + 0.08, 0.035], at: [s * (w / 2 + 0.04), 0, 0.0175], faces: 'xXYZ', color: 0xe0d6c4, seg: 0.6 }); b.box({ size: [w, 0.08, 0.035], at: [0, h, 0.0175], faces: 'yYZ', color: 0xe0d6c4 });
-  for (const s of [-1, 1]) b.box({ size: [0.13, h, 0.02], at: [s * (w / 2 - 0.065), 0, 0.01], faces: 'xXZ', color: c, seg: 0.6 }); for (const [y, k] of [[0, 0.24], [0.94, 0.12], [h - 0.13, 0.13]]) b.box({ size: [w - 0.26, k, 0.02], at: [0, y, 0.01], faces: 'yYZ', color: c });
-  for (const [y0, y1] of [[0.24, 0.94], [1.06, h - 0.13]]) b.surf(6, 6, (u, v) => [(u - 0.5) * (w - 0.26), lerp(y0, y1, v), 0.005], { color: 0x2c3c3c, w: 0.5, h: 0.7, emissive: 0.25, shade: (p, u, v) => 0.65 + 0.4 * rand(Math.round(u * 6) * 7 + Math.round(v * 6) * 3) });
-  b.box({ size: [0.03, 0.12, 0.008], at: [0.33, 0.95, 0.024], color: 0x54483c }); b.tube([[0.33, 1.02, 0.025], [0.33, 1.02, 0.055], [0.23, 1.015, 0.055]], 0.009, { sides: 5, color: 0x74685a });
-  return finish(b.done({ name: 'old_glass_door' }));
-}
-
 export function old_doormat(rig) {
   const b = new Shaper(rig); b.quad({ size: [0.95, 0.62], at: [0, 0.007, 0], rot: [-PI / 2, 0, 0], seg: [3, 2], color: 0x34383a, shade: (p) => 0.9 + 0.2 * Math.sin(p.x * 60) }); return finish(b.done({ name: 'old_doormat' }));
 }

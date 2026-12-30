@@ -52,3 +52,10 @@ test('an event that throws ends and leaves the others alone', (t) => {
     assert.deepEqual(g.log, [...(where === 'update' ? ['a stop'] : []), 'b start', 'b stop'], where); assert.equal(errors.mock.callCount(), 1, where);
   }
 });
+
+test('an event that cannot tidy up after itself does not stop you from leaving the room', (t) => {
+  const errors = t.mock.method(console, 'error', () => {}), g = world(), bad = event('a', { lasts: 60 }), start = bad.start;
+  bad.start = (x) => ({ ...start(x), stop() { throw new Error('stuck'); } });
+  const e = new Events([bad, event('b')], g); run(e, g, 0.5); assert.equal(e.running, 'a');
+  e.stop(); assert.equal(e.running, null); assert.equal(errors.mock.callCount(), 1); run(e, g, 2); assert.ok(g.log.includes('b stop'), 'and others still happen');
+});

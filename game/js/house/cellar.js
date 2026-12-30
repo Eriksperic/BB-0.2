@@ -4,7 +4,7 @@
 import { TEXTURE_METRES } from '../ps1/textures.js';
 import { cuts, plane, SINK } from './shell.js';
 
-const LIP = 0.035, NOSE = 0.02, HALF = Math.PI / 2;
+const LIP = 0.035, HALF = Math.PI / 2;
 
 /** Where the steps are. Every number counts risers from the top: flight one runs east, `turn` wedges go round the corner, the rest run north. */
 export function cellarPlan({ from, corner: [cx, cz], to, drop, steps, first, turn }) {
@@ -38,7 +38,7 @@ export function cellarWalls({ rooms }) {
 const fall = (d, k, reach) => { const t = Math.min(1, Math.max(0, 1 - d / reach)); return 1 - k * t * t; };
 
 export function buildCellar(b, room, layout, openings) {
-  const p = cellarPlan(layout.winder), { from, cx, cz, to, drop, steps, first, turn, last, up, a, c } = p, floor = cellarFloor(layout.winder);
+  const p = cellarPlan(layout.winder), { from, cx, cz, to, drop, first, turn, last, up, a, c } = p, floor = cellarFloor(layout.winder);
   const [x0, x1, z0, z1] = room.bounds, h = room.height, tex = room.wall, m = TEXTURE_METRES[tex], index = layout.rooms.indexOf(room);
   const low = -drop - SINK, slope = layout.winder.slope, W = 'pine_boards'; // slope: height of the ceiling over the shaft at either end
   const lid = (x, z) => (index === 1 ? slope[1] + ((slope[0] - slope[1]) * (z - to)) / (cz - to) : h);

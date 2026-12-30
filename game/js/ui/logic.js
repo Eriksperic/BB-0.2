@@ -40,7 +40,7 @@ export function moveJournalFocus(f, dir, n, foot, tabs = false) {
     return f; // left and right scroll the text
   }
   if (f.area === 'tabs') {
-    if (sideways) return { area: 'tabs', index: dir === 'right' ? 1 : 0 };
+    if (sideways) { const index = dir === 'right' ? 1 : 0; return index === f.index ? f : { area: 'tabs', index }; } // the other page starts at its newest; the same one stays where you were
     return dir === 'down' && n ? { area: 'list', index: 0 } : toFoot;
   }
   if (sideways) return { ...f, index: Math.min(foot - 1, Math.max(0, f.index + (dir === 'right' ? 1 : -1))) };
