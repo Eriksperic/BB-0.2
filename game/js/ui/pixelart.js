@@ -114,6 +114,12 @@ const ART = {
   phone: ['.oooooooooo.', 'o##########o', 'o####oo####o', 'o##########o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#ooollooo#o', 'o#ooollooo#o', 'o#ooollooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o#oooooooo#o', 'o##########o', 'o####dd####o', 'o##########o', '.oooooooooo.'],
 };
 
+const disc = (rim, wide, alpha) => {
+  const n = 34, px = new Pixels(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - 16.5, y - 16.5), edge = d > 16.9 - wide; if (d < 16.9) px.set(x, y, edge ? rim : COLORS.ink, edge ? alpha : 160); }
+  return px;
+};
+
 const drawn = {
   /** The dark see-through panel: a 24 x 24 tile for border-image, its outer 8 px dithered away. */
   panel() {
@@ -138,9 +144,13 @@ const drawn = {
     return px;
   },
   /** Round button, up. */
-  disc() {
-    const n = 34, px = new Pixels(n, n);
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - 16.5, y - 16.5); if (d < 16.9) px.set(x, y, d > 15.7 ? COLORS.paper : COLORS.ink, d > 15.7 ? 200 : 160); }
+  disc: () => disc(COLORS.paper, 1.2, 200),
+  /** The same while there is something to use it on. */
+  disc_lit: () => disc(COLORS.lamp, 2.2, 255),
+  /** Round the dot in the middle, while it is on something that can be used. */
+  aim() {
+    const n = 15, px = new Pixels(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - 7, y - 7); if (d > 5.5 && d < 6.5) px.set(x, y, COLORS.lamp); else if (d >= 6.5 && d < 7.6) px.set(x, y, COLORS.ink, 150); }
     return px;
   },
   /** Face button behind a letter. */

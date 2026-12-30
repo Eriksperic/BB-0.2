@@ -147,7 +147,7 @@ async function playthrough(name, p, hands) {
   };
   const row = (label, side) => p.get(([l, s]) => { const r = [...document.querySelectorAll('.row')].find((e) => e.textContent.startsWith(l)); r.scrollIntoView({ block: 'nearest' }); const b = r.querySelectorAll('.notch')[s].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [label, side]);
   await playthrough('touch', p, {
-    glyph: ['glyph-touch'], a: () => tapAt(500, 200), b: () => tap('.foot .hint:last-child'), interact: () => tap('.touch-interact'), turn: () => tap('.card'), journal: () => tap('.touch-journal'),
+    glyph: [], a: () => tapAt(500, 200), b: () => tap('.foot .hint:last-child'), interact: () => tap('.touch-interact'), turn: () => tap('.card'), journal: () => tap('.touch-journal'),
     fragment: () => tap('.journal-list .menu-item:nth-last-child(3)'), settings: () => tap('.journal .foot .menu-item', 'Settings'), louder: async () => tapAt(...(await row('Sound', 0))),
     things: () => tap('.journal-tab', 'Things'), blow: () => tap('.journal-action .hint'), leave: () => tap('.journal .foot .menu-item', 'Return to title'), no: () => tap('.ask .menu-item:first-child'), yes: () => tap('.ask .menu-item:last-child'),
     startOver: () => tap('.title .menu-item', 'Start over'), goOn: () => tap('.title .menu-item', 'Continue'),
@@ -229,6 +229,20 @@ for (const [name, w, h, dpr] of [['16x9', 640, 360, 3], ['20x9', 800, 360, 3], [
     await p.get(() => { while (dev.ui.stack.length) dev.ui.close(dev.ui.stack.at(-1)); }); await p.page.waitForTimeout(420); await p.show(s); await p.page.waitForTimeout(300);
     const out = await p.get(() => [...document.querySelectorAll('.is-open:not(.is-covered) .menu-item, .is-open .hint, .is-open .card, .is-open h1, .is-open p, .prompt-text')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.journal-list, .settings-list, .journal-page') && (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5); }).map((e) => `${e.className}:${e.textContent.slice(0, 20)}`));
     check(`${name}: ${s} fits`, out.length === 0, out); await p.shot(`${name}-${s}`);
+  }
+  // where the words are: by the hand with touch, in the middle otherwise; never on top of the button or of what is being said
+  if (!name.endsWith('pad')) {
+    const long = { verb: 'Unscrew', label: 'the fuse (hall, toilet, worn away)' }, look = () => p.get(() => { const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; }; return { words: r('.prompt-text'), hand: r('.touch-interact'), book: r('.touch-journal'), said: r('.caption'), w: innerWidth, h: innerHeight, ring: getComputedStyle(document.querySelector('.reticle'), '::after').opacity }; });
+    const apart = (a, b) => a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t;
+    await p.get(() => { while (dev.ui.stack.length) dev.ui.close(dev.ui.stack.at(-1)); }); await p.show('walk'); await p.get((q) => dev.ui.setPrompt(q), long); await p.page.waitForTimeout(500);
+    const a = await look(); await p.shot(`${name}-where`); check(`${name}: a ring where you aim`, a.ring === '1', a.ring);
+    if (name === 'desktop') check('desktop: the words are in the middle', Math.abs((a.words.l + a.words.r) / 2 - a.w / 2) < 60 && a.words.t > a.h / 2, a.words);
+    else {
+      check(`${name}: the words are beside the hand, and not where you aim`, a.words.r <= a.hand.l && a.hand.l - a.words.r < 30 && a.words.b > a.hand.t && a.words.t < a.hand.b && a.words.t > a.h / 2 + 16, a);
+      await p.get(() => { dev.ui.caption('Twenty-seven. Somebody wrote on the box what they are for, and somebody else did not agree.', 6); }); await p.page.waitForTimeout(2600);
+      const c = await look(); await p.shot(`${name}-where-said`); check(`${name}: clear of what is being said, and of both buttons`, apart(c.words, c.said) && apart(c.words, c.hand) && apart(c.words, c.book) && apart(c.words, { l: c.w / 2 - 8, r: c.w / 2 + 8, t: c.h / 2 - 8, b: c.h / 2 + 8 }) && c.words.l >= 0 && c.words.t >= 0, c);
+    }
+    await p.get(() => dev.ui.setPrompt(null)); await p.page.waitForTimeout(400); check(`${name}: the ring goes`, (await look()).ring === '0');
   }
   await p.done(name);
 }

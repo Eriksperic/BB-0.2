@@ -74,6 +74,7 @@ A second, private game set in the same house is made elsewhere. Its material doe
 - What the player does (blowing the whistle or not) may change what happens later. The ending is the same.
 - Vertex jitter stays at 1 by default and can be changed in the settings.
 - It must work with a controller in Android Chrome, with touch as the fallback.
+- With touch, what can be done is written beside the hand button and never in the middle: a hand there was taken for a pointer. Where you aim there is a dot, and a ring round it on something that can be used, on every device.
 
 ## Ideas suggested, none chosen or built
 

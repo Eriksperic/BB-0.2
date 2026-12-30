@@ -8,7 +8,7 @@ const fuse = (says, feeds = [], more = {}) => ({ says, feeds, ...more });
 /** says: what is written by it; feeds: ids of props that are dead without it; hushes: ids of props that only fall silent. */
 export const FUSES = [
   fuse('kitchen fan, worktop light', ['old_range']), fuse('laundry, lights', ['old_laundry_lamp']), fuse(PUMP), fuse(STOVE), fuse(HEAT),
-  fuse('hall, toilet, the rest is worn away', ['old_hall_bulb', 'old_hall_mirror', 'old_cloak_bulb', 'old_keypad', 'old_bath_bulb', 'old_living_lamp', 'old_uplight_a', 'old_uplight_b', 'old_lamp_table', 'old_living_sill', 'old_tv']),
+  fuse('hall, toilet, worn away', ['old_hall_bulb', 'old_hall_mirror', 'old_cloak_bulb', 'old_keypad', 'old_bath_bulb', 'old_living_lamp', 'old_uplight_a', 'old_uplight_b', 'old_lamp_table', 'old_living_sill', 'old_tv']),
   fuse('stair, lights', ['old_stair_lamp', 'old_moon_lamp', 'old_long_lamp', 'old_nook_lamp', 'old_storage_lamp', 'old_storage_b_lamp']), fuse('immersion heater, fan'), fuse(IMMERSION),
 
   fuse('kitchen and corner room, lights', ['old_bulb', 'old_fridge', 'old_cupboard', 'old_dining_lamp', 'old_floor_lamp', 'old_short_fridge']), fuse('garage', ['old_garage_strip_n', 'old_garage_strip_s']), fuse(PUMP), fuse(STOVE), fuse(HEAT),

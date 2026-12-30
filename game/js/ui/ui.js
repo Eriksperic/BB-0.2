@@ -29,6 +29,8 @@ export class UI {
     document.documentElement.style.setProperty('--key', sprite('key'));
     document.documentElement.style.setProperty('--arrow', sprite('arrow'));
     document.documentElement.style.setProperty('--disc', sprite('disc'));
+    document.documentElement.style.setProperty('--disc-lit', sprite('disc_lit'));
+    document.documentElement.style.setProperty('--aim', sprite('aim'));
     this.fadeEl = el('div.fade');
     this.verbEl = el('span.prompt-text'); this.promptEl = el('div.prompt', {}, glyph('interact'), this.verbEl);
     this.reticle = el('div.reticle', { 'aria-hidden': 'true' });

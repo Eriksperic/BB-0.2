@@ -5,6 +5,7 @@
 :root {
   --u: 2px;
   --ink: #17152b; --lilac: #b0a8c8; --haze: #e6cdb4; --paper: #f6ecda; --lamp: #ffc06a;
+  --hand: 76px; --hand-right: max(34px, calc(env(safe-area-inset-right) + 14px)); --hand-bottom: max(40px, calc(env(safe-area-inset-bottom) + 14px)); /* the hand button */
   --left: max(calc(14 * var(--u)), env(safe-area-inset-left)); --right: max(calc(14 * var(--u)), env(safe-area-inset-right));
   --rows: round(down, calc(100dvh - var(--top) - var(--bottom) - 48px - 16 * var(--u)), 48px); /* whole 48 px rows that fit above the foot */
   --top: max(calc(10 * var(--u)), env(safe-area-inset-top)); --bottom: max(calc(9 * var(--u)), env(safe-area-inset-bottom));
@@ -45,11 +46,19 @@ body > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display
 .hud.is-still .reticle { opacity: 0; } /* sitting, asleep, or on the way through a door: only the picture */
 .reticle { position: absolute; left: 50%; top: 50%; width: calc(2 * var(--u)); height: calc(2 * var(--u)); margin: calc(-1 * var(--u)); background: var(--paper); opacity: .5; box-shadow: var(--u) var(--u) 0 rgb(23 21 43 / .5); transition: opacity .4s; }
 .has-prompt .reticle { opacity: 1; background: var(--lamp); }
+.reticle::after { content: ''; position: absolute; inset: calc(-6.5 * var(--u)); background: var(--aim) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: 0; transform: scale(.4); transition: opacity .12s, transform .12s; } /* on something that can be used */
+.has-prompt .reticle::after { opacity: 1; transform: none; }
 .prompt { position: absolute; left: 0; right: 0; top: calc(50% + 11 * var(--u)); text-align: center; opacity: 0; transition: opacity .18s; }
 .has-prompt .prompt { opacity: 1; }
 .hud:has(~ .caption.is-on) .prompt { top: auto; bottom: calc(50% + 9 * var(--u)); } /* make room for what is being said */
 .hud:has(~ .caption:not(.is-on)) .prompt { animation: stay-up .9s; } /* and wait up there until it has faded */
 @keyframes stay-up { from, to { top: auto; bottom: calc(50% + 9 * var(--u)); } }
+/* With touch the words stand by the button that does it, and nothing but the dot is where you aim: a hand there looked like a pointer. */
+[data-device='touch'] .prompt { display: flex; align-items: center; justify-content: flex-end; left: auto; top: auto; right: calc(var(--hand-right) + var(--hand) + 8 * var(--u)); bottom: var(--hand-bottom); min-height: var(--hand); max-width: 50vw; text-align: right; text-wrap: balance; }
+[data-device='touch'] .prompt .glyph, [data-device='touch'] .prompt .glyph-touch { display: none; }
+[data-device='touch'] .hud:has(~ .caption.is-on) .prompt { right: var(--hand-right); bottom: max(calc(var(--hand-bottom) + var(--hand) + 8 * var(--u)), calc(var(--bottom) + 94 * var(--u))); min-height: 0; max-width: 42vw; } /* above it, and above four lines, while something is being said */
+[data-device='touch'] .hud:has(~ .caption:not(.is-on)) .prompt { animation-name: stay-above; }
+@keyframes stay-above { from, to { right: var(--hand-right); bottom: max(calc(var(--hand-bottom) + var(--hand) + 8 * var(--u)), calc(var(--bottom) + 94 * var(--u))); min-height: 0; max-width: 42vw; } }
 .prompt-text { margin-left: calc(6 * var(--u)); }
 .prompt, .caption, .toast { text-shadow: var(--u) 0 0 var(--ink), calc(-1 * var(--u)) 0 0 var(--ink), 0 var(--u) 0 var(--ink), 0 calc(-1 * var(--u)) 0 var(--ink), var(--u) var(--u) 0 var(--ink); }
 .prompt .glyph { text-shadow: none; }
@@ -185,10 +194,10 @@ body > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display
 .touch.is-shown .touch-button { pointer-events: auto; }
 .touch:not(.is-shown) .touch-button { pointer-events: none; }
 .touch-button i { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
-.touch-interact { width: 76px; height: 76px; right: max(34px, calc(env(safe-area-inset-right) + 14px)); bottom: max(40px, calc(env(safe-area-inset-bottom) + 14px)); }
+.touch-interact { width: var(--hand); height: var(--hand); right: var(--hand-right); bottom: var(--hand-bottom); }
 .touch-journal { width: 54px; height: 54px; right: max(20px, calc(env(safe-area-inset-right) + 6px)); top: max(18px, calc(env(safe-area-inset-top) + 6px)); }
 .touch-journal i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
-.touch-button.is-ready { opacity: 1; }
+.touch-button.is-ready { opacity: 1; background-image: var(--disc-lit); }
 .touch-button.is-down { opacity: 1; transform: translate(var(--u), var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
