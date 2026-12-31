@@ -1,13 +1,7 @@
 // Procedural textures as plain RGBA pixel arrays (no canvas), so they also work under node.
 // The painters live in art-*.js, one exported function per texture name.
 import * as THREE from 'three';
-import * as surfaces from './art-surfaces.js';
-import * as scenes from './art-scenes.js';
-import * as objects from './art-objects.js';
-import * as old from './art-old.js';
-import * as home from './art-home.js';
-import * as blue from './art-blue.js';
-import * as outside from './art-outside.js';
+import { PAINTERS } from './painters.js';
 
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
@@ -29,7 +23,6 @@ export const TEXTURE_METRES = {
 
 const cache = new Map();
 
-const PAINTERS = { ...surfaces, ...scenes, ...objects, ...old, ...home, ...blue, ...outside };
 const pixels = new Map();
 
 /** @returns {{width:number,height:number,data:Uint8Array}} RGBA, row 0 at the TOP of the image. Cached: do not write to `data`. */
@@ -65,6 +58,26 @@ export function getTexture(name) {
  * laptop, several on a phone). Fire and forget from the title screen; anything asked for meanwhile is simply painted on demand.
  * @param {string[]} names default: everything  @param {number} budgetMs work per slice
  */
+/**
+ * Paint textures ahead of time on as many cores as there are to spare, so that loading takes a quarter as long.
+ * Whatever does not get done (no workers, or one that fails) is left for warmTextures() or first use.
+ * progress(n): how many are done so far.
+ */
+export async function paintTextures(names = Object.keys(TEXTURE_METRES), progress = () => {}) {
+  const todo = names.filter((n) => !pixels.has(n)), count = Math.min(6, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1);
+  if (typeof Worker !== 'function' || count < 2) return;
+  let next = 0, done = 0;
+  const paint = () => new Promise((resolve) => {
+    let worker;
+    try { worker = new Worker(new URL('./paint-worker.js', import.meta.url), { type: 'module' }); } catch { resolve(); return; }
+    const give = () => { if (next < todo.length) worker.postMessage(todo[next++]); else { worker.terminate(); resolve(); } };
+    worker.onmessage = ({ data: { name, width, height, data } }) => { pixels.set(name, { width, height, data }); progress(++done); give(); };
+    worker.onerror = (e) => { e.preventDefault?.(); worker.terminate(); resolve(); };
+    give();
+  });
+  await Promise.all(Array.from({ length: count }, paint));
+}
+
 export async function warmTextures(names = Object.keys(TEXTURE_METRES), budgetMs = 6) {
   let start = performance.now();
   for (const name of names) {

@@ -91,3 +91,8 @@ test('no two art files paint a texture of the same name', async () => {
   const seen = new Map(), { readdirSync } = await import('node:fs'), dir = new URL('../game/js/ps1/', import.meta.url);
   for (const f of readdirSync(dir).filter((n) => /^art-.*\.js$/.test(n))) for (const [name, v] of Object.entries(await import(new URL(f, dir)))) if (typeof v === 'function') { assert.ok(!seen.has(name), `${name} is in both ${seen.get(name)} and ${f}`); seen.set(name, f); }
 });
+
+test('the workers have a painter for every texture', async () => {
+  const { PAINTERS } = await import('../game/js/ps1/painters.js');
+  for (const name of NAMES) assert.equal(typeof PAINTERS[name], 'function', name);
+});

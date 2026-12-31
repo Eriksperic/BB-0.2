@@ -1,6 +1,6 @@
 import { PS1Renderer } from './ps1/renderer.js';
 import { globals } from './ps1/material.js';
-import { TEXTURE_METRES, getPixels, warmTextures } from './ps1/textures.js';
+import { TEXTURE_METRES, getPixels, paintTextures, warmTextures } from './ps1/textures.js';
 import { AudioEngine } from './audio/engine.js';
 import { Input } from './input/input.js';
 import { UI } from './ui/ui.js';
@@ -21,9 +21,10 @@ async function boot() {
   const query = new URLSearchParams(location.search), wanted = query.get('room');
   const play = modeOf(location.search), state = new GameState(undefined, MODES[play].save);
   if (play === 'story') document.querySelector('link[rel=manifest]').href = 'story.webmanifest'; // so that its icon on the home screen opens the story
-  // Painting every texture takes a few seconds on a phone. Do it in slices so the loading text can move.
-  const names = Object.keys(TEXTURE_METRES), loading = $('loading');
-  for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); loading.textContent = `Loading${'.'.repeat(1 + ((i / 6) % 3))}`; }
+  // Painting every texture takes a few seconds on a phone, so several cores do it at once. What they leave is painted here.
+  const names = Object.keys(TEXTURE_METRES), loading = $('loading'), dots = (n) => { loading.textContent = `Loading${'.'.repeat(1 + (Math.floor(n / 6) % 3))}`; };
+  await paintTextures(names, dots);
+  for (let i = 0; i < names.length; i += 6) { await warmTextures(names.slice(i, i + 6), 12); dots(i); }
   state.load();
 
   const apply = () => {

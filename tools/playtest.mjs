@@ -296,6 +296,17 @@ const scenarios = {
     const page = await open({ storage: false }); await page.start(); await page.use('old_fire'); await page.sleep(300); await page.leave(); await page.title();
     check(await page.evaluate(() => game.ui.stack[0].hasSave), 'the title offers Continue even where nothing can be stored'); noErrors(page); await page.context().close();
   },
+  /** Every texture is painted before the title; and the waking can be cut short, or left to run. */
+  async waking() {
+    const page = await open();
+    const painted = await page.evaluate(async () => (await import('/game/js/ps1/textures.js')).paintTextures.length >= 0 && performance.getEntriesByType('resource').some((e) => e.name.endsWith('paint-worker.js')));
+    check(painted, 'the textures are painted by workers');
+    await page.tap('Enter'); await page.waitForFunction(() => game.mode === 'scene' && game.pose, null, { timeout: 30000 }); await page.sleep(900); const t = await page.evaluate(() => game.time);
+    await page.tap('KeyE'); await page.mode('play'); const took = (await page.evaluate(() => game.time)) - t;
+    check(took < 3, `a press gets you up (${took.toFixed(1)} s)`); check(await page.evaluate(() => !!game.ui._caption && game.player.enabled), 'and the first line is still said');
+    await page.sleep(8000); check(await page.evaluate(() => game.mode === 'play' && !game.pose && !game.awaitingStand), 'and nothing of the waking comes after it');
+    noErrors(page); await page.context().close();
+  },
   async upright() {
     const page = await open({ phone: true }); for (let i = 0; i < 40 && await page.evaluate(() => game.mode === 'title'); i++) { await page.tap('Enter'); await page.waitForTimeout(700); }
     await page.setViewportSize({ width: 288, height: 640 }); await page.waitForTimeout(300); const t = await page.evaluate(() => game.time); await page.waitForTimeout(1500);

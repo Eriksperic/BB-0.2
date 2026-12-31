@@ -284,7 +284,7 @@ export class Game {
 
   /** On the way back to the title: the picture fades, and nothing in the house can be started or finished any more. */
   leave() {
-    this.mode = 'scene'; this.pose = null; this.events.reset();
+    this.mode = 'scene'; this.pose = null; this._rouse = null; this.events.reset();
     this.timers = []; this.tweens = [];
   }
 
@@ -292,7 +292,7 @@ export class Game {
 
   /** The title screen: the garden at midnight. */
   showTitle() {
-    this.mode = 'title';
+    this.mode = 'title'; this._rouse = null;
     this.timers = []; this.tweens = [];
     this.scene.children.slice().forEach((c) => this.scene.remove(c));
     this._restore();
@@ -305,7 +305,7 @@ export class Game {
   async begin(choice, room = null) {
     if (choice === 'new') { this.state.reset(); this.state.save(); }
     this.timers = []; this.tweens = [];
-    await this.ui.fade(1, 1.2, '#000');
+    await this.ui.fade(1, 0.6, '#000');
     this.scene.remove(this.space.group);
     this._restore();
     if (room) { this.enter(room, this.spaces[room].doors[0].spawn); this.player.enabled = true; this.mode = 'play'; this.ui.fade(0, 1.5, '#000'); return; }
@@ -319,8 +319,12 @@ export class Game {
     const { position, yaw, pitch } = SEAT;
     this._pose(position, yaw, pitch);
     this.ui.fade(0, 4, '#000');
-    await this.wait(2.6);
-    for (const line of LINES.wake) { this.say(line); await this.wait(3.4); }
+    // Anyone who has been here before may not want to lie through it: a press or a step, and you are up.
+    let roused;
+    const early = new Promise((resolve) => { roused = this._rouse = () => { this._rouse = null; resolve(true); }; });
+    const lie = async () => { await this.wait(2.6); for (const line of LINES.wake) { if (this._rouse !== roused) return false; this.say(line); await this.wait(3.4); } return false; };
+    if (await Promise.race([lie(), early])) { this.ui.fade(0, 0.5, '#000'); for (const line of LINES.wake) this.say(line); return this._getUp(); }
+    this._rouse = null;
     await this._standUp();
   }
 
@@ -329,6 +333,11 @@ export class Game {
   async _standUp() {
     this.awaitingStand = true;
     await new Promise((resolve) => { this._stand = resolve; });
+    await this._getUp();
+  }
+
+  async _getUp() {
+    this.awaitingStand = false;
     const { position, yaw, pitch } = this.pose, a = position.clone(), { spawns, eyeHeight } = LAYOUT[SEAT.space], spawn = spawns.start;
     const b = new THREE.Vector3(spawn.pos[0], eyeHeight, spawn.pos[2]);
     await this.tween(1.1, (t) => { this.pose.position.lerpVectors(a, b, smooth(t)); });
@@ -415,10 +424,11 @@ export class Game {
     if (!this.pose) return;
     this.camera.position.copy(this.pose.position);
     this.camera.position.y += Math.sin(this.time * 0.9) * 0.008; // breathing
+    const { move } = this.input, stirs = Math.hypot(move.x, move.y) > 0.35 || this.input.pressed('interact') || this.input.pressed('back');
+    if (this._rouse && stirs) this._rouse();
     if (this.awaitingStand) {
       this.pose.yaw -= this.input.look.x; this.pose.pitch = Math.max(-1, Math.min(1, this.pose.pitch + this.input.look.y));
-      const { x, y } = this.input.move;
-      if (Math.hypot(x, y) > 0.35 || this.input.pressed('interact') || this.input.pressed('back')) { this.awaitingStand = false; const f = this._stand; this._stand = null; f?.(); }
+      if (stirs) { this.awaitingStand = false; const f = this._stand; this._stand = null; f?.(); }
     }
     this.camera.rotation.set(this.pose.pitch, this.pose.yaw, 0);
   }
