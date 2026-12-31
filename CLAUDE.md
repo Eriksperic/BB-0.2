@@ -24,6 +24,7 @@ Many source lines are very long, and whole files are large. Search with a tool b
 | Check while working | `node tools/check.mjs unit`, or with parts of the playtest: `node tools/check.mjs fuses wolf` |
 | **Before a push: everything** (about 4 min, installs what it needs) | `node tools/check.mjs` |
 | After a push to `main`: is it live | `node tools/live.mjs` |
+| Let the owner try a branch on the phone | `https://rawcdn.githack.com/Eriksperic/BB-0.2/<full commit id>/game/index.html` (works, and has saves of its own) |
 
 - Do not write a new script for pictures: add a view or an option to `look.mjs`.
 - For a small change this file is enough. Read a design in `docs/superpowers/specs/` only when working on what it is about. The files in `docs/superpowers/plans/` are history: never needed.
@@ -85,14 +86,13 @@ Every shape and texture is made by hand in code, and stays that way. The picture
 
 - `isOn` is the switch, `isLit` is light or power (the fuse is in too). A lamp, or anything with a plug, belongs on a fuse. What somebody says about a lamp or a hum needs another line for when it is out (`remarkBy`).
 - Build what stands in a room with `space.rigs[roomId]`, not `space.rig`, or it stays bright in the dark. `emissive` below 1 follows the room (mirrors, panes); exactly 1 shines by itself.
-- A space may have 16 lights; only lit ones cost anything. A room's lamps stop at its walls, so what stands outside a window needs a light of its own, as the wolf has.
+- On the owner's phone (31 December 2026, `?fps`) the living room and the kitchen keep 60 pictures a second, with about 1 ms of 17 spent on the game's own work: there is room for more. A space may have 16 lights; only lit ones cost anything. A room's lamps stop at its walls, so what stands outside a window needs a light of its own, as the wolf has.
 - Vertex jitter moves every corner: things flat on the floor need the rug treatment (a polygon offset), and walls run behind the trim by `TUCK`. Look at new geometry with `--jitter 4`.
 - A door can have a `hinge` and a `pull` (it opens towards you).
 - Seen from outside, the house is a separate model. A changed window or door has to be changed in both.
 
 ## Known leftovers
 
-- Nothing has been measured on the owner's phone: ask them for the numbers from `?fps`, in the living room and the kitchen.
 - The garage's double doors are missing on the outside of the house. That gable cannot be seen yet; it needs them before the garden can be walked in.
 - The glass double doors have small round pulls; the other older doors have a brass lever.
 - The tall floor lamp in the dining room is made up. The owner meant to send a picture.
