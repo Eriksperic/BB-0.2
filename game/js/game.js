@@ -19,7 +19,7 @@ import { ITEMS } from './story/items.js';
 import { offered } from './story/modes.js';
 import { FRAGMENTS, LINES } from './story/fragments.js';
 import { PROP_ACTIONS, WINDOW_ACTIONS, DOOR_LINES } from './story/interactions.js';
-import { pickTarget, blocked, nearestOnPath, nearestOfTwo } from './story/pick.js';
+import { pickTarget, blocked, nearestOnPath } from './story/pick.js';
 
 const MOODS = {
   outside: { tint: 0xf0f4ff, haze: 0.45, vignette: 0.4 },
@@ -43,7 +43,7 @@ const smooth = (t) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3
 export class Game {
   constructor({ ps1, audio, input, ui, settings, state = new GameState(), play = 'explore' }) {
     Object.assign(this, { ps1, audio, input, ui, settings, state, play }); // play: which of MODES
-    this.mode = 'title'; // title | play | door | scene
+    this.mode = 'title'; // title | play | door | scene | closer (see closer.js)
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(64, ps1.aspect, 0.04, 60);
     this.camera.rotation.order = 'YXZ';
@@ -386,7 +386,7 @@ export class Game {
       if (t.action.when && !(t.enabled = t.action.when(this))) continue;
       if (!t.dynamic) continue;
       t.box.setFromObject(t.object);
-      if (t.home) { t.box.union(t.shut); (t.action.both ? nearestOfTwo : nearestOnPath)(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one
+      if (t.home) { t.box.union(t.shut); nearestOnPath(o, this._dir, t.home, t.object.getWorldPosition(t.now), t.center); } // anywhere along the way it slides, so a second press finds the same one
       else t.box.getCenter(t.center);
     }
     let t = pickTarget(o, this._dir, this.space.targets);

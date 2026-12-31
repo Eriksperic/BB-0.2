@@ -80,7 +80,7 @@ test('a drop of light helps a little: the fire alone, or one lamp of several', (
 test('27 fuses, and nothing is on two of them', () => {
   assert.equal(FUSES.length, 27); const fed = FUSES.flatMap((f) => f.feeds);
   assert.equal(new Set(fed).size, fed.length); for (const id of [...fed, ...FUSES.flatMap((f) => f.hushes ?? [])]) assert.ok(props.some((p) => p.id === id), id);
-  for (const f of FUSES) assert.ok(f.says.length > 3);
+  assert.equal(FUSES.filter((f) => !f.says).length, 1, 'one has nothing written by it'); for (const f of FUSES) for (const word of f.says.split(' ')) assert.ok(word.length <= 11, `${word} is too long for the box`);
   const FIRE = ['old_fire', 'old_furnace'];
   for (const p of props) if (p.light) assert.equal(fed.includes(p.id), !FIRE.includes(p.id), `${p.id} ${FIRE.includes(p.id) ? 'burns' : 'needs a fuse'}`);
   const own = ['old_meter', 'old_clock', 'old_door_clock', 'old_tap'];

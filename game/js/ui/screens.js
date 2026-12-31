@@ -231,3 +231,52 @@ export class SettingsScreen {
 
   _close() { this.ui.sound('ui_select'); this.ui.close(this); }
 }
+
+// ---- something seen from close by: the picture is the screen, with what is written on it
+
+const RING = 0.029, TEXT_TOP = 0.034, CELL = 0.095; // metres: the ring's radius, from a spot down to its words, from one spot to the next
+
+export class CloserScreen {
+  /** See closer.js. */
+  constructor(ui, { labels, isOut, verb, act, across, where, ink }) {
+    Object.assign(this, { ui, labels, isOut, verb, act, across, where, ink });
+    this.index = Math.floor(labels.length / 2);
+    this.spots = labels.map(({ text, worn, struck }, i) => choice(`spot${worn ? '.is-worn' : ''}${struck ? '.is-struck' : ''}`, () => { this._at(i); this._use(); }, el('span', {}, text)));
+    this.ring = el('i.spot-ring', { 'aria-hidden': 'true' });
+    this.does = el('span.hint-label');
+    const use = choice('hint', () => this._use(), glyph('interact'), this.does); use.classList.add('spot-use'); // with a finger you press the thing itself
+    this.el = el('section.screen.closer', { role: 'dialog', 'aria-label': 'Looking closer' }, ...this.spots, this.ring, el('div.foot', {}, use, hint('back', 'Back', () => this.ui.close(this))));
+    this._at(this.index);
+  }
+
+  resize() { this.stale = true; }
+
+  update(dt, input) {
+    const aspect = innerWidth / innerHeight; // the picture takes its new shape after the page does
+    if (this.stale || this.aspect !== aspect) { this.aspect = aspect; this.stale = false; this.again = 2; this._lay(); } else if (this.again > 0) { this.again--; this._lay(); }
+    const ink = this.ink(); if (ink !== this.now) this.el.style.setProperty('--ink-now', this.now = ink);
+    if (input.pressed('back')) { this.ui.close(this); return; }
+    if (input.pressed('interact')) { this._use(); return; }
+    const d = direction(input); if (!d) return;
+    const n = this.labels.length, w = this.across, col = this.index % w;
+    const to = d === 'left' ? (col ? this.index - 1 : this.index) : d === 'right' ? (col < w - 1 ? this.index + 1 : this.index) : this.index + (d === 'up' ? -w : w);
+    if (to !== this.index && to >= 0 && to < n) { this._at(to); this.ui.sound('ui_move'); }
+  }
+
+  _use() { this.act(this.index); this._at(this.index); this._lay(); }
+
+  _at(i) {
+    if (i !== this.index) this.el.classList.add('is-chosen'); // with a finger there is no ring until something has been pressed
+    this.index = i; focusOn(this.spots, i);
+    this.does.textContent = this.verb(i); if (this.laid) this._lay();
+    this.spots.forEach((e, k) => { e.classList.toggle('is-out', this.isOut(k)); e.setAttribute('aria-label', `${this.verb(k)}: ${this.labels[k].text || 'nothing written'}`); });
+  }
+
+  _lay() {
+    const { metre, spots } = this.where(), { dpr } = this.ui, cell = CELL * metre, k = (cell * dpr) / 76, whole = Math.floor(k); // 76: nine letters and a little air
+    this.laid = true;
+    this.el.style.setProperty('--write', `${(16 * (whole / k > 0.85 ? whole : k)) / dpr}px`); // whole screen pixels for each of the letters' own, if there is room
+    spots.forEach(({ hole: [x, y] }, i) => { const s = this.spots[i].style; s.left = `${x - cell / 2}px`; s.top = `${y - TEXT_TOP * metre}px`; s.width = `${cell}px`; s.paddingTop = `${2 * TEXT_TOP * metre}px`; });
+    const [x, y] = spots[this.index].ring, r = RING * metre, s = this.ring.style; s.left = `${x - r}px`; s.top = `${y - r}px`; s.width = s.height = `${2 * r}px`;
+  }
+}

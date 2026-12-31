@@ -29,7 +29,7 @@ Tried in the running game without changing the code, in four rooms, with the fir
 
 1. You wake on the sofa. All lamps are as they are today, and the house looks exactly as it does now.
 2. Turning lamps off now matters. With the last one out, the room sinks over about a second into blue-grey dark, with the windows standing out.
-3. In the cellar, each of the 27 fuses in the box can be aimed at. The prompt says what is written by it.
+3. In the cellar you look closer at the box (see the end), and choose one of its 27 fuses.
 4. You unscrew it. A small scrape, a clunk, and that part of the house is dead. The fuse stands on the ledge under the box, and its hole is empty. Either place can be aimed at to screw it back in.
 5. Upstairs the kitchen is dark and the fridge is silent. The switch clicks, and nothing happens.
 6. Screw the fuse back in, and whatever was switched on comes back, including what you switched while the power was out.
@@ -114,3 +114,13 @@ The fuses and the darkness are house, not story, so they are in both, and equall
 ## Left to the builder
 
 Exact levels and colour of the dark, the sounds of a fuse (generated, until there is a recording), wording, and how the fuses look.
+
+## Looking closer at the box
+
+Asked for by the owner on 31 December 2026, because aiming at one fuse at a time felt like looking through a keyhole. It replaces aiming at each fuse.
+
+- One prompt at the box. The view glides up to it, and all 27 labels are seen at once. It is the real box, and the world goes on: the fuse is seen to turn and land on the ledge, and the light to go.
+- With a finger you tap the fuse or its words. With a controller or keys a ring goes from fuse to fuse. Back returns you to where you stood.
+- The words are written straight on the metal, in the game's clear font, not in handwriting and not over scribbles (owner). The picture is too coarse to draw them in it, so they are laid over it, one word on each line. From a distance there are faint lines in their place, never both.
+- In the dark the words sink to a dim grey, but can still be read. The label of a fuse that is out fades.
+- The box is a little wider than before, to make room for the words.

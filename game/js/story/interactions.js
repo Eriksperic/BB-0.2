@@ -1,8 +1,8 @@
 // What happens when you touch things. Each entry: { verb, label, run, range?, priority?, when?, slides? }.
-// `when(g)`: false while it cannot be used at all. `slides`: it can be aimed at anywhere along the way it moves. `both`: only where it
-// was and where it is.
+// `when(g)`: false while it cannot be used at all. `slides`: it can be aimed at anywhere along the way it moves.
 // `verb`/`label` may be functions of the game, so the prompt always says what will really happen.
 import { FUSES, fuseKey } from '../house/fuses.js';
+import { lookCloser } from '../closer.js';
 import { LINES } from './fragments.js';
 
 const onOff = (id) => (g) => (g.isOn(id) ? 'Turn off' : 'Turn on');
@@ -61,11 +61,15 @@ const lightSwitch = (label, id, [on, off] = ['switch', 'switch']) => ({
   run: (g) => { g.audio.play(g.isOn(id) ? off : on, { position: g.worldPos(id) }); g.flip(id); },
 });
 
-/** One fuse: out of its hole and onto the ledge, and back. */
-const fuse = (i) => ({
-  verb: (g) => (g.isOpen(fuseKey(i)) ? 'Screw in' : 'Unscrew'), label: `the fuse (${FUSES[i].says})`, priority: 0.05, range: 1.6, slides: true, both: true,
-  run: (g) => { const out = !g.isOpen(fuseKey(i)); g.audio.play(out ? 'fuse_out' : 'fuse_in', { position: g.worldPos(fuseKey(i)) }); return g.setFuse(i, !out); },
-});
+/** The fuse box, from close by: any fuse out of its hole and onto the ledge, and back. */
+const fuseBox = (g) => {
+  const isOut = (i) => g.isOpen(fuseKey(i));
+  return lookCloser(g, 'old_meter', {
+    labels: FUSES.map(({ says, worn, struck }) => ({ text: says, worn, struck })), isOut, verb: (i) => (isOut(i) ? 'Screw in' : 'Unscrew'),
+    act: (i) => { const out = !isOut(i); g.audio.play(out ? 'fuse_out' : 'fuse_in', { position: g.worldPos(fuseKey(i)) }); g.input.rumble(0.2, 60); g.setFuse(i, !out); },
+    near: (on) => g.prop('old_meter').userData.set('writing', !on),
+  });
+};
 
 /** Keyed by the prop ids in layout.js. */
 export const PROP_ACTIONS = {
@@ -141,8 +145,7 @@ export const PROP_ACTIONS = {
   'old_closet_1/door': closetDoor('old_closet_1/door'), 'old_closet_2/door': closetDoor('old_closet_2/door'),
   old_small_switch: lightSwitch('the light', 'old_small_lamp'),
 
-  old_meter: remark('the fuses', 'Twenty-seven. Somebody wrote on the box what they are for, and somebody else did not agree.', { range: 2.2 }),
-  ...Object.fromEntries(FUSES.map((_, i) => [fuseKey(i), fuse(i)])),
+  old_meter: { verb: 'Look closer at', label: 'the fuses', range: 2.2, run: fuseBox },
   old_shoe_shelf: remark('the shoes', 'All sizes. They get bigger towards the top.'),
   old_bottles: remark('the bottles', 'Blackcurrant, it says. The year has been rubbed out.'),
   old_boots: remark('the boots', 'Wet. It has not rained.'),

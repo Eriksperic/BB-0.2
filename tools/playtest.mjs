@@ -217,7 +217,7 @@ const scenarios = {
     const page = await open(); await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
     await page.door('old/cellar', 'old_cellar'); await page.shot('stairhead'); await page.keyboard.down('KeyW');
     await page.waitForFunction(() => { const p = game.player; p.yaw = p.position.x < 1.2 ? -Math.PI / 2 : 0; p.pitch = -0.4; return p.position.y < -2.45 && p.position.z < 3.3; }, null, { timeout: 40000 }).catch(() => {}); await page.keyboard.up('KeyW');
-    check(await page.evaluate(() => game.player.position.y < -2.44), 'walked down to the cellar'); await page.shot('cellar'); await page.use('old_meter'); await page.sleep(400); check(await page.evaluate(() => !!game.ui._caption), 'the fuses');
+    check(await page.evaluate(() => game.player.position.y < -2.44), 'walked down to the cellar'); await page.shot('cellar'); await page.use('old_meter'); await page.sleep(1500); check(await page.evaluate(() => game.mode === 'closer'), 'the fuses'); await page.tap('Escape'); await page.sleep(1200);
     // every room down there, by its door and back
     await page.door('old_cellar/deep', 'old_boiler'); await page.shot('boiler'); await page.use('old_boiler_switch'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_boiler_lamp')), 'the boiler room goes dark'); await page.shot('boiler_dark'); await page.door('old_boiler/out', 'old_cellar');
     await page.door('old_cellar/garage', 'old_garage'); await page.shot('garage'); await page.use('old_garage_switch'); await page.sleep(900); check(await page.evaluate(() => !game.isOn('old_garage_strip_n') && !game.isOn('old_garage_strip_s')), 'one switch, both lamps'); await page.use('old_garage_doors'); await page.sleep(400); check(await page.evaluate(() => game.spaceId === 'old_garage' && !!game.ui._caption), 'the way out is barred');
@@ -231,26 +231,44 @@ const scenarios = {
     const page = await open(); await page.start();
     const out = (i) => page.evaluate((i) => game.state.switches[`old_meter/fuse_${i}`] === false, i), lit = (id) => page.evaluate((id) => game.isLit(id), id);
     const box = () => page.evaluate(() => { game.enter('old_cellar', game.spaces.old_cellar.doors[0].spawn); game.player.teleport({ pos: [-0.1, -2.4545, 3.1], yaw: 0 }); });
-    /** Look straight at a point from where you stand, as a thumb would, and say what is offered. */
-    const aim = (i, ledge = false) => page.evaluate(([i, ledge]) => { const g = game, t = g.space.targets.find((x) => x.id === `old_meter/fuse_${i}`), p = ledge ? t.object.getWorldPosition(t.now.clone()) : t.home, o = g.camera.position, dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z;
-      g.player.yaw = Math.atan2(-dx, -dz); g.player.pitch = Math.atan2(dy, Math.hypot(dx, dz)); g.player.update(0, { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }, g.space); g.camera.updateMatrixWorld(true); g._pick(); return g.target?.id === t.id ? `${g._verb} ${g._label}` : `${g.target?.id} instead of ${t.id}`; }, [i, ledge]);
-    const press = async (i, ledge) => { const said = await aim(i, ledge); await page.tap('KeyE'); await page.sleep(1500); return said; };
-    await box(); await page.sleep(300); await page.shot('fuses');
-    const missed = []; for (let i = 0; i < 27; i++) { const s = await aim(i); if (!s.startsWith('Unscrew the fuse (')) missed.push(s); }
-    check(missed.length === 0, `each of them can be aimed at ${missed.join('; ')}`);
-    await press(9); check(await out(9) && !await lit('old_bulb') && !await lit('old_dining_lamp') && await lit('old_living_lamp'), 'the kitchen and the dining room are dead, the living room is not');
+    let stood; const say = () => page.evaluate(() => document.querySelector('.closer .spot-use')?.textContent.replace(/^AE/, '') ?? null), closer = async () => { await page.use('old_meter'); stood = await page.evaluate(() => { const { x, y, z } = game.player.position; return [x, y + game.player.eyeHeight, z]; }); await page.waitForFunction(() => game.mode === 'closer' && game.ui.stack.length === 1, null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(400); };
+    const away = async () => { await page.tap('Escape'); await page.waitForFunction(() => game.mode === 'play', null, { timeout: 20000 }).catch(() => {}); };
+    /** Move the ring there, one press at a time, and use the fuse. */
+    const press = async (i) => { for (let n = 0; n < 12; n++) { const at = await page.evaluate(() => game.ui.stack[0].index); if (at === i) break; await page.tap(at % 9 !== i % 9 ? (at % 9 < i % 9 ? 'ArrowRight' : 'ArrowLeft') : at < i ? 'ArrowDown' : 'ArrowUp'); } await page.tap('KeyE'); await page.sleep(1500); };
+    await box(); await page.sleep(300); await page.shot('fuses'); await closer(); await page.shot('fuses_closer');
+    const shown = await page.evaluate(() => { const s = game.ui.stack[0], b = s.spots.map((e) => e.firstChild.getBoundingClientRect()); return { n: s.spots.length, off: b.filter((r) => r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)).length, touching: b.flatMap((r, i) => b.slice(i + 1).filter((q) => r.width && q.width && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)).length, writing: game.prop('old_meter').userData.parts.writing.visible }; });
+    check(shown.n === 27 && !shown.off && !shown.touching && !shown.writing, `all the words are on the screen, none on another, and only once ${JSON.stringify(shown)}`);
+    check(await say() === 'Unscrew', 'a fuse can be unscrewed');
+    await press(9); check(await out(9) && !await lit('old_bulb') && !await lit('old_dining_lamp') && await lit('old_living_lamp'), 'the kitchen and the dining room are dead, the living room is not'); check(await say() === 'Screw in', 'and it can be put back');
     await press(6); check(!await lit('old_moon_lamp'), 'and so is the light you stand in'); await page.sleep(6000); await page.shot('fuses_dark');
-    check((await aim(9)).startsWith('Screw in') && (await aim(9, true)).startsWith('Screw in'), 'it can be put back from its hole and from the ledge');
+    await away(); check(await page.evaluate((p) => game.camera.position.toArray().every((v, i) => Math.abs(v - p[i]) < 0.03) && game.prop('old_meter').userData.parts.writing.visible && !game.ui.modal, stood), 'back where you stood');
     // upstairs
     await page.evaluate(() => game.enter('old', game.spaces.old.doors.find((d) => d.id === 'north').spawn)); await page.sleep(500); const hum = () => page.evaluate(() => game.shining.get('old_fridge').some((m) => m.material.uniforms.uEmissive.value > 0));
     check(!await hum(), 'the fridge is dead'); await page.shot('kitchen_dead'); await page.use('old_switch'); await page.sleep(500); check(await page.evaluate(() => !game.isOn('old_bulb') && !game.isLit('old_bulb')), 'the switch only clicks'); await page.use('old_switch'); await page.sleep(300);
     // the tab is closed, and opened again
     await page.evaluate(() => { game.leave(); game.showTitle(); }); await page.evaluate(() => game.state.load() && game.begin('continue', 'old_cellar')); await page.sleep(1500);
     check(await out(9) && await page.evaluate(() => game.isOpen('old_meter/fuse_9') && !game.isLit('old_bulb')), 'they are still out when you come back');
-    await box(); await press(6); await press(9, true); check(!await out(6) && !await out(9) && await lit('old_bulb') && await lit('old_moon_lamp'), 'screwed in again, everything returns');
+    await box(); await closer(); await press(6); await press(9); check(!await out(6) && !await out(9) && await lit('old_bulb') && await lit('old_moon_lamp'), 'screwed in again, everything returns');
     // out, in and out again before it has stopped moving
-    await aim(14); await page.tap('KeyE', 40); await aim(14); await page.tap('KeyE', 40); await aim(14, true); await page.tap('KeyE', 40); await page.sleep(2500);
+    await press(14); for (let i = 0; i < 2; i++) await page.tap('KeyE', 40); await page.sleep(2500);
     check(await page.evaluate(() => game.isOpen('old_meter/fuse_14') === (game.state.switches['old_meter/fuse_14'] === false)), 'in a hurry, what you see is still what it is');
+    noErrors(page); await page.context().close();
+  },
+  /** The same box with a finger, on screens of several shapes. */
+  async fuses_touch() {
+    const page = await open({ phone: true, w: 800, h: 360 }); await page.start();
+    await page.touchscreen.tap(400, 100); await page.waitForTimeout(300); await page.evaluate(() => { game.enter('old_cellar', game.spaces.old_cellar.doors[0].spawn); game.player.teleport({ pos: [-0.1, -2.4545, 3.1], yaw: 0 }); game.space.targets.find((t) => t.id === 'old_meter').action.run(game); });
+    await page.waitForFunction(() => game.ui.stack.length === 1, null, { timeout: 20000 }); await page.waitForTimeout(600);
+    const ring = () => page.evaluate(() => getComputedStyle(document.querySelector('.spot-ring')).display !== 'none');
+    /** Is every fuse, and what is written by it, inside its own button; and is any word on another? */
+    const fits = () => page.evaluate(() => { const s = game.ui.stack[0], b = s.spots.map((e) => e.firstChild.getBoundingClientRect()); return b.every((r) => !r.width || (r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)) && !b.some((r, i) => b.some((q, k) => k > i && r.width && q.width && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)); });
+    check(!await ring(), 'no ring before anything has been touched');
+    const finger = async (i, low) => { const [x, y] = await page.evaluate(([i, low]) => { const r = game.ui.stack[0].spots[i][low ? 'firstChild' : 'parentNode'], s = low ? r.getBoundingClientRect() : game.ui.stack[0].spots[i].getBoundingClientRect(); return [s.left + s.width / 2, low ? s.top + s.height / 2 : s.top + 14]; }, [i, low]); await page.touchscreen.tap(x, y); await page.sleep(1500); };
+    const outs = () => page.evaluate(() => Object.entries(game.state.switches).filter(([k, v]) => k.startsWith('old_meter/') && !v).map(([k]) => +k.split('_').pop()));
+    await finger(6, false); check(`${await outs()}` === '6' && await ring(), `a tap on the fuse unscrews it (${await outs()})`); await finger(6, true); check(!(await outs()).length, 'and one on its words puts it back');
+    for (const [width, height] of [[780, 320], [640, 360], [915, 412], [900, 300]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(500); check(await fits(), `the words fit at ${width} x ${height}`); await page.shot(`fuses_${width}`); }
+    await finger(26, false); check(`${await outs()}` === '26', 'the last one can still be hit');
+    await page.locator('.closer .foot .hint:last-child').tap(); await page.waitForFunction(() => game.mode === 'play', null, { timeout: 20000 }).catch(() => {}); check(await page.evaluate(() => game.mode === 'play' && game.input.touchVisible), 'Back lets you walk again');
     noErrors(page); await page.context().close();
   },
   /** The wolf, with the dining room dead. */

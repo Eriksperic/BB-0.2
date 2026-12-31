@@ -3,6 +3,7 @@
 //   node tools/look.mjs living --dark                      every lamp out, and eyes used to it
 //   node tools/look.mjs dining --off old_dining_lamp,old_floor_lamp --after 0.5    these out, half a second after coming in
 //   node tools/look.mjs all --compare main                 only says which views differ from another branch or commit
+//   node tools/look.mjs fuses --use old_meter            after using something, with what is on the screen
 //   more: --fuse 9,6 (out)  --jitter 4  --phone (with the buttons, two pixels for one)  --story  --out file.png
 // Without a view: all of them. The sheet is .shots/look.png, in the order printed.
 import { execFileSync } from 'node:child_process';
@@ -27,24 +28,25 @@ const browser = await launch(), out = path.resolve(o.out ?? '.shots/look.png');
 /** Every view as a picture, and how bright it is on average (0..255). */
 async function pictures(root) {
   const { server, url } = await serve(0, root);
-  const { page, errors } = await openGame(browser, url, { query: o.story ? '&story' : '', ...(o.phone ? { viewport: { width: 800, height: 370 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : {}) });
-  await page.evaluate(async ([phone, jitter]) => {
-    if (!phone) for (const id of ['ui', 'touch']) document.getElementById(id).style.display = 'none';
+  const { page, errors } = await openGame(browser, url, { query: o.story ? '&story' : '', ...(o.phone ? { viewport: { width: 892, height: 412 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true } : {}) });
+  await page.evaluate(async ([phone, jitter, use]) => {
+    if (!phone && !use) for (const id of ['ui', 'touch']) document.getElementById(id).style.display = 'none';
     game.ps1.settings.ghost = 0; if (jitter !== undefined) (await import('/game/js/ps1/material.js')).globals.uWobble.value = +jitter;
-    if (phone) { game.ui.close(game.ui.stack[0], 'new'); game.begin = async () => {}; game.input.setTouchVisible(true); game.ui._fade.now = 0; game.ui.fade(0, 0); }
-  }, [!!o.phone, o.jitter]);
+    if (phone || use) { game.ui.close(game.ui.stack[0], 'new'); game.begin = async () => {}; game.input.setTouchVisible(true); game.ui._fade.now = 0; game.ui.fade(0, 0); }
+  }, [!!o.phone, o.jitter, !!o.use]);
   const shots = [];
   for (const { space, at: [x, y, z, yaw, pitch = -0.12] } of views) {
-    await page.evaluate(([space, x, y, z, yaw, pitch, dark, off, pulled, after, phone]) => {
+    await page.evaluate(async ([space, x, y, z, yaw, pitch, dark, off, pulled, after, phone, use]) => {
       const g = game; g.mode = 'look'; delete g._animate; delete g.update;
       for (const i of pulled) { g.state.switches[`old_meter/fuse_${i}`] = false; g._openAtOnce?.(`old_meter/fuse_${i}`); }
       for (const s of Object.values(g.spaces)) for (const p of s.layout.props) if (p.light || p.opts?.on !== undefined) g.setOn(p.id, dark && p.light ? false : !off.includes(p.id) && !!p.opts?.on, { remember: false });
       g.darkness?.reset(); g.enter(space, g.spaces[space].doors[0].spawn, 0); g.player.teleport({ pos: [x, y - 1.55, z], yaw }); g.player.pitch = pitch;
       g.camera.position.set(x, y, z); g.camera.rotation.set(pitch, yaw, 0);
       for (let t = 0; t < after; t += 1 / 30) g._animate(1 / 30);
-      g.time = 60; g._animate = () => {}; g.scene.updateMatrixWorld(true); if (phone) { g._pick(); g.ui.setWalking(true); g.update = () => {}; } // still from now on, so that two pictures of it are the same
-    }, [space, x, y, z, yaw, pitch, !!o.dark, off, pulled, +(o.after ?? 15), !!o.phone]);
-    await page.waitForTimeout(o.phone ? 700 : 150); shots.push((await page.screenshot()).toString('base64'));
+      if (use) { g.mode = 'play'; g.space.targets.find((t) => t.id === use).action.run(g); for (let i = 0; i < 90; i++) { g.ui.update(1 / 30); g.update(1 / 30); await null; await null; } }
+      g.time = 60; g._animate = () => {}; g.scene.updateMatrixWorld(true); if (use) g.update = () => {}; else if (phone) { g._pick(); g.ui.setWalking(true); g.update = () => {}; } // still from now on, so that two pictures of it are the same
+    }, [space, x, y, z, yaw, pitch, !!o.dark, off, pulled, +(o.after ?? 15), !!o.phone, o.use ?? null]);
+    await page.waitForTimeout(o.phone || o.use ? 700 : 150); shots.push((await page.screenshot()).toString('base64'));
   }
   server.close(); if (errors.length) console.log(`errors on the page:\n${errors.slice(0, 5).join('\n')}`);
   return shots;

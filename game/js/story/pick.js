@@ -39,13 +39,6 @@ export function nearestOnPath(o, d, a, b, out) {
   return out;
 }
 
-/** Which of two places a ray passes closest to, written to `out`: something that is taken from one to the other can be used at both. */
-export function nearestOfTwo(o, d, a, b, out) {
-  const off = (p) => { const x = p.x - o.x, y = p.y - o.y, z = p.z - o.z; return (x * d.x + y * d.y + z * d.z) / (Math.hypot(x, y, z) || 1); }, p = off(a) > off(b) ? a : b;
-  out.x = p.x; out.y = p.y; out.z = p.z;
-  return out;
-}
-
 /**
  * @param targets [{ box: {min, max}, center, range?, priority? }]
  * Small things win over the big things they sit on: among everything the (padded) ray hits, take the one whose

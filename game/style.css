@@ -90,6 +90,17 @@ body > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display
 .foot > .hint:last-child { margin-left: auto; }
 .foot-title ~ .hint:last-child { margin-left: 0; }
 
+/* looking closer: written on the thing itself, one word on each line */
+.closer { background: none; padding-top: 0; }
+.spot { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; min-height: 48px; text-align: center; color: var(--ink-now); text-shadow: none; font: var(--write) / .94 'DotGothic16', monospace; }
+.spot span { display: flex; flex-direction: column; align-items: center; width: min-content; margin: 0 auto; }
+.spot.is-worn span { opacity: .5; }
+.spot.is-struck span { text-decoration: line-through; }
+.spot.is-out span { opacity: .4; }
+.spot-ring { position: absolute; border: calc(1.5 * var(--u)) solid var(--lamp); border-radius: 50%; pointer-events: none; }
+[data-device='touch'] .closer:not(.is-chosen) .spot-ring, [data-device='touch'] .spot-use { display: none; }
+.closer .foot { margin-top: auto; position: relative; }
+
 /* title, over the picture of the house */
 .title { background: linear-gradient(transparent 70%, rgb(12 14 30 / .4)); padding: 0; }
 .title-name { position: absolute; left: max(calc(38 * var(--u)), env(safe-area-inset-left)); top: 7%; font-size: calc(26 * var(--u)); line-height: 1; letter-spacing: calc(4 * var(--u)); text-shadow: calc(2 * var(--u)) calc(2 * var(--u)) 0 rgb(23 21 43 / .45); }
