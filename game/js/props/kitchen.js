@@ -1,4 +1,4 @@
-// The tap.
+// The tap, and the glass that stands beside it.
 import { Shaper, finish, rounded, lerp, smooth, rand, PI } from './shapes.js';
 
 const SINK = { x0: -0.3, x1: 0.3, z0: -0.12, z1: 0.22, depth: 0.17 };
@@ -40,29 +40,47 @@ export function faucet(rig, { on = false, small = false, old = false } = {}) {
   q.lathe([[0, -0.014], [0.0085, -0.003], [0.005, 0.008], [0, 0.017]], { sides: 5, emissive: 0.5, color: 0xdceef8 });
   const bead = q.build(); g.add(bead);
 
-  const st = { running: !!on, flow: on ? 1 : 0, turn: on ? 1 : 0, drip: Infinity, falling: -1, ring: 9 };
+  const st = { running: !!on, flow: on ? 1 : 0, turn: on ? 1 : 0, drip: Infinity, falling: -1, ring: 9, end: -drop };
   const su = stream.children[0].material.uniforms, pu = splash.children[0].material.uniforms;
   const pose = (t) => {
     handle.rotation.y = -st.turn * 2.3; handle.position.y = top + st.turn * 0.006;
     stream.visible = st.flow > 0.01;
-    if (stream.visible) { const a = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 12.1) * 0.4; stream.scale.set(lerp(0.25, 1, st.flow) * (1 + a * 0.06), 1, lerp(0.25, 1, st.flow) * (1 - a * 0.06)); stream.rotation.x = -0.012 - a * 0.006; stream.rotation.z = Math.sin(t * 5.1) * 0.006; su.uOpacity.value = 0.72 * smooth(0, 0.3, st.flow); }
+    if (stream.visible) { const a = Math.sin(t * 7.3) * 0.6 + Math.sin(t * 12.1) * 0.4; stream.scale.set(lerp(0.25, 1, st.flow) * (1 + a * 0.06), (y1 - st.end) / len, lerp(0.25, 1, st.flow) * (1 - a * 0.06)); stream.rotation.x = -0.012 - a * 0.006; stream.rotation.z = Math.sin(t * 5.1) * 0.006; su.uOpacity.value = 0.72 * smooth(0, 0.3, st.flow); }
+    splash.position.y = st.end + 0.004;
     const r = st.ring < 0.5 ? st.ring / 0.5 : -1;
     splash.visible = st.flow > 0.05 || r >= 0;
-    if (st.flow > 0.05) { const p = 1 + 0.16 * Math.sin(t * 17) + 0.1 * Math.sin(t * 29); splash.scale.set(p * st.flow, 1 + p * 0.5, p * st.flow); pu.uOpacity.value = 0.4; } else if (r >= 0) { splash.scale.set(0.15 + r * 0.6, 0.3, 0.15 + r * 0.6); pu.uOpacity.value = 0.5 * (1 - r); }
+    if (st.flow > 0.05) { const p = (1 + 0.16 * Math.sin(t * 17) + 0.1 * Math.sin(t * 29)) * (st.end > -drop ? 0.3 : 1); splash.scale.set(p * st.flow, 1 + p * 0.5, p * st.flow); pu.uOpacity.value = 0.4; } else if (r >= 0) { splash.scale.set(0.15 + r * 0.6, 0.3, 0.15 + r * 0.6); pu.uOpacity.value = 0.5 * (1 - r); }
     if (st.falling >= 0) { bead.visible = true; bead.position.set(0, y1 - 0.02 - 4.9 * st.falling * st.falling, z); bead.scale.setScalar(1); } else { const swell = st.drip < 1.6 ? 1 - st.drip / 1.6 : 0; bead.visible = !st.running && swell > 0.02; bead.position.set(0, y1 - 0.004 - swell * 0.014, z); bead.scale.setScalar(0.3 + swell * 0.7); }
   };
   pose(0);
   return finish(g, {
-    states: { on: (v) => { if (!!v === st.running) return; st.running = !!v; st.drip = st.running ? Infinity : 1.4; st.falling = -1; } },
+    states: {
+      on: (v) => { if (!!v === st.running) return; st.running = !!v; st.drip = st.running ? Infinity : 1.4; st.falling = -1; },
+      catch: (y) => { st.end = y ?? -drop; }, // the water lands this high (metres from the origin), in something held under it; null: in the sink
+    },
     parts: { handle, stream },
     update(dt, t) {
       const to = st.running ? 1 : 0;
       st.turn += (to - st.turn) * (1 - Math.exp(-dt / 0.16)); if (Math.abs(to - st.turn) < 0.002) st.turn = to;
       st.flow += (to - st.flow) * (1 - Math.exp(-dt / (st.running ? 0.1 : 0.22))); if (Math.abs(to - st.flow) < 0.01) st.flow = to;
       st.ring += dt;
-      if (st.falling >= 0) { st.falling += dt; if (4.9 * st.falling * st.falling > len - 0.03) { st.falling = -1; st.ring = 0; st.drip = 2.6 + rand(Math.floor(t * 10)) * 1.3; } } else if (st.drip < 1e6 && !st.running) { st.drip -= dt; if (st.drip <= 0) { st.falling = 0; } }
+      if (st.falling >= 0) { st.falling += dt; if (4.9 * st.falling * st.falling > y1 - st.end - 0.03) { st.falling = -1; st.ring = 0; st.drip = 2.6 + rand(Math.floor(t * 10)) * 1.3; } } else if (st.drip < 1e6 && !st.running) { st.drip -= dt; if (st.drip <= 0) { st.falling = 0; } }
       pose(t);
     },
   });
 }
 
+export const GLASS = { height: 0.1, floor: 0.008 };
+
+/** A plain drinking glass, standing on y = 0. fill: 0 to 1, how much of its height is water. */
+export function drinking_glass(rig) {
+  const b = new Shaper(rig), h = GLASS.height, clear = { opacity: 0.34, transparent: true, emissive: 0.2, color: 0xccdce0 };
+  b.lathe([[0.029, 0.002], [0.032, h * 0.5], [0.035, h]], { sides: 10, doubleSide: true, ...clear });
+  b.lathe([[0, 0.002], [0.029, 0.002], [0.029, GLASS.floor], [0, GLASS.floor]], { sides: 10, ...clear, opacity: 0.5 }); // the thick bottom
+  b.lathe([[0.0345, h - 0.003], [0.036, h - 0.001], [0.0345, h + 0.001]], { sides: 10, ...clear, opacity: 0.75, color: 0xf0f8f8 }); // and the rim, which catches the light
+  const g = b.done({ name: 'drinking_glass' });
+  const w = new Shaper(rig); w.lathe([[0.0275, 0], [0.0275, h], [0, h, 0xe8f8ff]], { sides: 10, opacity: 0.55, transparent: true, emissive: 0.25, color: 0xa8ccd8 });
+  const water = w.build(); water.position.y = GLASS.floor; water.visible = false; g.add(water);
+  for (const o of g.children) o.traverse((m) => { if (m.isMesh) m.renderOrder = 2; }); water.traverse((m) => { if (m.isMesh) m.renderOrder = 1; }); // what is in it first, then the glass round it
+  return finish(g, { states: { fill: (v) => { water.visible = v > 0.005; water.scale.y = Math.max(0.01, v); } }, parts: { water } });
+}

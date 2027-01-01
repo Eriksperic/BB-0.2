@@ -124,6 +124,15 @@ const scenarios = {
     check(lost.tried > 100 && Object.keys(lost.doors).length === 3 && lost.bad === 0, `the same look opens and closes a drawer, from ${lost.tried} places ${JSON.stringify(lost.doors)} ${lost.bad ? `${lost.bad} lost: ${lost.some.join('; ')}` : ''}`);
     await page.use('old_sideboard/drawer_1'); await page.sleep(300); await page.tap('KeyE'); await page.sleep(1300); check(await page.evaluate(() => game._openLevel['old_sideboard/drawer_1'] === 0), 'a drawer pushed back before it is all the way out');
     await page.use('old_tap'); await page.sleep(900); check(await page.evaluate(() => game.isOn('old_tap')), 'the tap runs'); await page.shot('old_tap'); await page.use('old_tap'); await page.sleep(2500);
+    for (const running of [false, true]) { // a glass of water, with the tap off and with it running
+      const before = await page.evaluate((on) => { game.setOn('old_tap', on); const { x, y, z } = game.prop('old_glass').position; return [x, y, z]; }, running), view = () => page.evaluate(() => [game.camera.rotation.x, game.camera.rotation.y]);
+      if (!await page.use('old_glass')) break; const looked = await page.evaluate(() => [game.player.pitch, game.player.yaw]);
+      await page.waitForFunction(() => game.prop('old_glass').userData.parts.water.scale.y > 0.5 && game.prop('old_glass').userData.parts.water.visible, null, { timeout: 60000 }); check(await page.evaluate(() => game.isOn('old_tap')), 'the glass fills from a running tap'); await page.shot('water_filling');
+      await page.waitForFunction(() => game.prop('old_glass').rotation.x ** 2 > 0.5, null, { timeout: 60000 }).catch(() => {}); await page.shot('water_drinking'); await page.mode('play');
+      const end = await page.evaluate(() => { const { x, y, z } = game.prop('old_glass').position; return { at: [x, y, z], on: game.isOn('old_tap'), said: !!game.ui._caption, full: game.prop('old_glass').userData.parts.water.visible }; }), eyes = await view();
+      check(end.said && !end.full && end.on === running && end.at.every((v, i) => Math.abs(v - before[i]) < 1e-6) && eyes.every((v, i) => Math.abs(Math.sin((v - looked[i]) / 2)) < 0.02), `a glass of water, drunk and put back, and the tap left as it was (${running ? 'on' : 'off'})`); await page.shot('water_said');
+    }
+    await page.evaluate(() => game.setOn('old_tap', false));
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
     noErrors(page); await page.context().close();
   },

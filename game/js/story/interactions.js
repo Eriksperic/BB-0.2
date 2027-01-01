@@ -3,6 +3,7 @@
 // `verb`/`label` may be functions of the game, so the prompt always says what will really happen.
 import { FUSES, fuseKey } from '../house/fuses.js';
 import { lookCloser } from '../closer.js';
+import { drinkWater } from './drink-water.js';
 import { LINES } from './fragments.js';
 
 const onOff = (id) => (g) => (g.isOn(id) ? 'Turn off' : 'Turn on');
@@ -76,6 +77,7 @@ export const PROP_ACTIONS = {
   old_table: look('the table', 'old_kitchen'),
   old_coats: look('the coats', 'old_coats'),
   old_tap: { ...tap('old_tap'), priority: 0.5, range: 2.1 },
+  old_glass: { verb: 'Drink', label: 'a glass of water', priority: 0.5, range: 2.1, run: drinkWater },
   old_switch: lightSwitch('the light', 'old_bulb', LAMP),
   old_fridge: remarkBy(['old_fridge'], 'the fridge', 'It hums a note I know.', 'Quiet. I still know the note.'),
   old_clock: remark('the clock', 'Thirteen to four. It has been that for a while.', { priority: 0.4 }),

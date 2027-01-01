@@ -47,6 +47,7 @@ export const LAYOUT = {
     props: [
       { id: 'old_range', prop: 'old_range', pos: [1.575, 0, 3.88], yaw: FACE.N, solid: [3.15, 0.6], opts: { on: true }, light: 'old_strip' },
       { id: 'old_tap', prop: 'faucet', pos: [2.39, 0.9, 4.11], yaw: FACE.N, opts: { on: false, old: true } },
+      { id: 'old_glass', prop: 'drinking_glass', pos: [2.175, 0.9, 4.113], yaw: FACE.N }, // on the steel behind the small sink
       { id: 'old_cupboard', prop: 'old_cupboard', pos: [1.4, 0, 0.3], yaw: FACE.S, solid: [0.7, 0.6] },
       { id: 'old_fridge', prop: 'old_fridge', pos: [2.08, 0, 0.3], yaw: FACE.S, solid: [0.64, 0.6] },
       { id: 'old_pantry', prop: 'old_pantry', pos: [2.78, 0, 0.3], yaw: FACE.S, solid: [0.7, 0.6] },

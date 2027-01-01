@@ -18,4 +18,5 @@ export const FRAGMENTS = {
 export const LINES = {
   wake: ['The fire is nearly out.'],
   faucetOff: 'It stops. For a moment, so does everything else.',
+  water: 'It feels like drinking the soul of the house.',
 };

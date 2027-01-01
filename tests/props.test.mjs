@@ -119,6 +119,13 @@ test('states do what they say', () => {
   assert.ok(stream.visible); tap.userData.set('on', false); run(tap, 2); assert.equal(stream.visible, false); assert.ok(Math.abs(handle.rotation.y - turned) > 1);
 });
 
+test('water lands in a glass held under the tap, and the glass fills to where it says', () => {
+  const tap = buildProp('faucet', rig(), { on: true, old: true }), { stream } = tap.userData.parts, foot = () => { run(tap, 0.5); return bounds(stream).min.y; }, sink = foot();
+  tap.userData.set('catch', -0.05); assert.ok(Math.abs(foot() + 0.05) < 0.005, 'it ends in the glass'); tap.userData.set('catch', null); assert.ok(Math.abs(foot() - sink) < 0.005, 'and in the sink again');
+  const g = buildProp('drinking_glass', rig()), { water } = g.userData.parts; assert.equal(water.visible, false);
+  g.userData.set('fill', 0.5); assert.ok(water.visible && Math.abs(bounds(water).max.y - 0.058) < 0.004); g.userData.set('fill', 0); assert.equal(water.visible, false);
+});
+
 test('the drawers in the kitchen sideboard slide out one by one, are boxes you can look into, and go all the way back', () => {
   const g = buildProp('old_sideboard', rig()), { parts, set } = g.userData, drawers = [0, 1, 2].map((i) => parts[`drawer_${i}`]), shut = drawers.map((d) => bounds(d)), whole = bounds(g);
   drawers.forEach((d, i) => {

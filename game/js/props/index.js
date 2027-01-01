@@ -1,7 +1,7 @@
 // Every object in the house by name. buildProp('home_sofa', rig, opts) -> THREE.Group, front toward +Z.
 // userData: set(state, value) → was it known, parts, states (names), and on some: update(dt, t), glow (0..1, how much light it gives now).
 import { ceiling_light, light_switch } from './fixtures.js';
-import { faucet } from './kitchen.js';
+import { faucet, drinking_glass } from './kitchen.js';
 import { toilet } from './bath.js';
 import * as old from './old.js';
 import * as home from './home.js';
@@ -11,7 +11,7 @@ import * as closets from './closets.js';
 import * as creatures from './creatures.js';
 
 const PROPS = {
-  ceiling_light, light_switch, faucet, toilet,
+  ceiling_light, light_switch, faucet, drinking_glass, toilet,
   ...old, ...home, ...cellar, ...blue, ...closets, ...creatures, // every export there is a prop
 };
 

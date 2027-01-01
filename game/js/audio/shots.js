@@ -1,6 +1,6 @@
 // One-shots: small things under your hands and feet. Each recipe draws a short mono sound into an array (24 kHz, peak 1).
 // `peak` is how loud it is meant to be, `takes` how many different versions are made.
-import { SR, seconds, finish, mode, puff, creak, pink, sweepBand, level, between } from './dsp.js';
+import { SR, seconds, finish, mode, puff, creak, bubble, pink, sweepBand, level, between } from './dsp.js';
 
 const TAU = Math.PI * 2;
 const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
@@ -27,6 +27,7 @@ function rub(r, dur, ends) {
 const knock = (x, r, at, modes, amp, attack = 0.002) => { for (const [f, d, g] of modes) mode(x, at, f * between(r, 0.96, 1.04), d, g * amp, { attack }); };
 
 const CHINA = [[1240, 0.012, 0.6], [2150, 0.008, 0.5], [3300, 0.005, 0.25]];
+const TUMBLER = [[1720, 0.05, 0.6], [2890, 0.03, 0.4], [4100, 0.014, 0.2]];
 /** Porcelain turned in a dry thread, a wrist at a time. */
 function turns(x, r, at, dur) {
   for (let k = 0; k < 3; k++) {
@@ -101,6 +102,21 @@ export const SHOTS = {
     swish(x, r, 0, dur, { band: () => 1500, amp: (t) => 0.7 * hill(dur)(t) });
     knock(x, r, dur * 0.95, [[420, 0.016, 0.5], [890, 0.009, 0.4]], 0.5);
     return finish(x, { hi: 3600 });
+  } },
+  // A thin glass: lifted off steel, set down on it, filled until the note runs out at the top, and a mouthful going down.
+  glass_lift: { peak: 0.06, takes: 3, make(r) { const x = seconds(0.3); knock(x, r, 0.004, TUMBLER, 0.5, 0.001); knock(x, r, between(r, 0.03, 0.05), TUMBLER, 0.25, 0.001); return finish(x, { hi: 5000 }); } },
+  glass_down: { peak: 0.13, takes: 3, make(r) { const x = seconds(0.45); knock(x, r, 0.004, [[190, 0.03, 0.6], [410, 0.02, 0.5]], 0.8); knock(x, r, 0.004, TUMBLER, 0.7, 0.001); knock(x, r, between(r, 0.045, 0.065), TUMBLER, 0.3, 0.001); return finish(x, { hi: 5000 }); } },
+  glass_fill: { peak: 0.12, takes: 2, make(r) {
+    const dur = 1.9, x = seconds(dur + 0.15), note = (t) => 520 + 1100 * (t / dur) ** 1.8; // the air left in it gets shorter
+    swish(x, r, 0, dur, { band: note, q: 5, amp: (t) => 0.5 * smooth(t / 0.12) * smooth((dur - t) / 0.15) });
+    for (let t = 0.03; t < dur - 0.08; t += between(r, 0.006, 0.02)) bubble(x, t, note(t) * between(r, 0.8, 1.7), 0.22 * between(r, 0.3, 1), { rise: between(r, 1, 7) });
+    return finish(x, { lo: 250, hi: 4200 });
+  } },
+  gulp: { peak: 0.12, takes: 4, make(r) {
+    const x = seconds(0.42), f = between(r, 210, 260);
+    puff(x, r, 0.01, { attack: 0.006, decay: 0.012, lo: 300, hi: 1500, amp: 0.3 }); mode(x, 0.03, f, 0.035, 0.9, { attack: 0.008, rise: 5 }); mode(x, between(r, 0.12, 0.15), f * 0.72, 0.045, 0.8, { attack: 0.01, rise: 3 });
+    puff(x, r, 0.13, { attack: 0.01, decay: 0.03, lo: 120, hi: 700, amp: 0.35 });
+    return finish(x, { hi: 2000 });
   } },
   // Old wood in old wood, no rails: a dry, low rub that follows the hand, with the grain in it. Kept quiet.
   drawer_out: { peak: 0.075, takes: 4, make: (r) => rub(r, between(r, 0.78, 0.86), (x, end) => { knock(x, r, 0.004, WOOD, 0.16, 0.005); knock(x, r, end, WOOD, 0.3, 0.006); }) },
