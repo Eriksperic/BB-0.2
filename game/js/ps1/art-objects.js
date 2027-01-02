@@ -50,6 +50,24 @@ export function clock_face() {
 
 // ---------------------------------------------------------------- fur
 
+export function cave_rock() { // old stone, cracked, and wet in the hollows. Undyed: what is made of it tints it
+  const r = rng('cave'), p = new Px(64, 64, 0x9c968c, { wrap: true }), n = noise(r, 4), m = noise(r, 11);
+  p.each((c, x, y) => { const v = n(x / 64, y / 64), w = m(x / 64, y / 64); add(c, v * 30 + w * 16 + (r() - 0.5) * 10); if (v + w * 0.5 < -0.45) { c[0] -= 26; c[1] -= 22; c[2] -= 14; } });
+  for (let i = 0; i < 9; i++) { let x = r() * 64, y = r() * 64, a = r() * 6.3; for (let k = 0; k < 7; k++) { const u = x + Math.cos(a) * 5, v = y + Math.sin(a) * 5; p.line(x, y, u, v, 0x3c3834, 0.6); p.line(x, y + 1, u, v + 1, 0xc8c0b0, 0.25); x = u; y = v; a += (r() - 0.5) * 1.7; } }
+  return p.out({ colors: 16, dither: 0.5 });
+}
+/** The water of the sea at the bottom: one clean colour, and thin white lines that close on themselves. */
+export function toon_sea() {
+  const r = rng('sea'), N = 128, p = new Px(N, N, 0x2088b4, { wrap: true }), dots = Array.from({ length: 13 }, () => [r() * N, r() * N]);
+  const gap = (x, y) => { const d = dots.map(([a, b]) => { const u = Math.abs(x - a), v = Math.abs(y - b); return Math.hypot(Math.min(u, N - u), Math.min(v, N - v)); }).sort((a, b) => a - b); return d[1] - d[0]; };
+  p.each((c, x, y) => { const g = gap(x + 4 * Math.sin((y / N) * 12.566), y + 4 * Math.sin((x / N) * 12.566)), k = g < 1.5 ? 1 : g < 2.6 ? 0.45 : g > 13 ? -0.1 : 0; for (let i = 0; i < 3; i++) c[i] += k > 0 ? ([236, 252, 250][i] - c[i]) * k : c[i] * k; });
+  return p.out({ colors: 32, dither: 0 });
+}
+export function toon_fall() { // falling water: long white strokes
+  const r = rng('fall'), p = new Px(64, 128, 0x58bcd8, { wrap: true }); for (let i = 0; i < 26; i++) { const x = r() * 64, y = r() * 128, h = 24 + r() * 60, w = 1 + r() * 2.4; for (let k = -1; k < 1; k++) p.ellipse(x, y + k * 128 + h / 2, w, h / 2, i % 3 ? 0xf4fffc : 0x98e0ec, 1); }
+  p.each((c, x) => add(c, 10 * Math.sin((x / 64) * 12.566)));
+  return p.out({ colors: 16, dither: 0 });
+}
 export function wolf_fur() { // coarse hair hanging down, undyed: the props tint it
   const r = rng('wolf'), p = new Px(32, 32, 0xb4b0a8, { wrap: true }), n = noise(r, 4, 3);
   for (let i = 0; i < 150; i++) { const x = r() * 32, y = r() * 32, h = 4 + r() * 8, c = r.pick([0x8c8880, 0x9c988e, 0xccc8c0, 0xdcd8d0, 0x787470]); p.line(x, y, x + (r() - 0.5) * 2.4, y + h, c, 0.55); }

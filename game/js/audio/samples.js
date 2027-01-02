@@ -19,6 +19,8 @@ const HITS = {
 };
 // Things that hum. Different lengths, so two of them never repeat together.
 const HUMS = {
+  purr: [8.3, { rate: 23, strokes: [1, 0.6], late: 0.04, uneven: 0.3, wander: 2, rattle: 0.35, air: 0.35, top: 900, body: [[62, 1.2, 0.8], [118, 1.6, 1], [205, 1.4, 0.7], [390, 1.2, 0.3]] }],
+  cart: [6.1, { rate: 19, strokes: [1, 0.7, 0.9], late: 0.2, uneven: 0.6, wander: 2, rattle: 1, air: 0.5, top: 2400, body: [[88, 1.4, 1], [170, 1.6, 0.9], [420, 1.4, 0.5], [980, 2, 0.3]] }],
   small_fridge: [9.1, { rate: 50, strokes: [1, 0.55], late: 0.02, uneven: 0.18, wander: 1.6, rattle: 0.45, air: 0.1, top: 1500, body: [[96, 1.6, 0.7], [178, 2.2, 0.9], [262, 1.8, 1], [415, 2.4, 0.8], [690, 2, 0.5], [1150, 1.5, 0.22]] }], // both fridges; recorded, see recordings.js
   electrics: [6.7, { rate: 120, late: 0.022, uneven: 0.28, wander: 0.5, rattle: 0.5, air: 0.2, top: 1400, body: [[240, 1, 0.6], [430, 1.4, 1], [760, 1.6, 0.6]] }],
   tube: [7.3, { rate: 120, strokes: [1, 0.8], late: 0.018, uneven: 0.25, wander: 0.5, rattle: 0.5, air: 0.12, top: 2600, body: [[250, 0.9, 0.35], [640, 1.3, 0.8], [1250, 1.2, 0.8], [2100, 1.4, 0.35]] }],

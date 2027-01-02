@@ -46,7 +46,8 @@ test('only the cut-outs have transparency, and they really have it', () => {
     const { data } = getPixels(name); let clear = 0, solid = 0;
     for (let i = 3; i < data.length; i += 4) { if (data[i] === 0) clear++; else solid++; if (!ALPHA.includes(name)) assert.equal(data[i], 255, name); }
     if (ALPHA.includes(name)) assert.ok(clear > data.length / 4 * 0.15 && solid > 40, `${name}: ${clear} clear, ${solid} solid`);
-    const t = getTexture(name); assert.equal(t.magFilter, THREE.NearestFilter); assert.equal(t.generateMipmaps, !ALPHA.includes(name), name);
+    const t = getTexture(name); assert.equal(t.magFilter, name.startsWith('toon_') ? THREE.LinearFilter : THREE.NearestFilter); // only the bottom of the mine is smooth
+    assert.equal(t.generateMipmaps, !ALPHA.includes(name), name);
   }
 });
 

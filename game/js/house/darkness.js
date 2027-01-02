@@ -56,7 +56,7 @@ export class Darkness {
 
   /** Once a frame. room: where you stand, or null; levelOf(id): how lit a lamp is, 0..1. */
   update(dt, space, room, levelOf) {
-    const s = this.spaces[space];
+    const s = this.spaces[space]; if (!s) return; // not a place in the house
     for (const r of s.list) {
       if (!r.full) continue;
       let sum = 0; for (const l of r.lamps) sum += l.weight * levelOf(l.id);

@@ -1,5 +1,6 @@
 // The other kitchen: furniture measured from a 3D scan of a real room, rebuilt as plain low-poly shapes.
 // Where the scan had holes (under the table, behind the glass, the ceiling) this is a guess.
+import * as THREE from 'three';
 import { Shaper, finish, rounded, dim, lerp, rand, smooth, PI, TAU } from './shapes.js';
 import { mug } from './fixtures.js';
 import { pantry_shelves } from '../ps1/art-old.js';
@@ -20,14 +21,30 @@ const drawers = (b, x0, x1, y0, y1, n, z) => { const h = (y1 - y0) / n; for (let
 const carcass = (b, x0, x1, y0, y1, z0, z1, faces = 'xXZ', o = {}) => b.box({ size: [x1 - x0, y1 - y0, z1 - z0], at: [(x0 + x1) / 2, y0, (z0 + z1) / 2], faces, color: WHITE, seg: 0.6, ...o });
 const plate = (b, at, rot, r = 0.11, color = 0xe8e4d8) => b.lathe([[r * 0.55, 0], [r, 0.014], [r * 0.95, 0.018], [r * 0.5, 0.006], [0, 0.006]], { sides: 10, at, rot, color, doubleSide: true });
 
+/** The same, open at the front, with shelves in it. */
+const hollow = (b, x0, x1, y0, y1, z0, z1, shelves = []) => {
+  const w = x1 - x0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, d = z1 - z0, o = { color: dim(WHITE, 0.62) };
+  b.box({ size: [w, y1 - y0, 0.01], at: [x, y0, z0 + 0.005], faces: 'Z', ...o }); for (const y of [y0, ...shelves, y1 - 0.02]) b.box({ size: [w, 0.02, d - 0.07], at: [x, y, z - 0.035], seg: 0.08, faces: 'yYZ', ...o }); for (const e of [x0 + 0.005, x1 - 0.005]) b.box({ size: [0.01, y1 - y0, d], at: [e, y0, z], faces: 'xXZ', ...o });
+};
+/** Where the last cupboards of the south wall begin, and their two doors: [from, to, bottom, top, how far out]. For the kitchen of house/dream.js, which hangs its own. */
+export const LAST = { edge: -1.085, high: [-1.54, -1.09, 1.47, 2.475, 0.03], low: [-1.52, -1.08, 0.12, 0.58, 0.262] };
+
+/** One cupboard door by itself, hinged at x = 0, a metre wide along +X whatever it is stretched to; the handle is a part. */
+export function dream_door(rig, { height = 1, low = false } = {}) {
+  const b = new Shaper(rig); b.box({ size: [1, height, 0.022], at: [0.5, 0, 0.011], tex: Y, seg: 0.1, faces: 'xXYyzZ', color: 0xf8f4ec, ...EDGE, per: { Z: PANEL, z: { ...PANEL, color: 0xd8ccb4 } } });
+  const g = b.done({ name: 'dream_door' }), h = new Shaper(rig), y = low ? height - 0.13 : 0.13, f = 0.022; h.tube([[0, y - 0.07, f], [0, y - 0.04, f + 0.034], [0, y + 0.04, f + 0.034], [0, y + 0.07, f]], 0.011, { sides: 5, color: IRON }); for (const e of [-0.07, 0.07]) h.box({ size: [0.032, 0.032, 0.01], at: [0, y + e - 0.016, f + 0.004], faces: 'xXYyZ', color: 0x6c5630 });
+  const handle = h.done({ name: 'handle' }), root = new THREE.Group(); root.add(g, handle); handle.position.x = 0.95;
+  return finish(root, { parts: { handle }, states: { width: (w) => { g.scale.x = w; handle.position.x = w - 0.05; } } });
+}
+
 /** The whole south wall: worktop with the sink, stove, tiles, hood, spice shelf and wall cupboards. 3.15 m wide, 0.6 deep. */
-export function old_range(rig) {
+export function old_range(rig, { hollowed = false } = {}) {
   const b = new Shaper(rig), L = -1.575, R = 1.575, back = -0.3, zf = 0.262, y = 0.9;
   for (const [x0, x1] of [[L, 0.42], [1.08, R]]) {
     b.box({ size: [x1 - x0, 0.09, 0.5], at: [(x0 + x1) / 2, 0, -0.04], faces: 'xXZ', color: 0x4c2c18 });
-    carcass(b, x0, x1, 0.09, 0.86, back, zf);
+    if (hollowed && x0 === L) { carcass(b, LAST.edge, x1, 0.09, 0.86, back, zf); carcass(b, L, LAST.edge, 0.585, 0.86, back, zf, 'xXyZ'); hollow(b, L, LAST.edge, 0.09, 0.585, back, zf, [0.33]); } else carcass(b, x0, x1, 0.09, 0.86, back, zf);
   }
-  drawers(b, -1.52, -1.08, 0.6, 0.83, 3, zf); front(b, -1.52, -1.08, 0.12, 0.58, zf, 'r');
+  drawers(b, -1.52, -1.08, 0.6, 0.83, 3, zf); if (!hollowed) front(b, -1.52, -1.08, 0.12, 0.58, zf, 'r');
   front(b, -1.05, -0.68, 0.12, 0.7, zf, 'r'); front(b, -0.66, -0.29, 0.12, 0.7, zf, 'l');
   front(b, -0.26, 0, 0.12, 0.83, zf, 'r'); drawers(b, 0.03, 0.39, 0.12, 0.83, 6, zf);
   drawers(b, 1.12, 1.53, 0.56, 0.83, 3, zf); front(b, 1.12, 1.53, 0.12, 0.54, zf, 'l');
@@ -42,7 +59,7 @@ export function old_range(rig) {
   for (const [x, w] of [[-0.825, 0.34], [-0.53, 0.25]]) b.basin({ at: [x, y + 0.003, 0.01], outer: [w, 0.37], inner: [w - 0.06, 0.3], innerPow: 5, sides: 12, rings: [[0.97, -0.02], [0.9, -0.17]], color: 0xa8a8a2, rim: { color: 0x8c8a86 }, bowl: { color: 0x9c9c98 } });
 
   // tiles
-  b.quad({ size: [R - L, 0.54], at: [0, y + 0.25, back + 0.004], seg: [6, 1], tex: 'tile_green', uv: 'tile' });
+  b.quad({ size: [R - L, 0.54], at: [0, y + 0.25, back + 0.004], seg: [hollowed ? 48 : 6, 1], tex: 'tile_green', uv: 'tile' });
   for (const s of [-1, 1]) { // the tiles turn both corners, under a strip of pine
     b.quad({ size: [0.6, 0.42], at: [s * 1.564, y + 0.21, 0], rot: [0, -s * PI / 2, 0], seg: [3, 2], tex: 'tile_green', uv: 'tile' });
     b.box({ size: [0.022, 0.1, 0.62], at: [s * 1.563, y + 0.42, 0], faces: 'xXyYZ', tex: PINE });
@@ -64,8 +81,8 @@ export function old_range(rig) {
 
   // wall cupboards up to the ceiling
   const uz = 0.03, u0 = 1.42, u1 = 2.495;
-  carcass(b, L, 0.41, u0, u1, back, uz, 'xXyZ'); carcass(b, 1.09, R, u0, 2.13, back, uz, 'xXyZ');
-  front(b, -1.54, -1.09, u0 + 0.05, u1 - 0.02, uz, 'r', true); front(b, -1.07, -0.62, u0 + 0.05, u1 - 0.02, uz, 'l', true);
+  if (hollowed) { carcass(b, LAST.edge, 0.41, u0, u1, back, uz, 'xXyZ'); hollow(b, L, LAST.edge, u0, u1, back, uz, [1.76, 2.1]); } else carcass(b, L, 0.41, u0, u1, back, uz, 'xXyZ'); carcass(b, 1.09, R, u0, 2.13, back, uz, 'xXyZ');
+  if (!hollowed) front(b, -1.54, -1.09, u0 + 0.05, u1 - 0.02, uz, 'r', true); front(b, -1.07, -0.62, u0 + 0.05, u1 - 0.02, uz, 'l', true);
   front(b, -0.58, -0.11, u0 + 0.05, u1 - 0.02, uz, 'r', true); front(b, -0.09, 0.38, u0 + 0.05, u1 - 0.02, uz, 'l', true); front(b, 1.12, 1.54, u0 + 0.03, 2.11, uz, 'l', true);
   for (const [x0, x1] of [[L, -0.98], [-0.42, 0.41], [1.09, R]]) b.surf(Math.round((x1 - x0) * 14), 1, (u, v) => [lerp(x0, x1, u), lerp(u0 - 0.05 - 0.006 * Math.cos(u * (x1 - x0) * 44), u0 + 0.004, v), uz + 0.012], { color: 0xd8a848, w: x1 - x0, h: 0.05 }); // a wavy edge
   b.box({ size: [0.56, 0.055, 0.03], at: [-0.7, u0 - 0.05, uz - 0.004], faces: 'xXyYZ', color: 0xece6d8 }); b.cylinder({ r: 0.018, h: 0.004, sides: 8, at: [-0.6, u0 - 0.022, uz + 0.012], rot: [PI / 2, 0, 0], color: 0xc4bcac }); b.box({ size: [0.022, 0.03, 0.008], at: [-0.5, u0 - 0.037, uz + 0.014], color: 0xd8b0a0 });

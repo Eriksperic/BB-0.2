@@ -23,8 +23,26 @@ uniform sampler2D tSrc; uniform vec2 uStep; uniform float uKnee; varying vec2 vU
 vec3 s(float o){ vec3 c = texture2D(tSrc, vUv + uStep * o).rgb; return c * mix(1.0, 0.2 + 1.25 * smoothstep(0.25, 0.95, dot(c, vec3(0.3, 0.59, 0.11))), uKnee); }
 void main(){ gl_FragColor = vec4(s(0.0) * 0.204 + (s(1.41) + s(-1.41)) * 0.18 + (s(3.29) + s(-3.29)) * 0.13 + (s(5.2) + s(-5.2)) * 0.063 + (s(7.2) + s(-7.2)) * 0.025, 1.0); }`;
 
+// Every edge in the picture sends out smaller copies of itself, which send out smaller ones, and the colours go round. Slow on purpose: nothing flashes.
+const DREAM = /* glsl */ `
+uniform sampler2D tScene; uniform vec2 uSize; uniform float uDream, uT; varying vec2 vUv;
+float lum(vec2 p){ return dot(texture2D(tScene, p).rgb, vec3(0.3, 0.59, 0.11)); }
+float edge(vec2 p){ vec2 e = 1.2 / uSize; return abs(lum(p + vec2(e.x, 0.0)) - lum(p - vec2(e.x, 0.0))) + abs(lum(p + vec2(0.0, e.y)) - lum(p - vec2(0.0, e.y))); }
+vec3 wheel(float h){ return 0.5 + 0.5 * cos(6.28318 * (h + vec3(0.0, 0.33, 0.67))); }
+void main(){
+  vec2 q = vUv + uDream * 0.006 * vec2(sin(vUv.y * 11.0 + uT * 0.9), cos(vUv.x * 9.0 + uT * 0.7)), aspect = vec2(uSize.y / uSize.x, 1.0), p = q;
+  vec3 c = texture2D(tScene, q).rgb, glow = vec3(0.0); float reach = 0.055 * uDream, a = uT * 0.13;
+  for (int i = 0; i < 5; i++) {
+    vec2 f = abs(fract((p / aspect) * (5.0 + float(i) * 5.0)) - 0.5); // folded, so that it branches
+    a += 2.4 + 2.2 * (f.x - f.y); p += vec2(cos(a), sin(a)) * reach * aspect; reach *= 0.66;
+    glow += wheel(float(i) * 0.17 + uT * 0.05 + vUv.x * 0.6 + lum(q) * 0.5) * smoothstep(0.1, 0.55, edge(p)) * (0.5 - float(i) * 0.06);
+  }
+  float h = uDream * 0.55 * sin(uT * 0.21 + vUv.x * 2.0 + lum(q) * 2.5), s = sin(h), k = cos(h); vec3 w = vec3(0.57735);
+  c = c * k + cross(w, c) * s + w * dot(w, c) * (1.0 - k); // the same light, other colours
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0) + glow * uDream * (1.0 - c * 0.6), 1.0); }`;
+
 const GRADE = /* glsl */ `
-uniform sampler2D tScene, tHaze; uniform vec2 uSize; uniform vec3 uTint; uniform float uDither, uBrightness, uHaze, uVignette; varying vec2 vUv;
+uniform sampler2D tScene, tHaze; uniform vec2 uSize; uniform vec3 uTint; uniform float uFine, uDither, uBrightness, uHaze, uVignette; varying vec2 vUv;
 float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 void main(){
   vec3 c = texture2D(tScene, vUv).rgb, h = texture2D(tHaze, vUv).rgb;
@@ -37,7 +55,7 @@ void main(){
   c = pow(max(c, 0.0), vec3(1.0 / uBrightness)); // brightness opens the shadows first: that is what a phone in daylight needs
   vec2 px = floor(vUv * uSize);
   float b = bayer2(px * 0.5) * 0.25 + bayer2(px) + 0.03125 - 0.5;
-  c = floor(c * 31.0 + 0.5 + b * uDither) / 31.0;
+  c = mix(floor(c * 31.0 + 0.5 + b * uDither) / 31.0, c, uFine);
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`;
 
 const PRESENT = /* glsl */ `
@@ -70,8 +88,11 @@ export class PS1Renderer {
     this._blur = [rt(THREE.LinearFilter, false), rt(THREE.LinearFilter, false)];
     this._frame = rt(THREE.LinearFilter, false);
     this._ghostMat = pass({ tScene: { value: this.target.texture }, tPrev: { value: null }, uKeep: { value: 0 } }, GHOST);
+    this.fine = 0; this.finest = 540; // 0..1: how far the picture has left the nineties; and the most lines it may then have
+    this._trance = rt(THREE.LinearFilter, false); this.dream = 0; this.dreamTime = 0; // how much of DREAM there is, 0..1, and its clock
+    this._dreamMat = pass({ tScene: { value: null }, uSize: { value: new THREE.Vector2() }, uDream: { value: 0 }, uT: { value: 0 } }, DREAM);
     this._blurMat = pass({ tSrc: { value: null }, uStep: { value: new THREE.Vector2() }, uKnee: { value: 1 } }, BLUR);
-    this.postMaterial = pass({ tScene: { value: null }, tHaze: { value: this._blur[1].texture }, uSize: { value: new THREE.Vector2() }, uTint: { value: new THREE.Color(1, 1, 1) }, uDither: { value: 1 }, uBrightness: { value: 1 }, uHaze: { value: 0 }, uVignette: { value: 0 } }, GRADE);
+    this.postMaterial = pass({ tScene: { value: null }, tHaze: { value: this._blur[1].texture }, uFine: { value: 0 }, uSize: { value: new THREE.Vector2() }, uTint: { value: new THREE.Color(1, 1, 1) }, uDither: { value: 1 }, uBrightness: { value: 1 }, uHaze: { value: 0 }, uVignette: { value: 0 } }, GRADE);
     this._presentMat = pass({ tFrame: { value: this._frame.texture }, uSize: { value: new THREE.Vector2() }, uSharp: { value: 4 }, uScan: { value: 0 } }, PRESENT);
     this.postScene = new THREE.Scene();
     this._quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.postMaterial);
@@ -98,7 +119,7 @@ export class PS1Renderer {
     const dpr = globalThis.devicePixelRatio || 1, k = Math.min(dpr, this.maxOutputLines / h);
     this.renderer.setSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), false);
     const { width, height } = this, bw = Math.max(1, width >> 2), bh = Math.max(1, height >> 2);
-    this.target.setSize(width, height); this._frame.setSize(width, height);
+    this.target.setSize(width, height); this._frame.setSize(width, height); this._trance.setSize(width, height); this._dreamMat.uniforms.uSize.value.set(width, height);
     for (const t of this._ghost) t.setSize(width, height);
     for (const t of this._blur) t.setSize(bw, bh);
     globals.uResolution.value.set(width, height);
@@ -107,6 +128,13 @@ export class PS1Renderer {
     this._zoom = (h * k) / height;
     this._presentMat.uniforms.uSharp.value = Math.max(1, this._zoom);
     this._fresh = true;
+  }
+
+  /** From 240 coarse lines (0) to a smooth clean picture (1), a few steps of sharpness at a time. */
+  setFine(k) {
+    this.fine = k; const lines = Math.min(this.finest, [240, 300, 360, 450, 540][Math.round(k * 4)]), samples = k > 0.4 ? 4 : 0;
+    if (lines === this.internalHeight) return;
+    this.internalHeight = lines; this.target.samples = samples; this.resize();
   }
 
   /**
@@ -144,10 +172,15 @@ export class PS1Renderer {
       const cur = this._ghost[this._flip], prev = this._ghost[1 - this._flip], u = this._ghostMat.uniforms;
       this._flip = 1 - this._flip;
       u.tPrev.value = prev.texture;
-      u.uKeep.value = this._fresh ? 0 : Math.pow(0.72 * Math.min(1, s.ghost), dt * 60 < 0.5 ? 0.5 : dt * 60); // the same trail at any frame rate
+      u.uKeep.value = this._fresh ? 0 : Math.pow(0.72 * Math.min(1, s.ghost) * (1 - 0.6 * this.fine), dt * 60 < 0.5 ? 0.5 : dt * 60); // the same trail at any frame rate
       this._draw(this._ghostMat, cur);
       src = cur; this._fresh = false;
     } else this._fresh = true;
+
+    if (this.dream > 0.001) {
+      const u = this._dreamMat.uniforms; u.tScene.value = src.texture; u.uDream.value = this.dream; u.uT.value = this.dreamTime;
+      this._draw(this._dreamMat, this._trance); src = this._trance;
+    }
 
     if (haze > 0.001) {
       const u = this._blurMat.uniforms;
@@ -156,15 +189,15 @@ export class PS1Renderer {
     }
 
     g.tScene.value = src.texture; g.uTint.value.copy(this.mood.tint); g.uHaze.value = haze; g.uVignette.value = this.mood.vignette;
-    g.uDither.value = s.dither; g.uBrightness.value = Math.max(0.2, s.brightness);
+    g.uFine.value = this.fine; g.uDither.value = s.dither; g.uBrightness.value = Math.max(0.2, s.brightness);
     this._draw(this.postMaterial, this._frame);
-    this._presentMat.uniforms.uScan.value = this._zoom >= 2 ? s.scanlines * 0.22 : 0; // needs a couple of screen pixels per line to exist at all
+    this._presentMat.uniforms.uScan.value = this._zoom >= 2 ? s.scanlines * 0.22 * (1 - this.fine) : 0; this._presentMat.uniforms.uSharp.value = 1 + (Math.max(1, this._zoom) - 1) * (1 - this.fine); // needs a couple of screen pixels per line to exist at all
     this._draw(this._presentMat, null);
   }
 
   dispose() {
-    for (const t of [this.target, this._frame, ...this._ghost, ...this._blur]) t.dispose();
-    for (const m of [this.postMaterial, this._ghostMat, this._blurMat, this._presentMat]) m.dispose();
+    for (const t of [this.target, this._frame, this._trance, ...this._ghost, ...this._blur]) t.dispose();
+    for (const m of [this.postMaterial, this._dreamMat, this._ghostMat, this._blurMat, this._presentMat]) m.dispose();
     this._quad.geometry.dispose(); this.renderer.dispose();
   }
 }

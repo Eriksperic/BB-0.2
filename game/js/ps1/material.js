@@ -14,6 +14,9 @@ export const globals = {
   uResolution: { value: new THREE.Vector2(427, 240) }, // internal render size; the snap grid
   uTime: { value: 0 },
   uWobble: { value: 1 }, // vertex jitter: 0 = none, 1 = corners snap to whole pixels, above that to steps of so many pixels
+  uToon: { value: new THREE.Vector2(-1e6, 8) }, // below this height the world is drawn in clean flat colours instead, fully so this many metres further down. See house/deep.js
+  uDream: { value: 0 }, // 0..1: surfaces breathe. Nothing but story/five-glasses.js sets these two
+  uSway: { value: new THREE.Vector4(0, 0.7, 0, 0) }, // a corridor along z winding like an S: metres, waves, phase, and the z you stand at, where it is always straight
   uAffine: { value: 0.65 }, // 0 = perspective-correct textures, 1 = full PS1 warping
 };
 
@@ -72,7 +75,8 @@ const vertexShader = /* glsl */ `
 uniform vec2 uResolution; uniform float uWobble; uniform float uTime;
 uniform vec3 uAmbient; uniform float uEmissive, uLevel; uniform vec2 uScroll; uniform int uLightCount;
 uniform vec4 uLightPos[${MAX_LIGHTS}]; uniform vec3 uLightColor[${MAX_LIGHTS}]; uniform vec4 uLightBounds[${MAX_LIGHTS}];
-uniform vec2 uRepeat;
+uniform vec2 uRepeat; uniform float uDream; uniform vec4 uSway; uniform vec2 uToon;
+varying vec3 vBase; varying vec3 vInk; varying vec3 vHue;
 varying vec2 vUv; varying vec3 vUvW; varying vec3 vLight; varying float vDepth;
 void main() {
   vec4 world = modelMatrix * vec4(position, 1.0);
@@ -88,16 +92,24 @@ void main() {
     // wrapped diffuse: soft, dreamy, never fully black on the far side
     light += uLightColor[i] * att * att * (0.35 + 0.65 * max(dot(n, d / max(dist, 0.001)), 0.0)) * inside;
   }
+  float toon = clamp((uToon.x - world.y) / uToon.y, 0.0, 1.0), strongest = max(light.r, max(light.g, light.b));
+  vBase = vec3(1.0); vHue = light / max(strongest, 0.01);
+  vInk = vec3(dot(light, vec3(0.3, 0.59, 0.11)), 1.0 - abs(dot(n, normalize(cameraPosition - world.xyz))), toon);
   vLight = mix(light, vec3(mix(uLevel, 1.0, step(0.999, uEmissive))), uEmissive); // only what shines by itself is as bright in the dark
   #ifdef USE_COLOR
-    vLight *= color.rgb;
+    vLight *= color.rgb; vBase = color.rgb;
   #endif
+  if (uDream > 0.0) { // after the light, which stays where it was painted
+    world.xyz += uDream * 0.045 * vec3(sin(world.y * 2.3 + world.z * 1.1 + uTime * 1.3), sin(world.x * 1.7 + world.z * 0.9 + uTime), sin(world.x * 1.3 + world.y * 1.9 + uTime * 0.8));
+    float far = smoothstep(0.8, 9.0, abs(world.z - uSway.w)), turn = sin(world.z * uSway.y + uSway.z) - sin(uSway.w * uSway.y + uSway.z);
+    world.x += uSway.x * turn * far; world.y += uSway.x * 0.3 * sin(world.z * uSway.y * 0.6 - uSway.z * 0.7) * far;
+  }
   vec4 view = viewMatrix * world;
   vDepth = length(view.xyz);
   vec4 clip = projectionMatrix * view;
   vec2 grid = uResolution * 0.5 / max(1.0, uWobble);
   vec2 snapped = floor(clip.xy / clip.w * grid + 0.5) / grid * clip.w;
-  clip.xy = mix(clip.xy, snapped, min(1.0, uWobble) * step(0.0, clip.w));
+  clip.xy = mix(clip.xy, snapped, min(1.0, uWobble) * step(0.0, clip.w) * (1.0 - toon));
   gl_Position = clip;
   vec2 tuv = uv * uRepeat + uScroll * uTime;
   vUv = tuv;
@@ -106,15 +118,25 @@ void main() {
 
 const fragmentShader = /* glsl */ `
 uniform sampler2D map; uniform float uHasMap; uniform vec3 uColor; uniform float uOpacity; uniform float uAlphaTest;
-uniform float uAffine; uniform vec3 uFogColor; uniform vec2 uFogRange; uniform float uFogAmount;
+uniform float uAffine; uniform vec3 uFogColor; uniform vec2 uFogRange; uniform float uFogAmount, uFade, uEmissive;
+varying vec3 vBase; varying vec3 vInk; varying vec3 vHue;
 varying vec2 vUv; varying vec3 vUvW; varying vec3 vLight; varying float vDepth;
+float grain(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 void main() {
+  if (uFade > 0.0 && grain(gl_FragCoord.xy * 0.5) * 0.25 + grain(gl_FragCoord.xy) + 0.03 < uFade) discard; // going, one pixel at a time
   vec2 affineUv = vUvW.xy / vUvW.z;
   // Up close a wall cell spans half the screen and full warping tears its pattern apart, so the warp eases in with distance.
-  float warp = uAffine * (0.15 + 0.85 * smoothstep(0.5, 2.6, vDepth));
+  float warp = uAffine * (0.15 + 0.85 * smoothstep(0.5, 2.6, vDepth)) * (1.0 - vInk.z);
   vec4 tex = mix(vec4(1.0), texture2D(map, mix(vUv, affineUv, warp), -0.7), uHasMap);
   if (tex.a < uAlphaTest) discard;
   vec3 c = tex.rgb * uColor * vLight;
+  if (vInk.z > 0.0 && uEmissive < 0.999) { // light in two steps with a clean edge between them, shadows that turn blue, and a bright line along what curves away
+    vec3 flat_ = vBase * uColor * mix(tex.rgb, texture2D(map, vUv, 6.0).rgb, 0.8 * uHasMap);
+    float edge = 0.5 * fwidth(vInk.x) + 0.012, lit = smoothstep(0.5 - edge, 0.5 + edge, vInk.x), bright = smoothstep(1.05 - edge, 1.05 + edge, vInk.x);
+    vec3 ink = flat_ * mix(vec3(1.0), vHue, 0.45) * (mix(vec3(0.46, 0.5, 0.78), vec3(1.08, 1.04, 0.96), lit) + 0.22 * bright);
+    ink += flat_ * vec3(0.5, 0.6, 0.7) * smoothstep(0.7, 0.74, vInk.y) * lit;
+    c = mix(c, ink, vInk.z);
+  }
   float fog = smoothstep(uFogRange.x, uFogRange.y, vDepth) * uFogAmount;
   gl_FragColor = vec4(mix(c, uFogColor, fog), tex.a * uOpacity);
 }`;
@@ -146,7 +168,7 @@ export function ps1Material({ rig, map = null, color = 0xffffff, emissive = 0, o
       map: { value: map ?? whiteTexture() }, uHasMap: { value: map ? 1 : 0 },
       uColor: { value: new THREE.Color(color) }, uEmissive: { value: emissive }, uOpacity: { value: opacity },
       uAlphaTest: { value: alphaTest }, uRepeat: { value: new THREE.Vector2(...repeat) }, uScroll: { value: new THREE.Vector2(...scroll) },
-      uFogAmount: { value: fog },
+      uFogAmount: { value: fog }, uFade: { value: 0 }, // 1: gone
     },
   });
 }

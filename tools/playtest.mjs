@@ -136,6 +136,36 @@ const scenarios = {
     await page.use('old_switch'); await page.sleep(1200); check(await page.evaluate(() => !game.isOn('old_bulb')), 'the light goes out'); await page.shot('old_dark');
     noErrors(page); await page.context().close();
   },
+  /** Five glasses of water, and all that comes of it, played with the real controls; and leaving in the middle of it. */
+  async five_glasses() {
+    const page = await open(); await page.start(); await page.door('old_living/kitchen', 'old');
+    await page.use('old_glass'); await page.waitForFunction(() => game.glasses === 1, null, { timeout: 60000 }); await page.mode('play'); check(true, 'one glass');
+    await page.evaluate(() => { game.glasses = 4; game.player.teleport({ pos: [-1.2, 0, 4], yaw: 0 }); }); await page.sleep(200); check(await page.evaluate(() => game.glasses === 0), 'outside the kitchen the count is lost');
+    const drink = async () => { await page.evaluate(() => { game.player.teleport({ pos: [1.5, 0, 3.0], yaw: 0 }); game.glasses = 4; }); await page.use('old_glass'); await page.waitForFunction(() => game.events.running === 'five_glasses', null, { timeout: 60000 }); };
+    await drink(); await page.waitForFunction(() => game.spaceId === 'dream_house', null, { timeout: 60000 }); check(await page.evaluate(() => !game.target && game.ps1.dream > 0.5), 'the fifth lets the house go'); await page.sleep(8000); await page.shot('dream_kitchen');
+    await page.evaluate(() => { const c = game.prop('dream_high_door').userData.parts.handle.getWorldPosition(game.player.position.clone()), x = c.x + 0.75, z = 2.75; game.player.teleport({ pos: [x, 0, z], yaw: Math.atan2(x - c.x, z - c.z) }); game.player.pitch = 0.1; }); await page.sleep(300); check(await page.evaluate(() => game._label === 'the door'), 'the absurd cupboard door can be reached'); const swung = () => page.evaluate(() => Math.PI - game.prop('dream_high_door').rotation.y);
+    await page.tap('KeyE'); await page.sleep(1500); const let_go = await swung(); await page.keyboard.down('KeyE'); await page.sleep(300); await page.keyboard.down('KeyS'); await page.sleep(1500); const soon = await swung(); await page.sleep(5000); const later = await swung(); await page.shot('dream_door'); await page.keyboard.up('KeyS'); await page.keyboard.up('KeyE');
+    check(let_go < 0.1 && soon < 0.45 && later > 0.5, `it opens slowly, and only while you hold it and walk backwards (${let_go.toFixed(2)}, ${soon.toFixed(2)}, ${later.toFixed(2)})`);
+    await page.leave(); await page.title(); check(await page.evaluate(() => game.ps1.dream === 0 && game.events.running === null && game.spaces.old.targets.length > 20), 'leaving in the middle of it leaves nothing behind');
+    await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await drink(); await page.waitForFunction(() => game.spaceId === 'dream_house', null, { timeout: 60000 });
+    await page.evaluate(() => game.player.teleport({ pos: [-1.2, 0, 36], yaw: Math.PI })); await page.walk([[-1.2, 47.5]], Math.PI); await page.evaluate(() => { game.player.pitch = -0.35; }); await page.sleep(400); await page.shot('dream_cart');
+    await page.tap('KeyE'); await page.waitForFunction(() => game.spaceId === 'dream_cave', null, { timeout: 60000 }); await page.sleep(6000); await page.shot('dream_ride');
+    await page.waitForFunction(() => game.player.enabled, null, { timeout: 120000 }); check(await page.evaluate(() => Math.abs(game.player.position.y) < 0.01), 'the cart stops at the bottom, and you get out'); await page.shot('dream_cave');
+    await page.walk([[0.2, 2], [-0.5, -4]], 0); const ok = await page.waitForFunction(() => game._label === 'the strange wise cat', null, { timeout: 60000 }).then(() => true, () => false); check(ok, 'somebody is there'); await page.shot('dream_cat');
+    for (let i = 0; i < 3; i++) { await page.tap('KeyE'); await page.sleep(600); if (i === 0) check(await page.evaluate(() => /so long to find me/.test(document.querySelector('.caption')?.textContent ?? '')), 'it speaks'); }
+    await page.waitForFunction(() => game.spaceId === 'old' && game.mode === 'play', null, { timeout: 60000 }); check(await page.evaluate(() => game.events.running === null && game.ps1.dream === 0 && game.prop('old_glass').position.y === 0.9 && game.space.targets.length > 20), 'and you are in the kitchen, as it always was'); await page.shot('dream_over');
+    noErrors(page); await page.context().close();
+  },
+  /** The other way out of it: past the cat, and down to where the world is drawn another way. */
+  async go_deeper() {
+    const page = await open(); await page.start(); await page.evaluate(() => { game.enter('old', game.spaces.old.doors[0].spawn); game.player.teleport({ pos: [1.5, 0, 3], yaw: 0 }); game.glasses = 5; });
+    await page.waitForFunction(() => game.spaceId === 'dream_house', null, { timeout: 60000 }); await page.evaluate(() => { game.player.teleport({ pos: [-1.2, 0, 48], yaw: Math.PI }); game.player.pitch = -0.35; }); await page.sleep(400); check(await page.evaluate(() => game._verb === 'Go deeper'), 'the cart at the end of the hall'); await page.tap('KeyE');
+    await page.waitForFunction(() => game.spaceId === 'dream_cave' && game.player.enabled, null, { timeout: 120000 }); await page.evaluate(() => { game.player.teleport({ pos: [1.3, 0, 8.9], yaw: 1.57 }); game.player.pitch = -0.7; }); await page.sleep(400); check(await page.evaluate(() => game._verb === 'Go deeper'), 'and at the bottom of the first ride, whatever the cat may say'); await page.tap('KeyE');
+    await page.waitForFunction(() => game.camera.position.y < -30, null, { timeout: 120000 }); await page.shot('deep_ride'); check(await page.evaluate(() => game.ps1.fine === 1 && game.ps1.height === game.ps1.finest), 'down there the picture is clean');
+    await page.waitForFunction(() => game.player.enabled, null, { timeout: 120000 }); await page.sleep(500); await page.shot('deep_island'); await page.walk([[3, -146.5], [0.4, -151], [0, -157.6]], 0);
+    await page.waitForFunction(() => game.spaceId === 'old' && game.mode === 'play', null, { timeout: 60000 }); check(await page.evaluate(() => game.ps1.fine === 0 && game.ps1.height === 240 && game.camera.far === 60 && game.events.running === null && game.space.targets.length > 20), 'through the gate, and awake, in the old picture'); await page.shot('deep_over');
+    noErrors(page); await page.context().close();
+  },
   /** The whistle in the middle drawer: found, kept, blown. */
   async whistle() {
     const page = await open({ story: true }), id = 'old_sideboard/whistle', kitchen = () => page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.start(); await kitchen();

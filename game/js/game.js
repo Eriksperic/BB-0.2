@@ -62,12 +62,12 @@ export class Game {
 
   // ---- building ------------------------------------------------------------------------------------------------
 
-  _build(id) {
-    const space = buildSpace(id), targets = [];
+  _build(id, space = buildSpace(id)) {
+    const targets = [], { layout } = space;
     this.spaces[id] = space;
     space.targets = targets; space.animated = []; space.extras = [];
-    for (const p of LAYOUT[id].props) {
-      const room = this._roomOf(id, p.pos), object = buildProp(p.prop, space.rigs[room] ?? space.rig, p.opts);
+    for (const p of layout.props) {
+      const room = this._roomOf(layout, p.pos), object = buildProp(p.prop, space.rigs[room] ?? space.rig, p.opts);
       object.position.set(...p.pos); object.rotation.y = p.yaw;
       (space.roomGroups[room] ?? space.group).add(object); // hidden along with its room
       object.updateMatrixWorld(true);
@@ -78,7 +78,7 @@ export class Game {
       if (p.light) { const light = space.rig.light(p.light); this.lights.set(k, { light, base: light.intensity, level: 1 }); }
       const action = PROP_ACTIONS[p.id];
       if (action) {
-        const t = this._target(k, object, action), b = LAYOUT[id].rooms.find((r) => r.id === room)?.bounds;
+        const t = this._target(k, object, action), b = layout.rooms.find((r) => r.id === room)?.bounds;
         if (b) { t.center.x = THREE.MathUtils.clamp(t.center.x, b[0], b[1]); t.center.z = THREE.MathUtils.clamp(t.center.z, b[2], b[3]); } // what stands in a recess is reached through the wall's face
         targets.push(t);
       }
@@ -88,25 +88,25 @@ export class Game {
       }
     }
     for (const d of space.doors) targets.push(this._target(`${id}/${d.id}`, d.object, { verb: 'Open', label: DOOR_LABELS[d.def.style], range: 1.7, run: (g) => g.goThrough(id, d.id) }));
-    for (const w of LAYOUT[id].windows) {
+    for (const w of layout.windows) {
       const action = WINDOW_ACTIONS[w.view];
       if (!action || w.door) continue;
       const alongX = Math.abs(Math.sin(w.yaw)) < 0.5, [x, y, z] = w.pos, [ww, wh] = w.size;
       const half = new THREE.Vector3(alongX ? ww / 2 : 0.1, wh / 2, alongX ? 0.1 : ww / 2), c = new THREE.Vector3(x, y, z);
       targets.push({ id: `${id}/window`, action, range: action.range, priority: -0.4, center: c, box: new THREE.Box3(c.clone().sub(half), c.clone().add(half)) });
     }
-    for (const w of LAYOUT[id].windows) {
+    for (const w of layout.windows) {
       if (w.view === 'frosted' || w.door) continue;
       const [x, , z] = w.pos, nx = Math.sin(w.yaw), nz = Math.cos(w.yaw), r = 1.1;
       const motes = new DustMotes({ rig: space.rigs[w.room], bounds: { min: [x + nx * r - r, 0.4, z + nz * r - r], max: [x + nx * r + r, 2.2, z + nz * r + r] }, count: 26 });
       space.group.add(motes.object); space.extras.push(motes);
     }
     // Walls only (not furniture) stop the player from reaching things in the next room.
-    const solid = new Set(LAYOUT[id].props.map((p) => p.id));
+    const solid = new Set(layout.props.map((p) => p.id));
     space.walls = space.colliders.filter((c) => !solid.has(c.id) && !c.low);
   }
 
-  _roomOf(id, [x, , z]) { return LAYOUT[id].rooms.find(({ bounds: [a, b, c, d] }) => x >= a - 0.05 && x <= b + 0.05 && z >= c - 0.05 && z <= d + 0.05)?.id; }
+  _roomOf(layout, [x, , z]) { return layout.rooms.find(({ bounds: [a, b, c, d] }) => x >= a - 0.05 && x <= b + 0.05 && z >= c - 0.05 && z <= d + 0.05)?.id; }
 
   _target(id, object, action, dynamic = false) {
     const box = new THREE.Box3().setFromObject(object);
@@ -232,17 +232,18 @@ export class Game {
 
   get space() { return this.spaces[this.spaceId]; }
 
-  enter(id, spawn, moodSeconds = 0) {
-    this.events.stop();
+  /** during: this is part of what is happening by itself, which therefore goes on. */
+  enter(id, spawn, moodSeconds = 0, { during = false } = {}) {
+    if (!during) this.events.stop();
     if (this.spaceId) this.scene.remove(this.space.group);
     this.spaceId = id;
     const s = this.space;
     this.scene.add(s.group);
     this.target = null;
-    this.player.eyeHeight = LAYOUT[id].eyeHeight;
+    this.player.eyeHeight = s.layout.eyeHeight;
     this.player.teleport(spawn);
-    this.audio.setSpace(id, LAYOUT[id].tone);
-    this.ps1.setMood(MOODS[id], moodSeconds);
+    this.audio.setSpace(id, s.layout.tone);
+    this.ps1.setMood(MOODS[id] ?? s.layout.mood, moodSeconds);
     this.ps1.clearGhost();
   }
 

@@ -9,10 +9,12 @@ import * as cellar from './cellar.js';
 import * as blue from './blue.js';
 import * as closets from './closets.js';
 import * as creatures from './creatures.js';
+import { spirit_cat } from './spirit-cat.js';
+import { hall_rocks, head_rocks, mine_cart, mine_torch } from './mine.js';
 
 const PROPS = {
-  ceiling_light, light_switch, faucet, drinking_glass, toilet,
-  ...old, ...home, ...cellar, ...blue, ...closets, ...creatures, // every export there is a prop
+  ceiling_light, light_switch, faucet, drinking_glass, toilet, spirit_cat, hall_rocks, head_rocks, mine_cart, mine_torch,
+  ...Object.fromEntries(Object.entries(old).filter(([, f]) => typeof f === 'function')), ...home, ...cellar, ...blue, ...closets, ...creatures, // every export there is a prop
 };
 
 export const PROP_NAMES = Object.keys(PROPS);

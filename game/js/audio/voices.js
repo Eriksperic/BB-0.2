@@ -169,6 +169,37 @@ function small_fridge(v, mem, fresh) {
   };
 }
 
+/** Air moving through rock a long way off: it swells, and never quite whistles. */
+function cave_wind(v) {
+  const body = v.gain(0.75, v.out), low = v.filter('bandpass', 210, 0.7, body), high = v.gain(0.3, body), throat = v.filter('bandpass', 560, 2.2, high);
+  v.noise('brown', 1, low); v.noise('pink', 0.8, throat);
+  v.drift(body.gain, 0.35, 47); v.drift(low.frequency, 90, 31); v.drift(throat.frequency, 190, 23); v.drift(high.gain, 0.2, 29);
+  return { wind(t) { to(body.gain, 0, t, 0.6); return 3; } };
+}
+
+/** Water coming down from very high, a long way off. */
+function falls(v) {
+  const body = v.gain(1, v.out), top = v.filter('lowpass', 1500, 0.4, body); v.noise('water', 0.55, top); v.noise('brown', 1, v.gain(0.7, top)); v.noise('pink', 0.7, v.gain(0.25, top)); v.drift(body.gain, 0.12, 21); v.drift(top.frequency, 300, 33);
+  return { wind(t) { to(body.gain, 0, t, 0.6); return 3; } };
+}
+
+/** Iron wheels on iron rails. */
+function cart(v) {
+  const body = v.gain(1, v.out), shake = v.gain(1, body); v.hum('cart', 1, shake); v.hum('cart', 0.83, v.gain(0.5, shake)); v.drift(shake.gain, 0.25, 17);
+  let next = v.now + 0.2;
+  return {
+    pump(until) { while (next < until) { const t = Math.max(next, v.ctx.currentTime); v.hit('thunk', t, 0.3); v.hit('thunk', t + 0.13, 0.22, 1.1); next = t + between(v.r, 0.75, 0.95); } }, // the joints
+    wind(t) { to(body.gain, 0, t, 0.25); return 1.5; },
+  };
+}
+
+/** Something very large, and content: in and out, a little lower on the way in. */
+function purr(v) {
+  const body = v.gain(1, v.out), breath = v.gain(0.72, body), h = v.hum('purr', 1, v.filter('lowpass', 800, 0.5, breath));
+  v.lfo(breath.gain, 0.24, 0.31); v.lfo(h.playbackRate, 0.035, 0.31);
+  return { wind(t) { to(body.gain, 0, t, 0.5); return 3; } };
+}
+
 // trim: brings each voice to its intended loudness at one metre (see tools/audio-check.mjs).
 export const VOICES = {
   fridge: { build: fridge, trim: 0.46 },
@@ -177,4 +208,8 @@ export const VOICES = {
   clock: { build: clock, trim: 0.18 },
   quartz_clock: { build: quartz_clock, trim: 0.095 },
   small_fridge: { build: small_fridge, trim: 0.47 },
+  cave_wind: { build: cave_wind, trim: 0.3 },
+  falls: { build: falls, trim: 0.22 },
+  cart: { build: cart, trim: 0.4 },
+  purr: { build: purr, trim: 0.5 },
 };

@@ -49,6 +49,8 @@ export class Input {
 
   pressed(action) { return this.actions.pressed(action); }
   held(action) { return this.actions.held(action); }
+  /** Something is being held on to: the button that touches things, or the mouse's, for as long as it is down. */
+  get gripping() { return this.actions.held('interact') || !!this._mouse?.down; }
 
   setTouchVisible(on) { this._wanted = !!on; if (!on) this._dropTouches(); this._applyVisible(); }
 

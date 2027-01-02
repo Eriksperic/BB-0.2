@@ -16,8 +16,8 @@ test('whatever is not marked for exploring stays out of it', () => {
   assert.deepEqual(offered(list, 'explore').map((x) => x.id), ['b']); assert.deepEqual(offered(list, 'story'), list);
 });
 
-test('exploring has no horror in it: no events and nothing to carry', () => {
-  assert.deepEqual(offered(EVENTS, 'explore'), []); assert.deepEqual(offered(Object.values(ITEMS), 'explore'), []);
+test('exploring has no horror in it: nothing to carry, and no events but the five glasses of water', () => {
+  assert.deepEqual(offered(EVENTS, 'explore').map((e) => e.id), ['five_glasses']); assert.deepEqual(offered(Object.values(ITEMS), 'explore'), []);
   assert.ok(offered(EVENTS, 'story').length > 0 && offered(Object.values(ITEMS), 'story').length > 0);
 });
 

@@ -6,7 +6,7 @@ import { PAINTERS } from './painters.js';
 /** name -> metres covered by one repeat. Every name used in the game must be listed here. */
 export const TEXTURE_METRES = {
   ceiling: 1.2, baseboard: 1, wood_dark: 0.8, door_white: 1,
-  wolf_fur: 0.3, fabric_couch: 0.6, sheet: 0.8, pillow: 0.5, towel: 0.4,
+  wolf_fur: 0.3, cave_rock: 1.9, toon_sea: 9, toon_fall: 5, fabric_couch: 0.6, sheet: 0.8, pillow: 0.5, towel: 0.4,
   metal_fridge: 1, plastic_white: 0.5, counter: 0.6, brass: 0.3, porcelain: 0.6, glass: 1,
   window_frosted: 1,
   item_whistle: 1,
@@ -45,8 +45,9 @@ export function getTexture(name) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   let mips = true;
   for (let i = 3; mips && i < data.length; i += 4) mips = data[i] === 255;
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = mips ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter;
+  const smooth = name.startsWith('toon_');
+  t.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter;
+  t.minFilter = smooth ? THREE.LinearMipmapLinearFilter : mips ? THREE.NearestMipmapLinearFilter : THREE.NearestFilter;
   t.generateMipmaps = mips;
   t.needsUpdate = true;
   cache.set(name, t);

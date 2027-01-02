@@ -156,9 +156,10 @@ test('props survive long frames and zero-length frames', () => {
 // old_range is a whole kitchen wall in one piece: sink, stove, cupboards and what is on them
 // home_bay_sill is everything on two metres of window board: lamps with cats, plants, figures, leads
 // home_meter is a box with 27 fuses, each of which can be taken out
+// spirit_cat is two cats in one skin, and the only thing in its cave
 // old_pantry is forty separate packets, jars and boxes on eight shelves; the room's own total below still has to hold
 test('triangle and draw-call budgets hold', () => {
-  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ old_range: 3600, old_sideboard: 1300, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100, home_bay_sill: 1650, home_meter: 2300 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= ({ old_range: 12, home_meter: 30 }[n] ?? 9), `${n}: ${c.calls} draw calls`); }
+  for (const n of PROP_NAMES) { const g = buildProp(n, rig(), ALL.find((p) => p.prop === n)?.opts), c = cost(g); assert.ok(c.tris <= ({ old_range: 3600, old_sideboard: 1300, old_coats: 1500, old_pantry: 1350, home_low_shelf: 1100, home_bay_sill: 1650, home_meter: 2300, spirit_cat: 1900, hall_rocks: 1000, head_rocks: 1500 }[n] ?? 900), `${n}: ${c.tris} triangles`); assert.ok(c.calls <= ({ old_range: 12, home_meter: 30 }[n] ?? 9), `${n}: ${c.calls} draw calls`); }
   for (const [id, s] of Object.entries(LAYOUT)) {
     const sum = s.props.reduce((a, p) => { const c = cost(placed(p)); return { tris: a.tris + c.tris, calls: a.calls + c.calls }; }, { tris: 0, calls: 0 });
     console.log(`${id}: ${s.props.length} props, ${sum.tris} triangles, ${sum.calls} draw calls`);

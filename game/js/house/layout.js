@@ -463,8 +463,8 @@ export const LAYOUT = {
 export const SEAT = { space: 'old_living', position: [-1.75, 1.02, -2.5], yaw: PI + 0.3, pitch: -0.08 };
 
 /** Where you stand, and which way you look, after coming in through a door. */
-export function doorSpawn(spaceId, doorId) {
-  const d = LAYOUT[spaceId].doors.find((x) => x.id === doorId);
+export function doorSpawn(spaceId, doorId, layout = LAYOUT[spaceId]) {
+  const d = layout.doors.find((x) => x.id === doorId);
   if (!d) throw new Error(`No door ${spaceId}/${doorId}`);
   const [x, y, z] = d.pos, out = d.out ?? 0.75; // out: how far into the room, where there is less of it
   return { pos: [x + Math.sin(d.yaw) * out, y + (d.drop ?? 0), z + Math.cos(d.yaw) * out], yaw: d.yaw + PI };

@@ -84,10 +84,9 @@ function sightlines(layout, groups) {
 }
 
 /** @returns the space described in the plan's contract. Everything is at its place in the layout; add `group` to a scene. */
-export function buildSpace(id) {
-  const layout = LAYOUT[id];
+export function buildSpace(id, layout = LAYOUT[id]) {
   if (!layout) throw new Error(`Unknown space: ${id}`);
-  const rig = new LightRig(layout.rig), color = TRIM[id], rigs = {}, frames = [], outdoors = [];
+  const rig = new LightRig(layout.rig), color = TRIM[id] ?? TRIM.old, rigs = {}, frames = [], outdoors = [];
   for (const l of layout.lights) rig.addLight(l);
   for (const r of layout.rooms) rigs[r.id] = rig.room(); // the lights are the same, how dark it is is not
   const within = ([x0, x1, z0, z1], p) => p[0] >= x0 - 0.01 && p[0] <= x1 + 0.01 && p[2] >= z0 - 0.01 && p[2] <= z1 + 0.01, rigAt = (p) => rigs[layout.rooms.find((r) => within(r.bounds, p))?.id] ?? rig;
@@ -102,7 +101,7 @@ export function buildSpace(id) {
     const object = doorLeaf(rigAt(def.pos), def.style, { width: def.width, hinge: def.hinge });
     object.name = `door_${def.id}`; object.userData.door = def.id;
     object.position.set(...def.pos); object.rotation.y = def.yaw;
-    return { id: def.id, def, object, position: new THREE.Vector3(...def.pos), spawn: doorSpawn(id, def.id) };
+    return { id: def.id, def, object, position: new THREE.Vector3(...def.pos), spawn: doorSpawn(id, def.id, layout) };
   });
 
   for (const room of layout.rooms) {

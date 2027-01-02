@@ -73,6 +73,7 @@ async function boot() {
   let slow = 0;
   const watchSpeed = (dt) => {
     slow = Math.max(0, slow + (dt > 1 / 42 ? 1 : -2));
+    if (slow >= 120 && ps1.internalHeight > 360) { ps1.finest = 360; ps1.setFine(ps1.fine); slow = 0; return; } // at the very bottom, where there are more
     if (slow < 180 || ps1.maxOutputLines <= 480) return;
     ps1.maxOutputLines = ps1.maxOutputLines > 720 ? 720 : 480; slow = 0; game.resize();
   };

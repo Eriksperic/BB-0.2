@@ -222,6 +222,7 @@ export const ROOMS = {
   day: { length: 0.34, bright: 4200, dark: 900, early: [0.007, 0.013, 0.019], flutter: 0 },
   tile: { length: 0.62, bright: 7000, dark: 2600, early: [0.005, 0.009, 0.0123, 0.0171], flutter: 0.25 },
   stairwell: { length: 2.4, bright: 4200, dark: 700, early: [0.0081, 0.0163, 0.029, 0.041], flutter: 0.35 },
+  cave: { length: 5.2, bright: 3800, dark: 520, early: [0.031, 0.058, 0.094, 0.141], flutter: 0 },
   night: { length: 0.8, bright: 1700, dark: 500, early: [0.011, 0.023], flutter: 0 },
 };
 

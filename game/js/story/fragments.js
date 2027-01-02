@@ -20,3 +20,13 @@ export const LINES = {
   faucetOff: 'It stops. For a moment, so does everything else.',
   water: 'It feels like drinking the soul of the house.',
 };
+
+/** Words the owner has still to write. Shown as they are, so that nobody takes them for the real thing. */
+const GAP = (what) => `[${what}: not written yet]`;
+
+/** The cart, at both its stops, and what waits below. See five-glasses.js. */
+export const CART = { verb: 'Go deeper', label: '' };
+export const CAT = {
+  verb: 'Interact with', label: 'the strange wise cat',
+  says: ['So.. what\'s been taking you so long to find me?', GAP('what the cat says next')],
+};

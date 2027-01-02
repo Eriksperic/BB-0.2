@@ -118,6 +118,9 @@ export const SHOTS = {
     puff(x, r, 0.13, { attack: 0.01, decay: 0.03, lo: 120, hi: 700, amp: 0.35 });
     return finish(x, { hi: 2000 });
   } },
+  // One drop from high up into still water. The cave does the rest.
+  drip: { peak: 0.3, takes: 6, make(r) { const x = seconds(0.35), f = between(r, 520, 1150); puff(x, r, 0.002, { decay: 0.003, lo: 600, hi: 3200, amp: 0.2 }); bubble(x, 0.012, f, 0.9, { rise: between(r, 5, 12) }); bubble(x, between(r, 0.05, 0.08), f * 1.4, 0.25, { rise: 8 }); return finish(x, { lo: 200, hi: 4200 }); } },
+  cart_stop: { peak: 0.24, takes: 2, make(r) { const x = seconds(0.9); creak(x, r, 0.01, 0.5, { rate: (u) => 90 - 60 * u, modes: [[640, 0.02, 0.5], [1130, 0.012, 0.35]], amp: 0.3 }); knock(x, r, 0.52, [[92, 0.07, 1], [210, 0.05, 0.8], [480, 0.03, 0.5]], 0.9, 0.003); return finish(x, { hi: 2800 }); } },
   // Old wood in old wood, no rails: a dry, low rub that follows the hand, with the grain in it. Kept quiet.
   drawer_out: { peak: 0.075, takes: 4, make: (r) => rub(r, between(r, 0.78, 0.86), (x, end) => { knock(x, r, 0.004, WOOD, 0.16, 0.005); knock(x, r, end, WOOD, 0.3, 0.006); }) },
   drawer_in: { peak: 0.085, takes: 4, make: (r) => rub(r, between(r, 0.76, 0.82), (x, end) => { knock(x, r, end, WOOD, 0.5, 0.004); knock(x, r, end, [[96, 0.04, 0.5]], 0.4, 0.005); puff(x, r, end, { attack: 0.004, decay: 0.014, lo: 120, hi: 900, amp: 0.4 }); }) },
