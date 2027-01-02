@@ -75,7 +75,7 @@ const scenarios = {
   /** The game as it opens: midnight in the garden, then the sofa. */
   async opening() {
     let page = await open(); await page.shot('home_title');
-    check(await page.evaluate(() => game.mode === 'title' && Object.keys(game.spaces).join() === 'old,old_living,old_bath,old_bedroom,old_small,old_cellar,old_garage,old_nook,old_laundry,old_boiler,old_storage,old_storage_b'), 'the title screen, and every part of the house');
+    check(await page.evaluate(() => game.mode === 'title' && Object.keys(game.spaces).join() === 'old,old_living,old_bath,old_bedroom,old_small,old_cellar,old_garage,old_nook,old_laundry,old_boiler,old_storage,old_storage_b,dream_house,dream_cave'), 'the title screen, and every part of the house');
     check(!await page.evaluate(() => game.ui.stack[0].hasSave), 'nothing to continue yet');
     await page.start(); await page.shot('home_start'); check(await page.evaluate(() => game.spaceId === 'old_living' && game.space.roomAt(game.player.position.x, game.player.position.z) != null), 'standing in the living room');
     const z = await page.evaluate(() => game.player.position.z); await page.keyboard.down('KeyW'); await page.sleep(900); await page.keyboard.up('KeyW'); check(await page.evaluate((z) => game.player.position.z - z > 0.3, z), 'walking works');
@@ -225,7 +225,7 @@ const scenarios = {
   /** The plain link: no whistle, no wolf, whatever is in the save; and the keyword finds its way through the front page. */
   async explore() {
     const page = await open({ save: { version: 1, fragments: ['old_fire'], items: [], facts: { whistle_blown: true }, switches: {}, flags: {} } }); await page.start();
-    check(await page.evaluate(() => game.play === 'explore' && game.events.list.length === 0 && !game.spaces.old_living.group.getObjectByName('wolf')), 'nothing frightening is even built');
+    check(await page.evaluate(() => game.play === 'explore' && game.events.list.map((e) => e.event.id).join() === 'five_glasses' && !game.spaces.old_living.group.getObjectByName('wolf')), 'nothing frightening is even built');
     await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn)); await page.use('old_sideboard/drawer_1'); await page.sleep(1300); check((await page.face('old_sideboard/whistle')).err !== undefined && !await page.evaluate(() => game.prop('old_sideboard').userData.parts.whistle.visible), 'the middle drawer is empty'); await page.shot('explore_drawer');
     await page.tap('KeyJ'); await page.sleep(500); check(await page.evaluate(() => document.querySelectorAll('.journal-tab').length) === 0, 'the journal has notes only'); await page.tap('Escape'); await page.mode('play');
     await page.toWindow(); await page.sleep(8000); check(await page.evaluate(() => game.mode === 'play' && game.target?.id === 'old_living/window'), 'eight seconds at the window, and only the garden');
@@ -240,7 +240,7 @@ const scenarios = {
     const page = await open(); await page.start(); await page.evaluate(() => game.enter('old', game.spaces.old.doors[0].spawn));
     await page.use('old/window'); await page.sleep(900); check(await has(page, 'forest'), 'the forest');
     // come in anywhere, turn round, and the way out is in front of you
-    const stuck = await page.evaluate(() => { const g = game, bad = []; for (const id of Object.keys(g.spaces)) for (const d of g.spaces[id].doors) { g.enter(id, d.spawn); g.player.yaw += Math.PI; g.player.pitch = 0; g.player.update(0, { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }, g.space); g.camera.updateMatrixWorld(true); g._pick(); if (g.target?.id !== `${id}/${d.id}`) bad.push(`${id}/${d.id}: ${g.target?.id}`); } g.enter('old', g.spaces.old.doors[0].spawn); return bad; });
+    const stuck = await page.evaluate(() => { const g = game, bad = []; for (const id of Object.keys(g.spaces).filter((k) => !k.startsWith('dream_'))) for (const d of g.spaces[id].doors) { g.enter(id, d.spawn); g.player.yaw += Math.PI; g.player.pitch = 0; g.player.update(0, { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } }, g.space); g.camera.updateMatrixWorld(true); g._pick(); if (g.target?.id !== `${id}/${d.id}`) bad.push(`${id}/${d.id}: ${g.target?.id}`); } g.enter('old', g.spaces.old.doors[0].spawn); return bad; });
     check(stuck.length === 0, `turning round finds the door ${stuck.join('; ')}`);
     await page.door('old/glass', 'old_living'); await page.shot('living'); await page.use('old_fire'); await page.sleep(900); check(await has(page, 'old_fire'), 'the fire');
     // on foot, through the doorway beside the fire

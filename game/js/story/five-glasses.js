@@ -207,7 +207,7 @@ export const fiveGlasses = {
         const { x, z } = player.position, d = Math.hypot(x - ROCK_AT[0], z - ROCK_AT[1]), goal = smooth(FAR, NEAR, d);
         morph = Math.max(morph, Math.min(goal, morph + dt * 0.17)); // only ever further, and never faster than you can doubt
         set('morph', morph); watch(); set('raise', lerp(-0.15, 0.1, morph));
-        const strange = smooth(0.55, 1, morph); fades(strange * (0.24 + 0.2 * Math.sin(clock * 0.5)), strange * (0.45 + 0.4 * Math.sin(clock * 0.37 + 1)), 0);
+        const strange = smooth(0.55, 1, morph); fades(strange * (0.1 + 0.1 * Math.sin(clock * 0.5)), strange * (0.45 + 0.4 * Math.sin(clock * 0.37 + 1)), 0);
         cave.shaft.intensity = LIT + 1.3 * morph; if (morph > 0.5) { below.purr.on(true); below.purr.at([ROCK_AT[0], 1, ROCK_AT[1]]); }
         if (!cave.targets.length) cave.targets = [target(cave.cart, deeper, 2.4)]; // nobody has to talk to it
         if (morph > 0.985 && cave.targets.length < 2) cave.targets.push(target(cat, speak, 3.6));
@@ -217,7 +217,7 @@ export const fiveGlasses = {
         if (Math.hypot(x - DEEP[0] - LIGHT_AT[0], z - DEEP[2] - LIGHT_AT[1]) < 1.15 && !busy) { busy = true; g.ui.fade(1, 2.6, '#fffaf0').then(() => { if (!over) go('wake'); }); }
       },
       gone(dt) { // the eyes stay a while
-        live(dt, 0.2); const k = t / 3.2; fades(0.44 + k, 0.5 + k * 1.5, smooth(0.35, 1, k) * 1.01); cave.shaft.intensity = (LIT + 1.3) * (1 - smooth(0, 3.5, t));
+        live(dt, 0.2); const k = t / 3.2; fades(0.2 + k, 0.5 + k * 1.5, smooth(0.35, 1, k) * 1.01); cave.shaft.intensity = (LIT + 1.3) * (1 - smooth(0, 3.5, t));
         set('eyes', 1 - smooth(6, 6.5, t)); if (t > 4.5) below.purr.on(false);
         if (t > 7.2 && !busy) { busy = true; g.ui.fade(1, 1.6, '#000').then(() => { if (!over) go('wake'); }); }
       },
