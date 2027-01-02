@@ -52,6 +52,7 @@ Many source lines are very long, and whole files are large. Search with a tool b
 
 - No background noise: a room where nothing is running is silent. No music, only things that hum, and not every room. Hums must not sound like synth tones.
 - Sounds fade evenly with distance. The small fridge in the dining room is heard all through the living room.
+- **The owner writes the words in the game.** Do not suggest descriptions, or what anybody says (such as the cat). Ask for the words where they are needed, and leave a plainly marked gap until they come.
 - The game never explains who you are. You start in the living room.
 - What the player does may change what happens later. There is one ending, the same whatever they do.
 - Vertex jitter is 1 by default, with a setting.
